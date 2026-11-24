@@ -44,8 +44,16 @@
   - 实测：`error.tsx` 用临时探针（`/journal/diet?probe=error` 在客户端 effect 里抛错）验证——错误页出现「这一页没打开。」+「再试一次」+「返回首页」，技术细节默认收起、点开才显示 message/digest；`tests/e2e/probe-error.spec.ts` 跑通后**已删除**，探针代码也已还原（`git status` 无残留）。`tests/e2e/robustness.spec.ts` 用 `addInitScript` 把 `window.localStorage` 改成取值即抛错：日志页出现提示条、保存后**停在原页**、`role=alert` 文案含「没能保存」、输入框里的主题还在。单测 30 → **42**（新增 `report.test.ts` 7 条、`journal-write-guard.test.ts` 4 条，`journal-storage.test.ts` 8→9 条改成断言写入结果）。
   - 关键行为变化：`writeStore` 从 `void` 改成返回 `WriteOutcome = "ok" | "unavailable" | "quota"`——用户主动写入（新建/更新训练、新建体重）失败时抛人话错误，后台写入（播种、清空）失败只如实返回不打扰。**M0-3 之前这条路径是静默吞掉的：用户以为记下了，关掉页面就真没了。**
   - 偏差：① `global-error.tsx` 只做了 `tsc` + `lint` + 构建期校验，没做运行时触发——根布局抛错会让生产构建（静态预渲染）直接失败，e2e 里没法安全触发；② 提示条挂在 `src/app/journal/layout.tsx`（四五个子页共用），组件本身用 `useEffect` 判断，避免 SSR/CSR hydration mismatch；③ `isSeeded` / `markSeeded` / `clearStore` 都补了 try/catch——配额满时连「已播种」标记的 `setItem` 都会抛，不兜住会把首次访问搞崩（这条是测试先抓到的）。
-- [ ] **M0-4 数据契约自动化** — `check-data.mjs` 增"解剖要么有出处要么三项全 null""动作 `instructions.length>=3`"；ERROR/WARN 分级 + 非零退出码；新增 `verify` 脚本串联 lint+tsc+check:data+test。
+- [x] **M0-4 数据契约自动化** — `check-data.mjs` 增"解剖要么有出处要么三项全 null""动作 `instructions.length>=3`"；ERROR/WARN 分级 + 非零退出码；新增 `verify` 脚本串联 lint+tsc+check:data+test。
   - 验收：插一条 `verified:false` 却写了起点的肌肉 → ERROR + 退出码非 0。
+  - 实测（三条红验证，跑完全部还原，`git status` 无残留）：
+    ① 追加一条 `anatomy: { verified: false, sourceRef: null }` 但 `origin: "故意填了文字但没出处"` 的肌肉 → `✗ ERROR 1 条`「标了 verified:false 却写了 origin —— 未校对就必须留 null」+ `EXIT=1`；
+    ② 把 `x-bench-press` 的 `instructions` 砍到 1 条 → `✗ ERROR 1 条`「instructions 只有 1 条（要求 ≥3…）」+ `EXIT=1`；
+    ③ 追加一条 `verified:true` + `sourceRef` 齐全但三项解剖字段全 null 的肌肉 → 普通模式 `✓ … ! WARN 2 条（不拦提交）`、`EXIT=0`；`--strict` 下同样 2 条 WARN 变成 `! WARN N 条（--strict 下算失败）`、`EXIT=1`。
+    还原后真实数据：`node scripts/check-data.mjs` → 25/14/32/14/4，`✓` 且 **0 WARN**；`npm run verify` → exit 0（lint + tsc + check:data + 42 条单测）。
+  - 关键行为变化：`package.json` 的 `verify` = `lint && typecheck && check:data && test`；`precommit` 从「自己排一遍五步」改成 `npm run verify && npm run build`——**校验顺序只在一处定义**，以后加/减一步不用改两个地方。
+  - 实现要点（给后面改脚本的人）：出处表要认两种写法——`const gray: Provenance = {…}` 与 `SP` 表里的 `key: cite("label","url")`；`cite(...)` 的参数在源码里是**跨行**的，正则必须用 `\s*` 而不是空格；`anatomy: SP.thorax` 查表要用「引用最后一段」兜底（表里存的是 `thorax`，不是 `SP.thorax`）。
+  - 偏差：① 额外加了 `npm run check:data -- --strict` 的用法说明（发布前/CI 用），脚本本身不加新开关；② 「已校对但三项全空」判 WARN 而不是 ERROR——真实数据里确实可能存在「只知道有出处、还没抄完」的中间态，硬拦会逼人瞎填，比漏填更糟；③ 校验用的临时探针写成 `scripts/__redprobe.mjs`，验证完即删（没有留在仓库里当工具，避免它变成"一键造脏数据"的开关）。
 
 ### M1 内容规模化（把"示例"变成能用的库）
 
@@ -141,3 +149,7 @@
 |---|---|---|
 | 2026-11-24 | 阶段二立项 | 计划经用户审批通过，本文件落盘 |
 | 2026-11-24 | M0-1 | 基线提交与 lint 规则落在同一个提交（先配 lint 后 init）；规则上线即抓到 3 处真违规，已顺手修掉 |
+| 2026-11-24 | M0-1 追加 | 接 `eslint-config-next`（只 extends `core-web-vitals`，叠 `next/typescript` 会重复注册插件）；`no-img-element` 升 error；`no-unescaped-entities` 抓到 14 处中文文案 ASCII 引号 |
+| 2026-11-24 | M0-2 | Playwright 走本机 Edge（无 Chrome）；e2e 对着生产构建跑（`build && start`）；不追求覆盖率，只锁三条关键路径 |
+| 2026-11-24 | M0-3 | `global-error.tsx` 只做静态校验；提示条挂 journal layout；存储写的辅助函数补 try/catch（配额满连标记也会抛） |
+| 2026-11-24 | M0-4 | 校验入口收敛成 `verify`；「已校对但三项全空」判 WARN 不判 ERROR（中间态硬拦会逼人瞎填） |

@@ -23,13 +23,21 @@ npm run test:watch    # 边改边跑
 npm run test:e2e      # e2e（Playwright + Edge）：自动 build、起 3100、跑 3 条冒烟
 npm run check:data    # 数据体检：悬空外键 / 重复 id / 孤儿实体 / fitFor 与数字是否打架
                       #            + 营养数据是否都能追溯到 USDA FDC 条目
+                      #            + 解剖字段「有出处」或「起止点/神经支配全 null」
+                      #            + 动作要点 ≥3 条
+npm run check:data -- --strict   # 连 WARN 也当失败（CI/发布前用）
+npm run verify        # 不带构建的全套校验：lint → typecheck → check:data → test
 npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬一遍）
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
 ```
 
-**提交前跑一条就行**：`npm run precommit`（= `lint` → `typecheck` → `test` → `check:data` → `build`）。
+**提交前跑一条就行**：`npm run precommit`（= `verify` → `build`，即 `lint` → `typecheck` → `check:data` → `test` → `build`）。
 （`test:e2e` 要完整构建 + 起服务，一次约 20 秒，所以**不进 precommit**，提交前手动跑一次或交给 CI。）
 （`build` 目前约 2 秒，串进来成本很低，但它是唯一能抓到 RSC 边界 / 路由约束这类 lint 抓不到的问题的一步。）
+
+`check:data` 分两级：**ERROR** 是自相矛盾或违反内容铁律（悬空引用、重复 id、标了未校对却写了起止点……），
+一定 exit 1；**WARN** 是可能漏填、也可能是合理取舍（孤儿肌肉、标了已校对但三项全空），
+默认只打印不拦提交，`--strict` 时才升级成失败。
 
 
 两个 audit 脚本认 `BASE_URL` 环境变量，可以对着生产构建跑（`npm run build` 后

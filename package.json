@@ -11,10 +11,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "precommit": "npm run lint && npm run typecheck && npm run test && npm run check:data && npm run build",
+    "precommit": "npm run verify && npm run build",
     "check:data": "node scripts/check-data.mjs",
     "audit:links": "node scripts/audit-links.mjs",
-    "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer\""
+    "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer\"",
+    "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test"
   },
   "dependencies": {
     "next": "^15.5.0",

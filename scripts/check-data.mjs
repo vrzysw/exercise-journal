@@ -10,8 +10,14 @@
  * 这是用户在步骤 5 定下的硬约束（"数据必须来自官方认可来源，禁止臆造"）。
  * 之前它只写在注释里，而注释拦不住下一个人手填一条——所以在这里断言。
  *
- * 用法：node scripts/check-data.mjs
- * 退出码：0 = 干净；1 = 有悬空引用 / 重复 id / 出处违规
+ * 用法：node scripts/check-data.mjs [--strict]
+ * 退出码：0 = 干净（或只有 WARN）；1 = 有 ERROR。加 --strict 时 WARN 也算失败。
+ *
+ * M0-4 起分级：
+ *   ERROR —— 数据自相矛盾或违反铁律（悬空外键、重复 id、出处违规、标了未校对却写了解剖细节、
+ *            动作要点少于 3 条）。这类问题会让页面"看起来正常但说错话"，必须挡住。
+ *   WARN  —— 可能是漏填，也可能是合理取舍（孤儿肌肉、标了已校对却三项全空、FDC 条目共用）。
+ *            只提示、不拦提交，但 --strict / CI 可以升成失败。
  */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -62,20 +68,25 @@ const exerciseIds = collectIds(exerciseSrc);
 const foodIds = collectIds(foodSrc);
 const mealIds = collectIds(mealSrc);
 
-const problems = [];
+/** 把 `export const X: readonly T[] = [` 里的每个顶层条目切出来 */
+const splitEntries = (src) => src.split(/\n  \{\n/).slice(1);
+
+const errors = [];
+const warnings = [];
+const STRICT = process.argv.includes("--strict");
 
 const dupCheck = (name, src) => {
   const seen = new Map();
   for (const m of src.matchAll(/\bid:\s*"([^"]+)"/g)) {
     seen.set(m[1], (seen.get(m[1]) ?? 0) + 1);
   }
-  for (const [id, n] of seen) if (n > 1) problems.push(`重复 id [${name}]: ${id} ×${n}`);
+  for (const [id, n] of seen) if (n > 1) errors.push(`重复 id [${name}]: ${id} ×${n}`);
 
   const slugSeen = new Map();
   for (const m of src.matchAll(/\bslug:\s*"([^"]+)"/g)) {
     slugSeen.set(m[1], (slugSeen.get(m[1]) ?? 0) + 1);
   }
-  for (const [slug, n] of slugSeen) if (n > 1) problems.push(`重复 slug [${name}]: ${slug} ×${n}`);
+  for (const [slug, n] of slugSeen) if (n > 1) errors.push(`重复 slug [${name}]: ${slug} ×${n}`);
 };
 
 dupCheck("muscles", muscleSrc);
@@ -86,7 +97,7 @@ dupCheck("meals", mealSrc);
 
 const check = (label, refs, pool, kind) => {
   for (const r of refs) {
-    if (!pool.has(r)) problems.push(`悬空引用 ${label} → ${r}（${kind}不存在）`);
+    if (!pool.has(r)) errors.push(`悬空引用 ${label} → ${r}（${kind}不存在）`);
   }
 };
 
@@ -111,6 +122,95 @@ const orphanMuscles = [...muscleIds].filter((id) => !referencedMuscles.has(id));
 const orphanEquipment = [...equipmentIds].filter(
   (id) => !collectRefs(exerciseSrc, "equipmentIds").includes(id),
 );
+
+/* ------------------------------------------------------------------ *
+ * 规则 A（M0-4）：解剖字段要么有出处，要么起止点/神经支配三项全 null
+ * ------------------------------------------------------------------ *
+ * 为什么是 ERROR 而不是 WARN：这是内容纪律里最容易破的一条。
+ * 手一滑把"看起来合理"的起点填进一条 verified:false 的记录，页面会照常显示，
+ * 读者没法分辨哪些字有出处——那等于把"待校对"的护城河整个填平。
+ */
+const provenanceTable = new Map();
+// 形式一：const gray: Provenance = { verified: true, sourceRef: {...} };
+for (const m of muscleSrc.matchAll(
+  /const\s+([A-Za-z_$][\w$]*)\s*:\s*Provenance\s*=\s*\{([\s\S]*?)\n\};/g,
+)) {
+  provenanceTable.set(m[1], m[2]);
+}
+// 形式二：SP 表里的 key: cite("label", "url")——参数常跨行，所以 \s* 要能跨换行
+for (const m of muscleSrc.matchAll(
+  /([A-Za-z_$][\w$]*)\s*:\s*cite\(\s*["']([^"']*)["']\s*,\s*["']([^"']*)["']\s*,?\s*\)/g,
+)) {
+  provenanceTable.set(m[1], `verified: true, sourceRef: { label: ${JSON.stringify(m[2])}, url: ${JSON.stringify(m[3])} }`);
+}
+
+const anatomyProblems = [];
+const anatomyNotes = [];
+
+for (const block of splitEntries(muscleSrc)) {
+  const id = (block.match(/id:\s*"([^"]+)"/) ?? [, "?"])[1];
+
+  const inline = block.match(/\banatomy:\s*\{([\s\S]*?)\}/);
+  const ref = block.match(/\banatomy:\s*([A-Za-z_$][\w$]*(?:\.[\w$]+)?)\s*,/);
+  // `SP.thorax` 这种引用：出处表按 SP 里的 key 存，所以按最后一段也能查到
+  const body = inline
+    ? inline[1]
+    : ref
+      ? provenanceTable.get(ref[1]) ?? provenanceTable.get(ref[1].split(".").pop())
+      : null;
+
+  /** null 表示显式留空；undefined 表示这个字段压根没写 */
+  const fieldOf = (name) => {
+    const m = block.match(new RegExp(`\\b${name}:\\s*(null|"[\\s\\S]*?")`));
+    if (!m) return undefined;
+    return m[1] === "null" ? null : m[1];
+  };
+
+  const details = ["origin", "insertion", "innervation"].filter((f) => fieldOf(f) !== null);
+
+  if (!body) {
+    anatomyProblems.push(`${id}: anatomy 无法解析（既不是已知出处常量，也没写成内联对象）`);
+    continue;
+  }
+
+  const verified = /verified:\s*true/.test(body);
+  const hasSourceRef = /sourceRef:\s*\{/.test(body);
+
+  if (!verified && details.length) {
+    anatomyProblems.push(
+      `${id}: 标了 verified:false 却写了 ${details.join(" / ")} —— 未校对就必须留 null（宁可显示「待校对」也不猜）`,
+    );
+  }
+  if (verified && !hasSourceRef) {
+    anatomyProblems.push(`${id}: 标了 verified:true 但没有 sourceRef —— 「已校对」必须能指回原文`);
+  }
+  if (verified && details.length === 0) {
+    anatomyNotes.push(`${id}: 标了 verified:true，但起止点/神经支配三项全空`);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 规则 B（M0-4）：动作要点至少 3 条
+ * ------------------------------------------------------------------ *
+ * 少于 3 条的动作在详情页里等于"没有教学价值但占了个位置"。
+ * 之所以卡 3 而不是卡质量：要点条数是能自动查的部分，质量只能人工过。
+ */
+const instructionProblems = [];
+for (const block of splitEntries(exerciseSrc)) {
+  const id = (block.match(/id:\s*"([^"]+)"/) ?? [, "?"])[1];
+  const m = block.match(/\binstructions:\s*\[([\s\S]*?)\]/);
+  if (!m) {
+    instructionProblems.push(`${id}: 没有 instructions 字段`);
+    continue;
+  }
+  const steps = [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+    .map((s) => s[1].trim())
+    .filter((s) => s.length > 0);
+  if (steps.length < 3) {
+    instructionProblems.push(`${id}: instructions 只有 ${steps.length} 条（要求 ≥3，详情页才讲得清一个动作）`);
+  }
+}
+
 
 // 适用性标注（fitFor）与宏量营养素的一致性
 // 规则写在 src/data/mock/foods.ts 头部；这里做机器复核，防止"标签和数字打架"。
@@ -200,40 +300,49 @@ for (const [fdcId, ids] of fdcOwners) {
 console.log("== 数据完整性体检 ==");
 console.log(`肌肉 ${muscleIds.size} / 器械 ${equipmentIds.size} / 动作 ${exerciseIds.size} / 食物 ${foodIds.size} / 餐食 ${mealIds.size}`);
 
-if (orphanMuscles.length) {
-  console.log(`\n提示：${orphanMuscles.length} 块肌肉没有任何动作引用（详情页会显示"关联动作 0"）：`);
-  console.log("  " + orphanMuscles.join(", "));
-}
-if (orphanEquipment.length) {
-  console.log(`\n提示：${orphanEquipment.length} 台器械没有任何动作引用：`);
-  console.log("  " + orphanEquipment.join(", "));
-}
-
-if (fitNotes.length) {
-  console.log(`\n注：${fitNotes.length} 条适用性标注与每 100g 数字不一致，但写了 fitForNote 说明：`);
-  for (const n of fitNotes) console.log("  - " + n);
-}
-
-if (fdcNotes.length) {
-  console.log(`\n注：${fdcNotes.length} 个 FDC 条目被多条食物共用（同一来源撑多条要确认不是复制粘贴）：`);
-  for (const n of fdcNotes) console.log("  - " + n);
-}
-
 if (fitProblems.length) {
-  problems.push(...fitProblems.map((p) => `fitFor 矛盾：${p}`));
+  errors.push(...fitProblems.map((p) => `fitFor 矛盾：${p}`));
 }
 
 if (provenanceProblems.length) {
-  problems.push(...provenanceProblems.map((p) => `出处违规：${p}`));
+  errors.push(...provenanceProblems.map((p) => `出处违规：${p}`));
 }
 
-if (problems.length) {
-  console.log(`\n✗ 发现 ${problems.length} 个问题：`);
-  for (const p of problems) console.log("  - " + p);
+if (anatomyProblems.length) {
+  errors.push(...anatomyProblems.map((p) => `解剖出处：${p}`));
+}
+
+if (instructionProblems.length) {
+  errors.push(...instructionProblems.map((p) => `动作要点：${p}`));
+}
+
+// 软规则：只提示，不拦提交（--strict 时升成失败）
+for (const n of anatomyNotes) warnings.push(`解剖出处：${n}`);
+for (const id of orphanMuscles) warnings.push(`孤儿肌肉：${id}（没有任何动作以它为主/次目标）`);
+for (const id of orphanEquipment) warnings.push(`孤儿器械：${id}（没有任何动作使用它）`);
+for (const n of fitNotes) warnings.push(`fitFor 说明：${n}`);
+for (const n of fdcNotes) warnings.push(`FDC 共用：${n}`);
+
+const failOnWarnings = STRICT && warnings.length > 0;
+
+if (errors.length || failOnWarnings) {
+  if (errors.length) {
+    console.log(`\n✗ ERROR ${errors.length} 条（必须修）：`);
+    for (const p of errors) console.log("  - " + p);
+  }
+  if (warnings.length) {
+    console.log(`\n! WARN ${warnings.length} 条（${failOnWarnings && !errors.length ? "--strict 下算失败" : "不拦提交，但值得看一眼"}）：`);
+    for (const p of warnings) console.log("  - " + p);
+  }
   process.exitCode = 1;
 } else {
   const traced = fdcOwners.size;
   console.log(
-    `\n✓ 无悬空引用，无重复 id/slug；${traced}/${foodIds.size} 条食物可追溯到 USDA FDC 条目`,
+    `\n✓ 无悬空引用，无重复 id/slug；${traced}/${foodIds.size} 条食物可追溯到 USDA FDC 条目；` +
+      `解剖字段全部「有出处或全空」；每个动作要点 ≥3 条`,
   );
+  if (warnings.length) {
+    console.log(`! WARN ${warnings.length} 条（不拦提交）：`);
+    for (const p of warnings) console.log("  - " + p);
+  }
 }
