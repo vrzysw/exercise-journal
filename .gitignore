@@ -32,3 +32,9 @@ yarn-error.log*
 
 # USDA 官方数据集解压结果（30MB+，不入库；用 scripts/usda-csv.mjs 重新下载解压）
 /.cache/
+
+# e2e 产物（Playwright 的失败截图/trace 与 HTML 报告）
+/test-results/
+/playwright-report/
+/blob-report/
+/.playwright/

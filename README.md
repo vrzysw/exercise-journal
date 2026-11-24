@@ -18,15 +18,18 @@ npm run dev        # http://localhost:3000
 npm run build
 npm run typecheck
 npm run lint          # ESLint：除常规规则外，还守三层抗震的边界（见下）
+npm run test          # 单测（vitest）：折算/合计/汇总/选择器/本地存储
+npm run test:watch    # 边改边跑
+npm run test:e2e      # e2e（Playwright + Edge）：自动 build、起 3100、跑 3 条冒烟
 npm run check:data    # 数据体检：悬空外键 / 重复 id / 孤儿实体 / fitFor 与数字是否打架
                       #            + 营养数据是否都能追溯到 USDA FDC 条目
 npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬一遍）
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
 ```
 
-**提交前跑一条就行**：`npm run precommit`（= `lint` → `typecheck` → `check:data` → `build`）。
-（阶段二 M0-4 会再加测试，串成 `npm run verify`。`build` 目前约 2 秒，串进来成本很低，
-但它是唯一能抓到 RSC 边界 / 路由约束这类 lint 抓不到的问题的一步。）
+**提交前跑一条就行**：`npm run precommit`（= `lint` → `typecheck` → `test` → `check:data` → `build`）。
+（`test:e2e` 要完整构建 + 起服务，一次约 20 秒，所以**不进 precommit**，提交前手动跑一次或交给 CI。）
+（`build` 目前约 2 秒，串进来成本很低，但它是唯一能抓到 RSC 边界 / 路由约束这类 lint 抓不到的问题的一步。）
 
 
 两个 audit 脚本认 `BASE_URL` 环境变量，可以对着生产构建跑（`npm run build` 后

@@ -34,9 +34,11 @@
   - 风险：ESLint 9 flat config 与 Next 插件版本摩擦 → 只上 `@eslint/js` + `typescript-eslint` + `no-restricted-imports`，不引 next 插件。
   - 环境偏差（2026-11-24 复核）：沙箱进程一度只能写仓库根目录、`src/` 下写/删全被拒；用 Windows 权限诊断脚本为 `src` 补回完全控制（备份+回滚命令在 `D:\exercise-acl-recovery`）后，写/删与 lint 复核全通，三个临时探针已清除，工作区干净。
   - 追加（2026-11-24，用户要求）：接入 `eslint-config-next@15.5.29`（只取 `next/core-web-vitals`，经 `@eslint/eslintrc` 的 `FlatCompat` 桥接；不叠 `next/typescript`，否则 `@typescript-eslint` 重名插件直接报错）。规则一上线抓到 **14 处真实违规**（`react/no-unescaped-entities`：中文文案里的 ASCII `"`）→ 6 个文件统一改成「」。`@next/next/no-img-element` 官方默认只是 warning，已升成 error 并实测报红。新增 `npm run precommit`（lint → typecheck → check:data → build），README「提交前跑什么」同步。
-- [ ] **M0-2 测试骨架** — vitest（domain 选择器、`scaleMacros`、`sumMacros`、`summarizeWorkout`、journal-storage 假 localStorage）+ playwright 三条 e2e；`test` / `test:e2e` 脚本。
+- [x] **M0-2 测试骨架** — vitest（domain 选择器、`scaleMacros`、`sumMacros`、`summarizeWorkout`、journal-storage 假 localStorage）+ playwright 三条 e2e；`test` / `test:watch` / `test:e2e` 脚本。
   - 验收：故意让 `sumMacros` 漏加脂肪必须红；e2e 三条在 `start` 下通过。
-  - 风险：e2e 依赖 dev 冷编译 → 沿用"预热两次 goto"写法。
+  - 实测：`tests/unit/{nutrition,journal-storage,journal-summary,selectors}.test.ts` 共 **30 个测试**（断言远超 15）→ `npm test` exit 0；`tests/e2e/smoke.spec.ts` 三条（首页首屏 / 肌肉库→详情 / 记一笔→保存→详情→回列表）→ 3 passed，18.9 s。
+  - 红验证：把 `src/data/repositories/nutrition.ts` 的 `fatG: acc.fatG + it.macros.fatG` 改成 `acc.fatG` → `nutrition.test.ts` **2 failed**、exit 非 0（"脂肪漏加就是错的"与"保留一位小数"同时报），随后原样还原。
+  - 偏差：① 本机只有 Edge（无 Chrome）→ Playwright 用 `channel: "msedge"` + `devices["Desktop Edge"]`；② e2e 不跑 dev，改跑生产构建（`webServer: npm run build && npm start` + `PORT=3100`），避开阶段一踩过的冷编译假死；③ 配置文件名是 `vitest.config.mts`——`package.json` 没有 `"type": "module"`，`.ts` 会被 Vite 按 CJS 加载并告警；④ `test:e2e` **不进 precommit**（一次约 20 s），precommit 只追加 `npm test`；`test-results/`、`playwright-report/` 已进 `.gitignore`。
 - [ ] **M0-3 边界兜底** — `src/app/error.tsx`、`global-error.tsx`、`loading.tsx`；`src/lib/report.ts`（无 DSN 时只 warn，不崩）；journal 写路径补 quota / localStorage 不可用提示。
   - 验收：`/journal` 故意抛错 → error 页；禁用 localStorage → 可读提示且表单不丢。
 - [ ] **M0-4 数据契约自动化** — `check-data.mjs` 增"解剖要么有出处要么三项全 null""动作 `instructions.length>=3`"；ERROR/WARN 分级 + 非零退出码；新增 `verify` 脚本串联 lint+tsc+check:data+test。
