@@ -1,0 +1,250 @@
+import type {
+  BodyMetric,
+  DietLogEntry,
+  Id,
+  IsoDate,
+  JournalStore,
+  WorkoutLog,
+  WorkoutSet,
+} from "@/domain";
+import { EMPTY_JOURNAL_STORE } from "@/domain";
+import { JOURNAL_SEED } from "@/data/mock/journal-seed";
+import {
+  clearStore,
+  isSeeded,
+  markSeeded,
+  readStore,
+  writeStore,
+} from "@/data/storage/journal-storage";
+
+/**
+ * 日志仓储（写）。与 library 域的三个仓储最大的不同：
+ *   1. 它们只读，这里可写；
+ *   2. 它们的实现是"遍历一个数组"，这里是"读一份 store → 改 → 写回"；
+ *   3. 全部是 async —— 现在返回 Promise 纯属免费，将来接 Supabase 时
+ *      调用方（客户端组件）已经习惯 await，不用改结构。
+ *
+ * 页面禁止越过这一层直接碰 localStorage。
+ */
+
+/* ------------------------------------------------------------------ *
+ * 输入类型
+ * ------------------------------------------------------------------ */
+
+export interface WorkoutSetInput {
+  exerciseId: Id;
+  reps: number;
+  weightKg: number;
+  rpe?: number;
+}
+
+export interface WorkoutInput {
+  date: IsoDate;
+  sessionName: string;
+  sets: WorkoutSetInput[];
+  durationMin: number;
+  note?: string | null;
+}
+
+export interface BodyMetricInput {
+  date: IsoDate;
+  weightKg: number;
+  bodyFatPct?: number | null;
+  waistCm?: number | null;
+  note?: string | null;
+}
+
+/* ------------------------------------------------------------------ *
+ * 工具
+ * ------------------------------------------------------------------ */
+
+function newId(prefix: string): string {
+  // 原型阶段不引 uuid 依赖：时间戳 + 随机后缀，冲突概率在单机场景下忽略不计
+  return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+const nowIso = (): string => new Date().toISOString();
+
+/** date 降序；同一天按 createdAt 降序（同一天练两次时后记的在上） */
+function byDateDesc<T extends { date: string; createdAt: string }>(a: T, b: T): number {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return a.createdAt < b.createdAt ? 1 : -1;
+}
+
+function removeKey<T>(record: Record<string, T>, id: string): Record<string, T> {
+  const next = { ...record };
+  delete next[id];
+  return next;
+}
+
+/* ------------------------------------------------------------------ *
+ * 播种（只播一次）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 首次访问时写入示例数据，让"列表 → 详情"这条链立刻可见。
+ * `markSeeded` 之后永不再播：用户删光示例数据是他的自由，不该被塞回来。
+ */
+export async function ensureSeeded(): Promise<void> {
+  if (isSeeded()) return;
+  const current = readStore();
+  const isEmpty =
+    Object.keys(current.workouts).length === 0 &&
+    Object.keys(current.bodyMetrics).length === 0 &&
+    Object.keys(current.dietEntries).length === 0;
+  if (isEmpty) writeStore(JOURNAL_SEED);
+  markSeeded();
+}
+
+/* ------------------------------------------------------------------ *
+ * 读
+ * ------------------------------------------------------------------ */
+
+export async function getJournalStore(): Promise<JournalStore> {
+  return readStore();
+}
+
+export async function listWorkouts(): Promise<readonly WorkoutLog[]> {
+  return Object.values(readStore().workouts).sort(byDateDesc);
+}
+
+export async function getWorkoutById(id: string): Promise<WorkoutLog | null> {
+  return readStore().workouts[id] ?? null;
+}
+
+export async function listBodyMetrics(): Promise<readonly BodyMetric[]> {
+  return Object.values(readStore().bodyMetrics).sort(byDateDesc);
+}
+
+/** 饮食日志本阶段只读（见 docs/07-journal.md 的范围说明） */
+export async function listDietEntries(): Promise<readonly DietLogEntry[]> {
+  return Object.values(readStore().dietEntries).sort(byDateDesc);
+}
+
+/* ------------------------------------------------------------------ *
+ * 写
+ * ------------------------------------------------------------------ */
+
+export async function createWorkout(input: WorkoutInput): Promise<WorkoutLog> {
+  if (!input.date) throw new Error("训练日期不能为空");
+  if (!input.sessionName.trim()) throw new Error("训练主题不能为空");
+  if (input.sets.length === 0) throw new Error("至少要有一组");
+
+  const sets: WorkoutSet[] = input.sets.map((s) => ({
+    exerciseId: s.exerciseId,
+    reps: s.reps,
+    weightKg: s.weightKg,
+    ...(typeof s.rpe === "number" ? { rpe: s.rpe } : {}),
+  }));
+
+  const log: WorkoutLog = {
+    id: newId("w"),
+    date: input.date,
+    sessionName: input.sessionName.trim(),
+    sets,
+    durationMin: input.durationMin,
+    note: input.note?.trim() ? input.note.trim() : null,
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  };
+
+  const store = readStore();
+  writeStore({ ...store, workouts: { ...store.workouts, [log.id]: log } });
+  return log;
+}
+
+export async function updateWorkout(id: string, input: WorkoutInput): Promise<WorkoutLog | null> {
+  const store = readStore();
+  const existing = store.workouts[id];
+  if (!existing) return null;
+
+  const next: WorkoutLog = {
+    ...existing,
+    date: input.date,
+    sessionName: input.sessionName.trim(),
+    sets: input.sets.map((s) => ({
+      exerciseId: s.exerciseId,
+      reps: s.reps,
+      weightKg: s.weightKg,
+      ...(typeof s.rpe === "number" ? { rpe: s.rpe } : {}),
+    })),
+    durationMin: input.durationMin,
+    note: input.note?.trim() ? input.note.trim() : null,
+    updatedAt: nowIso(),
+  };
+
+  writeStore({ ...store, workouts: { ...store.workouts, [id]: next } });
+  return next;
+}
+
+export async function deleteWorkout(id: string): Promise<boolean> {
+  const store = readStore();
+  if (!store.workouts[id]) return false;
+  writeStore({ ...store, workouts: removeKey(store.workouts, id) });
+  return true;
+}
+
+export async function createBodyMetric(input: BodyMetricInput): Promise<BodyMetric> {
+  if (!input.date) throw new Error("测量日期不能为空");
+  if (!Number.isFinite(input.weightKg) || input.weightKg <= 0) throw new Error("体重必须是正数");
+
+  const metric: BodyMetric = {
+    id: newId("b"),
+    date: input.date,
+    weightKg: input.weightKg,
+    bodyFatPct: input.bodyFatPct ?? null,
+    waistCm: input.waistCm ?? null,
+    note: input.note?.trim() ? input.note.trim() : null,
+    createdAt: nowIso(),
+  };
+
+  const store = readStore();
+  writeStore({ ...store, bodyMetrics: { ...store.bodyMetrics, [metric.id]: metric } });
+  return metric;
+}
+
+export async function deleteBodyMetric(id: string): Promise<boolean> {
+  const store = readStore();
+  if (!store.bodyMetrics[id]) return false;
+  writeStore({ ...store, bodyMetrics: removeKey(store.bodyMetrics, id) });
+  return true;
+}
+
+/** 清空全部日志（含示例数据）——设置页/首次提示用 */
+export async function clearJournal(): Promise<void> {
+  clearStore();
+  markSeeded();
+}
+
+/* ------------------------------------------------------------------ *
+ * 派生（不落库）
+ * ------------------------------------------------------------------ */
+
+export interface WorkoutTotals {
+  /** 动作种类数（同一个动作做多组只算一次） */
+  exerciseCount: number;
+  setCount: number;
+  /** 总容量 = Σ 次数 × 重量；自重动作按 0 计，所以别拿它比"努力程度" */
+  volumeKg: number;
+  topWeightKg: number;
+}
+
+export async function summarizeWorkout(log: WorkoutLog): Promise<WorkoutTotals> {
+  const exerciseIds = new Set<string>();
+  let volumeKg = 0;
+  let topWeightKg = 0;
+  for (const s of log.sets) {
+    exerciseIds.add(s.exerciseId);
+    volumeKg += s.reps * s.weightKg;
+    if (s.weightKg > topWeightKg) topWeightKg = s.weightKg;
+  }
+  return {
+    exerciseCount: exerciseIds.size,
+    setCount: log.sets.length,
+    volumeKg: Math.round(volumeKg),
+    topWeightKg,
+  };
+}
+
+/** 空 store 的只读副本，SSR 首屏用它占位 */
+export const EMPTY_STORE: JournalStore = EMPTY_JOURNAL_STORE;

@@ -1,0 +1,198 @@
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { DataStatus } from "@/components/ui/DataStatus";
+import { FilterRow } from "@/components/ui/FilterRow";
+import { FoodCard, MealCard } from "@/features/nutrition";
+import {
+  FOOD_CATEGORY_LABELS,
+  FOOD_SUITABILITY_LABELS,
+  MEAL_SLOT_LABELS,
+  type FoodCategory,
+  type FoodSuitability,
+  type MealSlot,
+} from "@/domain";
+import {
+  listFoods,
+  listMealTemplates,
+  resolveMealItems,
+  sumMacros,
+} from "@/data/repositories";
+import { ROUTES } from "@/lib/routes";
+
+export const metadata: Metadata = { title: "健身用餐" };
+
+const isSlot = (v?: string): v is MealSlot => Boolean(v) && v! in MEAL_SLOT_LABELS;
+const isCategory = (v?: string): v is FoodCategory => Boolean(v) && v! in FOOD_CATEGORY_LABELS;
+const isFit = (v?: string): v is FoodSuitability | "neutral" =>
+  v === "neutral" || (Boolean(v) && v! in FOOD_SUITABILITY_LABELS);
+
+export default async function NutritionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ slot?: string; category?: string; fit?: string }>;
+}) {
+  const sp = await searchParams;
+  const slot = isSlot(sp.slot) ? sp.slot : undefined;
+  const category = isCategory(sp.category) ? sp.category : undefined;
+  const fit = isFit(sp.fit) ? sp.fit : undefined;
+
+  const [allFoods, allMeals] = await Promise.all([listFoods(), listMealTemplates()]);
+
+  const foods = allFoods.filter(
+    (f) =>
+      (!category || f.category === category) &&
+      (!fit || (fit === "neutral" ? f.fitFor.length === 0 : f.fitFor.includes(fit))),
+  );
+  const meals = allMeals.filter((m) => !slot || m.slots.includes(slot));
+
+  const mealTotals = await Promise.all(
+    meals.map(async (m) => {
+      const items = await resolveMealItems(m);
+      return sumMacros(items);
+    }),
+  );
+
+  const verified = allFoods.filter((f) => f.data.verified).length;
+  const gainCount = allFoods.filter((f) => f.fitFor.includes("muscle-gain")).length;
+  const lossCount = allFoods.filter((f) => f.fitFor.includes("fat-loss")).length;
+  const neutralCount = allFoods.filter((f) => f.fitFor.length === 0).length;
+
+  const emptyHints: string[] = [];
+  if (meals.length === 0) emptyHints.push("这个餐次下还没有餐食组合——示例库只有 4 组，覆盖早餐/午餐/加餐/练后。");
+  if (foods.length === 0) {
+    emptyHints.push("这个「类别 × 适用性」组合下没有食物。这是内容缺口，不是筛选写错了。");
+  }
+
+  return (
+    <div className="flex flex-col gap-10">
+      <PageHeader
+        index="03"
+        kicker="Nutrition"
+        title="健身用餐"
+        titleEn="Nutrition"
+        description="三层结构：餐次（mealSlot）→ 食物（food）→ 餐食组合（mealTemplate）。宏量按克数记录，营养数字全部来自 USDA FoodData Central。"
+      />
+
+      <DataStatus
+        items={[
+          { label: "条食物", value: allFoods.length },
+          { label: "条 USDA 可追溯", value: `${verified}/${allFoods.length}` },
+          { label: "套餐食组合", value: allMeals.length },
+          { label: "条标增肌", value: gainCount },
+          { label: "条标减脂", value: lossCount },
+          { label: "条中性食材", value: neutralCount },
+        ]}
+        note="每条食物都带 fdcId 与官方英文条目名，卡片右上角显示来源徽标；中性食材（橄榄油、米饭、燕麦干重）不硬塞进增肌/减脂任一栏。"
+      />
+
+      <section aria-label="筛选" className="divide-y divide-line border-y border-line">
+        <FilterRow
+          label="Slot 餐次"
+          param="slot"
+          basePath={ROUTES.nutrition}
+          current={slot ?? null}
+          query={{ category, fit }}
+          options={Object.entries(MEAL_SLOT_LABELS).map(([value, label]) => ({ value, label }))}
+        />
+        <FilterRow
+          label="Category 类别"
+          param="category"
+          basePath={ROUTES.nutrition}
+          current={category ?? null}
+          query={{ slot, fit }}
+          options={Object.entries(FOOD_CATEGORY_LABELS).map(([value, label]) => ({ value, label }))}
+        />
+        <FilterRow
+          label="Fit 适用性"
+          param="fit"
+          basePath={ROUTES.nutrition}
+          current={fit ?? null}
+          query={{ slot, category }}
+          options={[
+            ...Object.entries(FOOD_SUITABILITY_LABELS).map(([value, label]) => ({ value, label })),
+            { value: "neutral", label: "中性" },
+          ]}
+        />
+      </section>
+
+      {/* 餐食组合 */}
+      <section className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+          <h2 className="text-[15px] font-bold tracking-tight text-ink">
+            餐食组合 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">meals</span>
+          </h2>
+          <span className="font-mono text-[10px] text-muted/60">{meals.length} 组</span>
+        </div>
+        {meals.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {meals.map((m, i) => (
+              <MealCard key={m.id} meal={m} totals={mealTotals[i]} itemCount={m.items.length} />
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      {/* 食物库 */}
+      <section className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+          <h2 className="text-[15px] font-bold tracking-tight text-ink">
+            食物库 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">foods</span>
+          </h2>
+          <span className="font-mono text-[10px] text-muted/60">
+            {foods.length} / {allFoods.length} 条
+          </span>
+        </div>
+        {foods.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {foods.map((f) => (
+              <FoodCard key={f.id} food={f} />
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      {emptyHints.length > 0 && (
+        <div className="border border-dashed border-line p-5">
+          <p className="text-[14px] font-bold text-ink">这个组合下没有内容。</p>
+          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-[12px] leading-relaxed text-muted">
+            {emptyHints.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 数据来源 */}
+      <section className="border border-line bg-surface/30 p-5">
+        <h2 className="text-[13px] font-bold tracking-tight text-ink">
+          数据来源 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">provenance</span>
+        </h2>
+        <div className="mt-3 flex flex-col gap-2 text-[12px] leading-relaxed text-muted">
+          <p>
+            全部营养数值取自 <span className="text-ink/90">USDA FoodData Central</span>
+            ：13 条来自 SR Legacy（USDA 历史实验室实测值），鸡胸肉 1 条来自 Foundation
+            #2646170（生重口径）。每条都做了 fdcId 溯源，抽取脚本与结果见
+            <span className="text-ink/90"> scripts/usda-csv.mjs</span> 与
+            <span className="text-ink/90"> docs/usda-report.json</span>。
+          </p>
+          <p>
+            增肌 / 减脂标签由规则算出，不是拍脑袋：增肌＝蛋白密度 ≥9g/100kcal；减脂＝热量 ≤120kcal，或蛋白密度 ≥8 且 ≤200kcal，或纤维 ≥3g 且 ≤200kcal。
+            <span className="text-ink/90"> scripts/check-data.mjs</span> 会反向复核标签与数字是否一致。
+          </p>
+          <p>
+            食物没有单开详情页：14 条食物各自看一页是空房间，卡片上的信息已经够用。等食物库扩到 100 条以上再考虑。
+          </p>
+        </div>
+      </section>
+
+      <p className="border-l-2 border-accent/60 pl-4 text-[12px] leading-relaxed text-muted">
+        以上营养数值为食物成分参考，<span className="text-ink/90">非医疗建议</span>
+        。个体需求、疾病与用药会显著影响饮食方案，制定配餐前请咨询注册营养师或医生。详见
+        <a href={ROUTES.disclaimer} className="mx-1 text-accent underline decoration-accent/40 underline-offset-2">
+          免责声明
+        </a>
+        。
+      </p>
+    </div>
+  );
+}

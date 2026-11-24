@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/cn";
+
+const TABS = [
+  { href: ROUTES.journal, label: "概览", en: "Overview" },
+  { href: ROUTES.journalWorkout, label: "训练", en: "Workout" },
+  { href: ROUTES.journalDiet, label: "饮食", en: "Diet" },
+  { href: ROUTES.journalBody, label: "身体", en: "Body" },
+] as const;
+
+/**
+ * 日志模块的二级导航。
+ * 四个方向共用一条「每日入口」，但训练/饮食/指标是三种不同的记录行为，
+ * 混在一页会变成"什么都放一点"的仪表盘——所以二级页各归各的，
+ * 概览只负责"最近发生了什么"。
+ */
+export function JournalTabs() {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="日志分类" className="flex flex-wrap items-center gap-2">
+      {TABS.map((tab) => {
+        const active =
+          tab.href === ROUTES.journal ? pathname === tab.href : pathname.startsWith(tab.href);
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-baseline gap-1.5 border px-3 py-1.5 transition-colors",
+              active
+                ? "border-accent/60 bg-accent/[0.08] text-accent"
+                : "border-line text-muted hover:border-line-strong hover:text-ink",
+            )}
+          >
+            <span className="text-[12px] font-medium">{tab.label}</span>
+            <span className="text-[9px] tracking-[0.16em] opacity-60">{tab.en}</span>
+          </Link>
+        );
+      })}
+
+      <Link
+        href={ROUTES.journalNew}
+        className={cn(
+          "ml-auto flex items-center gap-1.5 border border-accent/50 px-3 py-1.5 text-[12px] font-bold text-accent transition-colors hover:bg-accent hover:text-[rgb(var(--accent-ink))]",
+          pathname === ROUTES.journalNew && "bg-accent text-[rgb(var(--accent-ink))]",
+        )}
+      >
+        <span aria-hidden>+</span> 记一笔
+      </Link>
+    </nav>
+  );
+}

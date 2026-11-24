@@ -1,0 +1,114 @@
+# 步骤 4.5 · 动作库（附属库）
+
+> 这一步不在用户给定的 7 步计划里，是第 4 步报告的问题 5.3 被批准后新增的。
+> 同时收尾一件事：**食物必须记录"是否适合增肌/减脂"**（第 4 步报告 5.1 被否决后的替代方案）。
+
+## 1. 为什么动作库要单开一页
+
+第 4 步之前，动作只是肌肉详情页与器械详情页里的"一行字"。问题很具体：
+
+- 用户看到"胸大肌 → 杠铃卧推"想知道这个动作怎么做，点不动；
+- 一个动作同时属于肌肉、器械两条线上，塞进任何一条线的详情页都只能讲一半；
+- 动作自身的维度（模式 / 平面 / 复合-孤立 / 难度）不属于肌肉也不属于器械。
+
+所以它是**四大方向之外的附属库**：不占导航一级入口（导航仍是 01–04），
+但从肌肉页、器械页都能点进来，也能从动作页反向点回肌肉和器械。
+
+路由（`src/lib/routes.ts`）：
+
+| 路由 | 说明 |
+|---|---|
+| `/exercises` | 动作库列表：模式 / 主发力肌群 / 难度 三轴筛选 |
+| `/exercises/[slug]` | 动作详情：要点、安全注意、发力分配、所需器械 |
+
+`ROUTE_COUNT` 由 `Object.values(ROUTES).length` 算出（当前 **17**），
+首页统计栏已改成读它，加路由不会再出现"首页说 15 条、实际 17 条"的漂移。
+
+## 2. 筛选契约
+
+| 轴 | 参数 | 取值 | 多选 |
+|---|---|---|---|
+| 模式 | `pattern` | push / pull / squat / hinge / carry / rotate | 否 |
+| 主发力肌群 | `group` | chest / back / shoulder / arm / abdomen / glute / thigh / calf | 否 |
+| 难度 | `level` | beginner / intermediate / advanced | 否 |
+
+- 与肌肉页、器械页一致：**筛选走 URL，组件无 useState**（`FilterRow`）。
+- 非法参数忽略该轴，不返回 404（与肌肉页同一套校验函数写法）。
+- `group` 只看 `primaryMuscleIds`：**主发力才算"练这个肌群"**，协同不算。
+  页面上把这句写出来了，因为"硬拉为什么不显示在背下面"是必然被问的问题。
+
+列表按模式分组，组内复合动作在前（复合动作更值得先看），组头带英文枚举名与数量。
+
+## 3. 组件边界
+
+| 文件 | 职责 |
+|---|---|
+| `src/features/exercises/ExerciseCard.tsx` | 卡片：模式·平面 / 复合-孤立徽标 / 中英文名 / 主发力 chips / → |
+| `src/features/exercises/index.ts` | 唯一出口 |
+| `src/app/exercises/page.tsx` | 路由壳 + 筛选 + 分组 |
+| `src/app/exercises/[slug]/page.tsx` | 详情：Execution / SafetyNotes / Muscles / Equipment |
+
+`SafetyNotes` 已从 `features/equipment/` 上提到 `src/components/ui/SafetyNotes.tsx`
+（props `{notes, className?, title?, emptyText?}`）——三个模块都要用，
+留在某个 feature 里会让另外两个模块反向依赖，正好违反"feature 只出不进"。
+
+## 4. 关系反查（现在全部可点）
+
+| 从 | 到 | 实现 |
+|---|---|---|
+| 肌肉详情 → 动作详情 | `listExercisesForMuscle` + `RelationItem.slug` | `<Link href={ROUTES.exercise(slug)}>` |
+| 器械详情 → 动作详情 | `listExercisesForEquipment` | 同上 |
+| 动作详情 → 肌肉详情 | `resolvePrimaryMuscles` / `resolveSecondaryMuscles` | `MuscleRow`：主发力橙框、协同灰框 |
+| 动作详情 → 器械详情 | `resolveEquipment` | 列表项链接 |
+
+第 3 步遗留的两个"动作不可点"说明文案已删除，替换为"动作条目现在可点开"。
+
+## 5. 数据诚实度
+
+- 动作条目没有百分比发力分配，页面明说不排百分比："没有实测就没有百分比，编一个数字比不给更糟。"
+- 已知枚举妥协写进了 `src/domain/exercise.ts` 注释：侧平举归 `push`、平板支撑归 `carry`，
+  真实作用面靠 `plane` 区分，不扩张模式枚举。
+- `安全注意` 为空时显示"不是没有风险，是还没写"，不是留空。
+
+## 6. 食物适用性（`Food.fitFor`）
+
+用户否决了"不标增肌/减脂"的建议，改为**必须记录**。落地方式：
+
+```ts
+type FoodSuitability = "muscle-gain" | "fat-loss";
+interface Food { /* … */ fitFor: FoodSuitability[]; fitForNote?: string }
+```
+
+判定准则（写在 `src/domain/nutrition.ts` 注释里，并写进 `check-data.mjs` 反向验算）：
+
+- `muscle-gain`：每 100 kcal ≥ 9 g 蛋白（蛋白密度优先，且不靠热量堆出来）
+- `fat-loss`：`kcal ≤ 120`，或（蛋白密度 ≥ 8 且 ≤ 200 kcal），或（纤维 ≥ 3 g 且 ≤ 200 kcal）
+- **空数组合法**：橄榄油标 `[]`，页面显示"中性食材"，不硬塞进任一栏
+- 干重 / 熟重、一份的量与 100 g 差异较大时用 `fitForNote` 说明（燕麦、牛油果、乳清蛋白粉）
+
+14 条食物的标注结果：增肌 6 条、减脂 11 条、中性 1 条（橄榄油）。
+`npm run check:data` 现在会反向验算标注与数字是否自相矛盾，
+唯一一条偏差（燕麦）因为写了 `fitForNote` 而降级为「注」而非报错。
+
+`/nutrition` 页（仍是第 5 步的占位页）已经把 Fit 轴和这三个计数显示出来了——
+字段落地了就得让人看见，不能只躺在 mock 文件里。
+
+## 7. 已知限制
+
+- 没有动作图片 / 动图。
+- 没有 `/exercises` 的一级导航入口（按设计：它是附属库，靠交叉引用进入）。
+- 动作数据 32 条，仍远少于真实动作库；扩到多大属于内容补全的事，不是结构问题。
+- 未跑 `next build`（留给第 7 步，避免与 dev 抢 `.next`）。
+
+## 8. 验收证据
+
+| 项 | 结果 |
+|---|---|
+| `npx tsc --noEmit` | exit 0 |
+| `npm run check:data` | 肌肉 25 / 器械 14 / 动作 32 / 食物 14 / 餐食 4；无悬空引用、无重复 id/slug |
+| `npm run audit:links` | 内部链接 48 条，**死链 0**，控制台错误 **0** |
+| `npm run audit:layout` | 8 路由 × 3 视口（390/768/1440）无横向溢出 |
+| `/exercises` | 32 个动作、6 组模式、复合 16 / 孤立 16 |
+| `/exercises/dip` | 200，主发力 胸大肌+肱三头肌，协同 三角肌，器械 双杠 |
+| `/exercises/nope-xyz` | 404 |
+| 截图 | `.shots/step4b-exercises-grouped.png`、`step4b-exercise-detail-1440.png`、`step4b-nutrition-1440.png` |

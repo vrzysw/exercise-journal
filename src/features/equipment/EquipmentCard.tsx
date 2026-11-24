@@ -1,0 +1,75 @@
+import Link from "next/link";
+import {
+  DIFFICULTY_LABELS,
+  EQUIPMENT_FORM_LABELS,
+  RESISTANCE_TYPE_LABELS,
+  type Equipment,
+  type Muscle,
+} from "@/domain";
+import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/cn";
+
+interface EquipmentCardProps {
+  equipment: Equipment;
+  /** 已由仓储解析的目标肌肉（列表页统一解析一次，卡片不自己查） */
+  targetMuscles: readonly Muscle[];
+}
+
+export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) {
+  const generic = targetMuscles.length === 0;
+
+  return (
+    <Link
+      href={ROUTES.equipmentItem(equipment.slug)}
+      className={cn(
+        "group flex flex-1 min-h-[176px] flex-col justify-between gap-4 border border-line bg-surface/40 p-5",
+        "transition-colors hover:border-accent/60 hover:bg-surface",
+      )}
+    >
+      <div>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            {RESISTANCE_TYPE_LABELS[equipment.resistanceType]} ·{" "}
+            {EQUIPMENT_FORM_LABELS[equipment.form]}
+          </span>
+          <span className="shrink-0 border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
+            {DIFFICULTY_LABELS[equipment.difficulty]}
+          </span>
+        </div>
+
+        <h3 className="text-[20px] font-black leading-tight text-ink">{equipment.nameZh}</h3>
+        <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+          {equipment.nameEn}
+        </p>
+      </div>
+
+      <div className="flex items-end justify-between gap-3">
+        {generic ? (
+          <span className="font-mono text-[11px] text-muted/70">通用载荷 · 不针对单一肌群</span>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {targetMuscles.slice(0, 3).map((m) => (
+              <li
+                key={m.id}
+                className="border border-line px-1.5 py-0.5 text-[11px] leading-none text-muted"
+              >
+                {m.nameZh}
+              </li>
+            ))}
+            {targetMuscles.length > 3 && (
+              <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted/60">
+                +{targetMuscles.length - 3}
+              </li>
+            )}
+          </ul>
+        )}
+        <span
+          aria-hidden
+          className="font-mono text-[13px] text-muted transition-transform group-hover:translate-x-1 group-hover:text-accent"
+        >
+          →
+        </span>
+      </div>
+    </Link>
+  );
+}

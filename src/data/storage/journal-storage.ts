@@ -1,0 +1,85 @@
+import { EMPTY_JOURNAL_STORE, type JournalStore } from "@/domain";
+
+/**
+ * 日志域的持久化适配器（目前是 localStorage）。
+ *
+ * 为什么单独一个文件、而不是直接写在 repository 里：
+ *   repository 负责"业务语义"（新建训练、按日期排序、算总容量），
+ *   这里只负责"把这些字节放到哪儿"。将来换 IndexedDB 或 Supabase，
+ *   改这一个文件，repository 的签名一个字不用动。
+ *
+ * key 带版本号：结构一旦改形状，旧数据不该被硬解析成新结构，
+ * 换 key 等于自动丢弃旧数据，比写迁移函数便宜得多（原型阶段这是正确取舍）。
+ */
+export const JOURNAL_STORAGE_KEY = "exercise.journal.v1";
+
+function storage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    // 隐私模式 / 被策略禁用时 localStorage 访问会抛错
+    return null;
+  }
+}
+
+/** 把任意形状的对象收紧成 JournalStore，缺字段用空对象补齐 */
+function coerce(value: unknown): JournalStore {
+  if (!value || typeof value !== "object") return EMPTY_JOURNAL_STORE;
+  const raw = value as Partial<JournalStore>;
+  return {
+    version: typeof raw.version === "number" ? raw.version : 1,
+    workouts: raw.workouts && typeof raw.workouts === "object" ? raw.workouts : {},
+    dietEntries: raw.dietEntries && typeof raw.dietEntries === "object" ? raw.dietEntries : {},
+    bodyMetrics: raw.bodyMetrics && typeof raw.bodyMetrics === "object" ? raw.bodyMetrics : {},
+  };
+}
+
+/**
+ * 读取整份 store。
+ * 解析失败时**返回空 store 而不是抛错**：一条坏数据不该让整个日志页白屏，
+ * 用户下一次写入就会把坏数据覆盖掉——这是原型阶段最省事也最不吓人的处理。
+ */
+export function readStore(): JournalStore {
+  const ls = storage();
+  if (!ls) return EMPTY_JOURNAL_STORE;
+  const raw = ls.getItem(JOURNAL_STORAGE_KEY);
+  if (!raw) return EMPTY_JOURNAL_STORE;
+  try {
+    return coerce(JSON.parse(raw));
+  } catch {
+    return EMPTY_JOURNAL_STORE;
+  }
+}
+
+export function writeStore(store: JournalStore): void {
+  const ls = storage();
+  if (!ls) return;
+  try {
+    ls.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // 配额满了也不要炸页面：日志写不进去，但别的功能还能用
+  }
+}
+
+export function clearStore(): void {
+  storage()?.removeItem(JOURNAL_STORAGE_KEY);
+}
+
+/**
+ * 「是否已经播过种子数据」的标记，单独一个 key。
+ * 为什么不看 store 是否为空来判断：用户完全可能把示例数据全删掉，
+ * 那种情况下再把示例塞回来，等于跟用户抢方向盘。播过就不再播。
+ */
+const SEED_FLAG_KEY = "exercise.journal.seeded";
+
+export function isSeeded(): boolean {
+  return storage()?.getItem(SEED_FLAG_KEY) === "1";
+}
+
+export function markSeeded(): void {
+  storage()?.setItem(SEED_FLAG_KEY, "1");
+}
+
+/** 服务端渲染时没有 localStorage，用它区分"真的空"和"读不到" */
+export const hasLocalStorage = (): boolean => storage() !== null;

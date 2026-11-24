@@ -1,0 +1,90 @@
+import type { Id, IsoDate, IsoDateTime } from "./common";
+import type { ExerciseId } from "./exercise";
+import type { FoodId, MealSlot } from "./nutrition";
+
+/**
+ * 日志域与知识库域的关键差别：
+ * 知识库是 public-read（谁看都一样），日志是 owner-only（只属于本人）。
+ * 所以这里所有实体的 id 都是「本地生成」，且**不存引用的完整对象**，只存外键。
+ * 接 Supabase 时加一列 user_id 即可，表结构不用动。
+ */
+export type LogId = Id;
+
+/** 训练中的一组 */
+export interface WorkoutSet {
+  exerciseId: ExerciseId;
+  /** 次数 */
+  reps: number;
+  /** 重量 kg；自重动作填 0 */
+  weightKg: number;
+  /** 自觉强度 1–10，可选；比"练了几组"更能反映真实负荷 */
+  rpe?: number | null;
+}
+
+export interface WorkoutLog {
+  id: LogId;
+  /** 训练日，允许补录往日 */
+  date: IsoDate;
+  /** 训练主题，如"上肢推" */
+  sessionName: string;
+  sets: WorkoutSet[];
+  durationMin: number | null;
+  note: string | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+/** 饮食记录：只存 foodId + 克数 + 餐次，宏量营养素由 Food 派生 */
+export interface DietLogEntry {
+  id: LogId;
+  date: IsoDate;
+  slot: MealSlot;
+  foodId: FoodId;
+  grams: number;
+  createdAt: IsoDateTime;
+}
+
+/**
+ * 身体指标：一个日期一条快照。
+ * 字段全部可空——只称体重的人不该被迫填体脂。
+ */
+export interface BodyMetric {
+  id: LogId;
+  date: IsoDate;
+  weightKg: number | null;
+  bodyFatPct: number | null;
+  waistCm: number | null;
+  note: string | null;
+  createdAt: IsoDateTime;
+}
+
+/**
+ * 归一化存储形状：一律 Record<Id, Entity>，不存数组。
+ * 理由：按 id 更新是一条赋值；数组要 find + map，改成列表页排序时更容易写错。
+ */
+export interface JournalStore {
+  version: number;
+  workouts: Record<LogId, WorkoutLog>;
+  dietEntries: Record<LogId, DietLogEntry>;
+  bodyMetrics: Record<LogId, BodyMetric>;
+}
+
+export const EMPTY_JOURNAL_STORE: JournalStore = {
+  version: 1,
+  workouts: {},
+  dietEntries: {},
+  bodyMetrics: {},
+};
+
+/**
+ * 示例数据的 id 前缀。
+ *
+ * 为什么不放在 mock 里：页面要判断"当前显示的是不是示例"（否则用户会把自己的
+ * 记录和示例混为一谈），而页面不许读 mock。但"哪些记录算示例"本质是**数据约定**，
+ * 不是 mock 的实现细节——它属于契约层，所以放这里。
+ * mock 与 UI 都从 domain 取，谁也不用依赖谁。
+ */
+export const DEMO_ID_PREFIX = "demo-";
+
+export const isDemoId = (id: string): boolean => id.startsWith(DEMO_ID_PREFIX);
+

@@ -1,0 +1,96 @@
+# EXERCISE · 健身知识原型
+
+四大方向（人体肌肉 / 健身器械 / 健身用餐 / 健身日志）的内容骨架原型。
+**这是粗糙原型，后续会大改**——所以结构优先于功能。
+
+## 技术栈
+
+- Next.js 15（App Router）+ TypeScript + Tailwind CSS 3
+- 数据：静态 mock（知识库）+ localStorage（日志），无真实后端
+- 包管理：**npm**（本机未装 pnpm，第 1 步决策 5.1）。若团队统一 pnpm，
+  现在切换成本为零：删 `node_modules` 与 `package-lock.json` 后 `pnpm i`。
+
+## 命令
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build
+npm run typecheck
+npm run check:data    # 数据体检：悬空外键 / 重复 id / 孤儿实体 / fitFor 与数字是否打架
+                      #            + 营养数据是否都能追溯到 USDA FDC 条目
+npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬一遍）
+npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
+```
+
+两个 audit 脚本认 `BASE_URL` 环境变量，可以对着生产构建跑（`npm run build` 后
+`$env:PORT=3100; npm start`，再 `$env:BASE_URL="http://localhost:3100"`）。
+完整验收矩阵、数字总账、以及**"想改什么该动哪个文件"的索引**见
+[docs/08-acceptance.md](docs/08-acceptance.md)。
+
+### 营养数据从哪来
+
+`src/data/mock/foods.ts` 的每一条都带 USDA FoodData Central 的 `fdcId` 与官方英文条目名，
+**没有一条是手填估的**。重新生成步骤：
+
+```bash
+# 1) 下载官方批量数据集（约 6MB，解压后 food_nutrient.csv 约 35MB），放到 .cache/sr_legacy/
+#    https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip
+# 2) 抽取（会先打印全部候选条目供人工确认，避免匹到"熟制/冷冻/其他产地"的同名项）
+node scripts/usda-csv.mjs --write      # → docs/usda-report.json
+```
+
+为什么不用 FDC 的 HTTP API：`DEMO_KEY` 实测约 10 次/小时就 429，跑不完 14 条食物。
+CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
+
+## 三层抗震结构
+
+| 层 | 目录 | 铁律 |
+|---|---|---|
+| 契约 | `src/domain/` | 纯类型 + 枚举 + selector，**禁止 import React** |
+| 数据 | `src/data/` | 页面**只准**经 `repositories` 取数，禁直接 import mock |
+| 视图 | `src/features/` | 各自 components/hooks，`index.ts` 唯一出口；`src/app/` 只做路由壳 |
+
+改视觉 → 只改 `src/app/globals.css` 的 token；改数据源 → 只改 repositories；
+改信息架构 → 只改 `domain/`；加模块 → 新建一个 `features/` 目录。
+
+## 进度
+
+| 步 | 内容 | 状态 |
+|---|---|---|
+| 0 | 需求澄清与方案确认 → [docs/00-plan.md](docs/00-plan.md) | ✅ |
+| 1 | 脚手架 + 全局布局 + 四入口空壳 | ✅ |
+| 2 | 领域模型 + mock 数据 + 仓储层 → [docs/02-data-model.md](docs/02-data-model.md) | ✅ |
+| 3 | 人体肌肉（筛选 + 卡片 + 详情）→ [docs/03-muscles.md](docs/03-muscles.md) | ✅ |
+| 4 | 健身器械（三轴筛选 + 卡片 + 详情）→ [docs/04-equipment.md](docs/04-equipment.md) | ✅ |
+| 4.5 | 动作库独立页 + 食物增/减脂适用性 → [docs/05-exercises.md](docs/05-exercises.md) | ✅ |
+| 5 | 健身用餐（USDA 溯源食物库 + 餐食组合 + 详情）→ [docs/06-nutrition.md](docs/06-nutrition.md) | ✅ |
+| 5.5 | 肌肉扩容到 25 块并逐条给出处（StatPearls）→ [docs/03-muscles.md](docs/03-muscles.md) | ✅ |
+| 6 | 健身日志（训练可增删 + 体重可增删 + 饮食只读）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
+| 7 | 联调验收 + 扩展指引 → [docs/08-acceptance.md](docs/08-acceptance.md) | ✅ |
+
+## 日志数据存在哪
+
+`localStorage`，key `exercise.journal.v1`（+ 种子标记 `exercise.journal.seeded`）。
+首次访问会播 3 条示例记录（id 以 `demo-` 开头，页面顶部有提示条和一键清空）。
+**换浏览器或清缓存即丢**——这是原型的取舍，不是 bug。接后端时只改
+`src/data/storage/journal-storage.ts` 与 `src/data/repositories/journal.ts` 两处，页面不动。
+
+## 解剖数据从哪来
+
+25 块肌肉的起止点与神经支配，**没有一条凭记忆写**。出处分两套：
+
+- **StatPearls**（NCBI Bookshelf 托管，CC BY-NC-ND 4.0）——新增的 20 块，
+  每条 `anatomy.sourceRef` 带 `NBKxxxxxx`、PMID 与可读版链接；
+- **《Gray's Anatomy》第 42 版**——最早录入的 5 块（胸大肌/背阔肌/股四头肌/臀大肌/腹直肌）。
+
+两个实操坑：NCBI 直链会撞反爬，要读
+`https://www.ncbi.nlm.nih.gov/sites/books/NBKxxxxxx/?report=printable`；
+找 NBK 号用 E-utilities（`esearch` + `esummary` 取 `chapteraccessionid`），别用整标题搜。
+
+将来新增肌肉，**先落 `null` + `anatomy.verified=false` 显示「待校对」，补到出处再改 `true`**——
+不许为了页面好看先填一个"大概对"的值。
+
+## 免责
+
+全站内容仅供健身知识学习与训练参考，**非医疗建议**。详见 `/disclaimer`。

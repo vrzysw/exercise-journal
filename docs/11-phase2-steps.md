@@ -1,0 +1,134 @@
+# 阶段二施工图（M0–M4，24 步）
+
+> 本文件是阶段二的**施工图 + 进度账本**。每一步开工前先读它，收工后回来打勾并写一行"实际偏差"。
+> 阶段一的成果与决策见 [09-phase1-retro.md](09-phase1-retro.md)；方向讨论稿见 [10-phase2-plan.md](10-phase2-plan.md)。
+> 过程约束沿用阶段一：每步结束交 7 段式报告（当前步骤说明 / 上一步完成度 / 交付物 / 完成度表 / 疑问 / 下一步 / 固定提问）；完成度 <90% 不放行；跳步先警告；需求有矛盾直接质问。
+
+## 0. 目标与总验收
+
+**目标**：把"网站形态的骨架"变成"可交付、可维护、可持续长内容的软件"。阶段一锁死的四层结构不推翻：
+`src/domain`（纯类型） → `src/data/repositories`（唯一取数口） → `src/features/<模块>`（index.ts 唯一出口） → `src/app`（路由壳）。
+
+**总验收（全部满足才算阶段二完成）**
+
+| # | 标准 | 验证方式 |
+|---|---|---|
+| 1 | 构建与静态检查全绿 | `npm run build`、`npm run lint`（0 error，分层规则生效） |
+| 2 | 测试全绿 | `npm run test`（单测 ≥15 断言）+ 3 条 e2e 冒烟 |
+| 3 | 内容量达标 | 肌肉 60 / 动作 120 / 器械 40 / 食物 200 / 餐食 20 |
+| 4 | 体检全绿 | `npm run verify`（lint+tsc+check:data+test）；`audit:links` 0 死链、0 控制台错误；`audit:layout` 全视口无溢出 |
+| 5 | 软件化五件套齐 | 身份 / 云端同步 / 导出 / 删除权 / PWA + 隐私说明 |
+| 6 | 可交接 | `docs/11`–`14` 齐备，只看 docs 就能接手 |
+
+**内容纪律（不可让步）**：营养只认 USDA FoodData Central；解剖只认 StatPearls / Gray's；动作要点无权威来源 → 标"编辑内容"；**没有出处就留 `null` 并显示「待校对」，绝不编造**。
+
+## 1. 进度账本
+
+图例：`[ ]` 未开始　`[~]` 进行中　`[x]` 完成　`[!]` 有偏差（见行尾备注）
+
+### M0 地基（先让改动变安全）
+
+- [ ] **M0-1 git 基线与分层护栏** — `git init` + 首次提交；新增 `eslint.config.mjs`（domain 禁框架/上层、页面禁 mock、feature 子路径禁跨模块）；README 补"提交前跑什么"。
+  - 验收：`npm run lint` 0 error；故意违规必须报红（两处各验证一次后回滚）。
+  - 风险：ESLint 9 flat config 与 Next 插件版本摩擦 → 只上 `@eslint/js` + `typescript-eslint` + `no-restricted-imports`，不引 next 插件。
+- [ ] **M0-2 测试骨架** — vitest（domain 选择器、`scaleMacros`、`sumMacros`、`summarizeWorkout`、journal-storage 假 localStorage）+ playwright 三条 e2e；`test` / `test:e2e` 脚本。
+  - 验收：故意让 `sumMacros` 漏加脂肪必须红；e2e 三条在 `start` 下通过。
+  - 风险：e2e 依赖 dev 冷编译 → 沿用"预热两次 goto"写法。
+- [ ] **M0-3 边界兜底** — `src/app/error.tsx`、`global-error.tsx`、`loading.tsx`；`src/lib/report.ts`（无 DSN 时只 warn，不崩）；journal 写路径补 quota / localStorage 不可用提示。
+  - 验收：`/journal` 故意抛错 → error 页；禁用 localStorage → 可读提示且表单不丢。
+- [ ] **M0-4 数据契约自动化** — `check-data.mjs` 增"解剖要么有出处要么三项全 null""动作 `instructions.length>=3`"；ERROR/WARN 分级 + 非零退出码；新增 `verify` 脚本串联 lint+tsc+check:data+test。
+  - 验收：插一条 `verified:false` 却写了起点的肌肉 → ERROR + 退出码非 0。
+
+### M1 内容规模化（把"示例"变成能用的库）
+
+- [ ] **M1-1 肌肉 25→60** — 增 35 条覆盖 8 肌群（含多裂肌、腰方肌、梨状肌、肩袖四肌、内收肌群、胫骨前肌、比目鱼肌等）；出处只写能对上的；`docs/03` 加来源清单表。
+  - 验收：`/muscles` 60 块、已校对/待校对计数正确；三轴筛选均有非空结果。
+  - 风险：抓出处最耗时，每轮只落 6–8 条，不硬凑一轮做完。
+- [ ] **M1-2 动作 32→120** — 增 88 条（六模式各 ≥15）；新增 `Exercise.data: Provenance`，一律 `verified:false` + note「编辑内容，非权威来源」；卡片与详情显示"编辑内容"角标。
+  - 验收：`/exercises` 120 条、分组非空、主发力可点进详情；`check:data` 无悬空。
+- [ ] **M1-3 器械 14→40** — 增 26 台（cable 系列、hammer strength、gym ball、TRX、sled、rower 等）；严守"通用载荷 `targetMuscleIds:[]`"；每台 `safetyNotes` ≥2 条。
+  - 验收：六种阻力类型均有结果；`?target=none` 数量与规则自洽；"练它会用到/直接目标"两态正确。
+- [ ] **M1-4 食物 14→200（只认 USDA）** — 扩 `TARGETS` 到 200 条紧正则（生鲜为主，排除熟制/冷冻/Branded）；脚本产出候选清单 → 人工过目 → 落库，全部 `usda(fdcId, description)`；按既有阈值重算 `fitFor`；餐食 4→20 并重算 `targetKcal`。
+  - 验收：`check:data` 报 200/200 可追溯；抽 5 条与 FDC 网页核对一致；中性食材计数自洽。
+  - 风险：单条匹配错（阶段一踩过 frozen / New Zealand / 薯球三次）→ 保留"候选全列 + 人工确认"。
+- [ ] **M1-5 视觉资产：自绘 SVG** — `src/components/atlas/`：`MuscleMap`（按 region 轮廓 + 肌群高亮）、`EquipmentGlyph`（按 `EquipmentForm` 10 种）、`FoodGlyph`（按 `FoodCategory` 7 种）；接入卡片与详情头；语义属性齐全。
+  - 验收：无外部图片请求；深色底对比度 ≥3:1；三视口不溢出；首屏 JS 增幅 <5kB。
+  - 风险：容易画得"可爱"而不专业 → 先做 3 个评审风格，不满意退回纯排版。
+
+### M2 记录闭环（从"能记"到"好用"）
+
+- [ ] **M2-1 编辑与撤销** — `EditWorkoutForm`（`patch` + `sets` 整组替换，不做逐条 diff）；删除二次确认 + 10 秒撤销（内存快照）。
+  - 验收：改后列表/详情一致；删后 10 秒内可复原；e2e 覆盖。
+- [ ] **M2-2 饮食日志转可写** — `FoodPicker`（搜索 + 最近使用 + 份量预设 50/100/150/200g）；仓储加 `createDietEntry/deleteDietEntry`；当日合计复用既有 reduce。
+  - 验收：加 100g 鸡胸 → 当日 kcal +106；刷新仍在；取整规则与 `scaleMacros` 一致。
+  - 说明：这是阶段一明确"暂不做"的项（原理由：完整闭环工作量大）；现在补，但**只做单机可写记录**，不做目标与建议。
+- [ ] **M2-3 身体指标趋势** — 删除/编辑 + `WeightTrend.tsx`（手写 SVG 折线，7/30/90 天切换，无图表库）。
+  - 验收：种子 3 条画对；空/单点有兜底文案。
+- [ ] **M2-4 计划（Routine）与开练** — 新领域实体 `Routine{id,name,items[{exerciseId,targetSets,targetReps,note}]}` + CRUD + `/journal/routines`；"从计划开练"预填 `NewWorkoutForm`；`ROUTES` 增 3 条，`ROUTE_COUNT` 自动跟随。
+  - 验收：存 4 动作计划 → 开练预填 → 保存后计划本身不变。
+  - 前置：先按 [02-data-model.md](02-data-model.md) 的格式补字段表，再写代码。
+- [ ] **M2-5 导出 / 导入 / 迁移** — `journal.json`（含 `version`）+ 三个 CSV（训练/组次/体重）；导入做 schema 校验 + 版本分发；`JOURNAL_STORAGE_KEY` 升 `v2`，旧 key 读一次即迁移并留 7 天备份。
+  - 验收：**往返测试**（导出→清空→导入→逐条比对含 id 与时间戳）；坏 JSON 提示而非白屏。
+- [ ] **M2-6 今日状态与提醒（.ics）** — 首页 journal 卡显示"上次训练 X 天前 / 本周 n 次"（由 store 派生）；训练详情"加入日历"生成 `.ics`（客户端 Blob），不做 Web Push。
+  - 验收：改记录后首页派生数字立即变；`.ics` 可被系统日历导入。
+
+### M3 身份与同步（软件形态的硬门槛）
+
+- [ ] **M3-1 仓储适配器化** — `journal` 拆成 `JournalAdapter` 接口 + `localAdapter`（现有）+ 预留 `remoteAdapter`；`library` 仍读本地 mock；页面零改动。
+  - 验收：切换适配器只改一个工厂函数；现有 e2e 全绿。
+- [ ] **M3-2 Supabase 项目与 RLS** — `supabase/migrations/` 建表（profiles / workouts / workout_sets / body_metrics / diet_entries / routines）；**RLS：库表 public read，日志表 `owner_id = auth.uid()` 全权限**；`docs/12-backend.md` 写表结构与策略。
+  - 验收：两账号互相看不到对方日志（手工 + e2e 各一次）；未登录读公共库正常。
+  - 风险：RLS 写错会串号，是全阶段**唯一不可回滚**的风险 → 必须双账号测试。
+- [ ] **M3-3 邮箱魔法链接登录** — `@supabase/ssr` + `/login` + middleware 刷新会话；**不强制登录**，登录后才提示"把本机记录同步上去"。
+  - 验收：登录后 journal 数据来自云端；登出回落本机会话数据且不丢。
+- [ ] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
+  - 验收：断网记一笔 → 刷新仍在 → 恢复网络自动同步；双方都改过 → 后改的赢且无重复行。
+- [ ] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。
+  - 验收：本机 5 条迁移后云端 5 条且 id 不变；再导一次不翻倍。
+
+### M4 发布（可用、可查、可删）
+
+- [ ] **M4-1 PWA 与离线壳** — `manifest.webmanifest` + service worker（应用壳缓存，内容网络优先）；`/offline` 兜底页；图标由 M1-5 的 SVG 导出 PNG。
+  - 验收：Lighthouse 可安装；断网能开壳与已访问页面。
+- [ ] **M4-2 隐私、条款、删除权** — `/privacy`、`/terms`（健康数据属敏感个人信息：存哪、谁能看、怎么删）；"导出我的数据""删除我的全部数据"（云端 + 本机）。
+  - 验收：删除后云端查无、本机清空；**隐私页与实现逐条对得上**（不允许声明做不到的事）。
+- [ ] **M4-3 无障碍与性能** — 焦点环、44px 触控、`prefers-reduced-motion`、表格 `th scope`、跳过导航；首屏 JS <150kB；playwright + axe 跑一次。
+  - 验收：axe 无 critical；键盘可走完"记一笔"；首屏预算达标。
+- [ ] **M4-4 部署与运维文档** — Vercel/自托管部署；env 清单；`docs/13-deploy.md`、`docs/14-runbook.md`（RLS 串号、配额满、迁移失败、队列卡住）。
+  - 验收：生产 URL 跑一遍 `BASE_URL=… npm run verify` 全绿；按 runbook 演练一次"迁移失败回滚"。
+
+## 2. 公共接口与数据流变化
+
+- `JournalAdapter` 接口 + 工厂：页面继续只调 `src/data/repositories/journal.ts` 的 async 函数，**签名不变**（阶段一全 async 签名的回报）。
+- 新领域实体：`Routine`；`Exercise` 增 `data: Provenance`；`DietLogEntry` 打开写路径。
+- 存储：`exercise.journal.v1` → `v2`，旧 key 只读迁移（"结构变了就换 key"的老规矩）。
+- 路由新增：`/journal/routines`、`/journal/routines/[id]`、`/login`、`/privacy`、`/terms`、`/offline`；`ROUTES` 与 `ROUTE_COUNT` 同步（首页统计自动跟随）。
+
+## 3. 失败模式与兜底
+
+| 场景 | 兜底 |
+|---|---|
+| localStorage 满 / 被禁用 | 可读提示，表单输入不清空 |
+| 导入坏文件 | schema 校验报错 + 保留原数据 |
+| 迁移中途失败 | 用迁移前备份恢复 |
+| RLS 配错串号 | 双账号 e2e 拦截（M3-2 硬门槛） |
+| 队列重放重复 | `id` 幂等 `upsert` |
+| 时区漂移 | `date` 一律存本地 `YYYY-MM-DD`，不存 UTC |
+| 单位混乱 | 一律公制存储，展示层换算 |
+| 两个标签页同时写 | 写前重读 store + `updatedAt` 比较 |
+
+## 4. 已确认假设
+
+1. 顺序：**M0 地基 → M1 内容 → M2 闭环 → M3 云 → M4 发布**（内容量上来前先补地基，否则没有测试与 lint 会立刻失控）。
+2. 后端 **Supabase**（Postgres + RLS），不用 Firebase / 不自建。
+3. 登录 **邮箱魔法链接**，不做密码、不做第三方登录。
+4. 发布形态 **Web + PWA**，桌面与原生暂不做。
+5. 图片一律**自绘 SVG**，不引外部图库。
+6. 继续 **npm**；Next 15 与四层结构不动。
+7. 内容纪律见第 0 节。
+
+## 5. 变更记录
+
+| 日期 | 步骤 | 实际偏差 / 备注 |
+|---|---|---|
+| 2026-11-24 | 阶段二立项 | 计划经用户审批通过，本文件落盘 |

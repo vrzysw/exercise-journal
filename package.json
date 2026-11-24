@@ -1,0 +1,33 @@
+{
+  "name": "exercise",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check:data": "node scripts/check-data.mjs",
+    "audit:links": "node scripts/audit-links.mjs",
+    "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer\""
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.4",
+    "postcss": "^8.4.49",
+    "puppeteer-core": "^23.11.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.74.0"
+  }
+}

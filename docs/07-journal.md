@@ -1,0 +1,114 @@
+# 07 · 健身日志模块（步骤 6）
+
+> 本阶段范围：训练日志**可创建、可列表、可详情、可删除**；身体指标**可创建、可列表、可删除**；
+> 饮食日志**只读**。不做图表、不做编辑、不做跨设备同步。
+>
+> 全程不写任何"个性化训练/营养建议"——训练内容与营养数据只作知识参考，非医疗建议。
+
+---
+
+## 1. 路由表
+
+| 路由 | 文件 | 作用 |
+|---|---|---|
+| `/journal` | `src/app/journal/page.tsx` | 概览：示例数据提示条 + 概况条 + 最近训练 + 最新体重 |
+| `/journal/workout` | `src/app/journal/workout/page.tsx` | 训练列表（含两步删除） |
+| `/journal/workout/[id]` | `src/app/journal/workout/[id]/page.tsx` | 训练详情：按动作分块的组次表 + 备注 + 删除 |
+| `/journal/new` | `src/app/journal/new/page.tsx` | 新建训练（表单） |
+| `/journal/body` | `src/app/journal/body/page.tsx` | 身体指标：录入表单 + 历史表 |
+| `/journal/diet` | `src/app/journal/diet/page.tsx` | 饮食日志（只读 + 数据来源标注） |
+
+二级导航统一由 `src/features/journal/JournalTabs.tsx` 提供（概览 / 训练 / 饮食 / 身体 + 「+ 记一笔」）。
+四个分类共用一条底部 tab（移动端），但二级页各归各——混一页会变成"什么都放一点"的仪表盘。
+
+---
+
+## 2. 数据形状与存储
+
+- 存储：`localStorage`，key `exercise.journal.v1`；种子标记 key `exercise.journal.seeded`。
+- 形状：`JournalStore { version, workouts: Record<Id, WorkoutLog>, dietEntries: Record<…>, bodyMetrics: Record<…> }`。
+  **一律归一化 Record，不存数组**：按 id 更新是一条赋值，数组要 find + map，容易写错。
+- 适配器：`src/data/storage/journal-storage.ts`
+  - `readStore()` 解析失败**返回空 store 而不是抛错**（一条坏数据不该让整页白屏）；
+  - key 带版本号：结构要改就换 key，自动丢弃旧数据，原型阶段比写迁移函数便宜；
+  - 隐私模式下 `localStorage` 访问可能抛错，全部 `try/catch` 兜住。
+- 种子：`src/data/mock/journal-seed.ts` 提供 3 条训练 / 3 条体重 / 3 条饮食（id 前缀 `demo-`）。
+  `ensureSeeded()` 只播一次并写 `seeded=1`——**用户把示例删光是他的自由，不该被塞回来**。
+- 清空：概览与列表页的「清空全部日志」= `clearJournal()`（清 key + 保留 seeded 标记）。
+
+## 3. 组件边界
+
+```
+src/features/journal/
+  index.ts              唯一出口
+  JournalTabs.tsx       "use client" 二级导航
+  useJournal.ts         "use client" 读取钩子（useWorkouts / useBodyMetrics / useDietEntries）
+  Parts.tsx             格式化函数 + SectionTitle / Field / EmptyState / DemoBanner / StatStrip
+  OverviewPanel.tsx     概览
+  WorkoutListPanel.tsx  列表 + 两步删除
+  WorkoutDetailPanel.tsx 详情 + 两步删除
+  NewWorkoutForm.tsx    新建训练表单
+  BodyMetricPanel.tsx   身体指标表单 + 历史表
+  DietLogPanel.tsx      饮食日志（只读）
+```
+
+页面（`src/app/journal/**`）只做三件事：`metadata`、`PageHeader`、把面板拼起来。
+**没有一行业务逻辑在 page.tsx 里**——改交互只动 features。
+
+## 4. 写路径与校验
+
+仓储：`src/data/repositories/journal.ts`（全部 async，将来换 Supabase 调用方零改动）。
+
+| 函数 | 说明 |
+|---|---|
+| `ensureSeeded()` | 首次访问播种子（只播一次） |
+| `listWorkouts()` | 日期降序；同日按 `createdAt` 降序 |
+| `getWorkoutById(id)` | 不存在返回 `null`（页面显示"这条记录不存在"） |
+| `createWorkout(input)` / `updateWorkout(id, input)` / `deleteWorkout(id)` | 写 |
+| `listBodyMetrics()` / `createBodyMetric(input)` / `deleteBodyMetric(id)` | 写 |
+| `listDietEntries()` | **只读** |
+| `summarizeWorkout(log)` | 派生：动作数 / 组数 / 总容量 / 最重一组 |
+| `clearJournal()` | 清库 |
+
+表单校验（`NewWorkoutForm`）：训练主题非空、至少一组、次数 > 0、重量 ≥ 0（自重填 0）、RPE 1–10。
+错误用 `role="alert"` 的橙色块显示在按钮上方，不用 `alert()`。
+
+**删除一律两次点击**（第一次变红问确认）：`window.confirm` 在移动端挡住整页且样式无法统一，
+但"误删一条训练"确实会让人恼火，所以必须有一次显式确认。
+
+## 5. 为什么饮食日志只读
+
+一条可用的饮食记录 = 食物检索 + 份量记忆 + 一餐多条目编辑 + 当日汇总对目标。
+四件事凑齐才算闭环，**做一半比不做更糟**：用户会开始记，然后发现记不准，然后不再记。
+所以本阶段只展示「某天某餐吃了多少克」这个数据形状，并在页面上把缺的四件事写清楚。
+
+## 6. 派生指标的语义
+
+- 总容量 = Σ(次数 × 重量)。**自重动作重量填 0，因此不进容量**——别拿容量跨动作比"努力程度"。
+- 详情页最重一组为 0 时显示「自重」，不显示「0 kg」。
+- 单日体重会被水分/钠/糖原影响，波动 1–2 kg 正常；页面上写的是"看周均值比看单点有意义"，不给建议。
+
+## 7. 已知限制
+
+1. **没有编辑**：本阶段只到"能记、能看、能删"。改一条旧记录比删掉重记更常见，下一步优先补。
+2. **没有图表**：概览只给文本趋势（最新体重 + 与上次的差）。
+3. **不跨设备**：localStorage 按浏览器存，换浏览器/清缓存即丢；页面上已明说。
+4. **SSR 首屏是骨架**：localStorage 只有浏览器有，日志面板全部是 `"use client"` + 挂载后读取，
+   因此首次渲染会有一次 `读取本地日志…` 的短暂空窗。将来接真后端应改成 Server Component 取数。
+5. **dev 冷编译会拉长这个空窗**：`next dev` 首次访问某路由要现编译，此时水合慢半拍，
+   截图/自动化里 3 秒内可能看到空列表——生产构建无此现象。
+
+## 8. 验收证据
+
+| 项目 | 结果 |
+|---|---|
+| `npx tsc --noEmit` | exit 0 |
+| `npm run check:data` | 肌肉 25 / 器械 14 / 动作 32 / 食物 14 / 餐食 4，无悬空引用 |
+| `npm run audit:links` | 内部链接 **89 条**，死链 **0**，控制台错误 **0** |
+| `npm run audit:layout` | 8 路由 × 3 视口无横向溢出（日志页每页另测 390/1440） |
+| 写路径功能测试（puppeteer 真点按钮） | 新建训练 → 跳详情 → 列表可见；新建体重 → 历史表可见；两步删除 → localStorage 剩余 0 条、列表不再出现；`pageerror` 0 |
+| 截图 | `.shots/step6-journal-1440.png`、`step6-workout-list-1440.png`、`step6-workout-detail-1440.png`、`step6-new-1440.png`、`step6-body-1440.png`、`step6-diet-1440.png`、`step6-workout-390.png`、`step6-new-390.png`、`step6-detail-390.png`、`step6-new-390-sets.png` |
+
+修掉的两个真实响应式问题（都是看截图才发现的）：
+- 列表条目在 390px 下 stats 把标题挤成 0 宽 → 改 `flex-col sm:flex-row`；
+- 组次编辑器在 390px 下动作下拉被挤到第二列、编号孤零零占一行 → 移动端改为两列网格，编号并进标签。

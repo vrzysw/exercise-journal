@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+   设计 token —— 视觉大改只改这里
+   风格：大胆 / 运动科学工具感（近黑 + 单一橙 + 硬边）
+   颜色存 RGB 三元组，供 tailwind 的 <alpha-value> 使用（支持 /30 透明度）
+------------------------------------------------------------------ */
+:root {
+  --bg: 11 11 12;
+  --surface: 21 21 23;
+  --surface-2: 28 28 31;
+  --line: 42 42 46;
+  --line-strong: 58 58 64;
+  --text: 242 242 243;
+  --muted: 154 154 162;
+  --accent: 255 90 31;
+  --accent-ink: 11 11 12;
+
+  --radius: 2px;
+  --nav-h: 64px;
+  --tab-h: 60px;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--text));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-ink));
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+
+/* 细网格底纹：Bold 的"结构感"，不用图片 */
+.grid-veil {
+  background-image: linear-gradient(rgb(var(--line)) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line)) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.3;
+  -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
