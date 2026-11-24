@@ -39,8 +39,11 @@
   - 实测：`tests/unit/{nutrition,journal-storage,journal-summary,selectors}.test.ts` 共 **30 个测试**（断言远超 15）→ `npm test` exit 0；`tests/e2e/smoke.spec.ts` 三条（首页首屏 / 肌肉库→详情 / 记一笔→保存→详情→回列表）→ 3 passed，18.9 s。
   - 红验证：把 `src/data/repositories/nutrition.ts` 的 `fatG: acc.fatG + it.macros.fatG` 改成 `acc.fatG` → `nutrition.test.ts` **2 failed**、exit 非 0（"脂肪漏加就是错的"与"保留一位小数"同时报），随后原样还原。
   - 偏差：① 本机只有 Edge（无 Chrome）→ Playwright 用 `channel: "msedge"` + `devices["Desktop Edge"]`；② e2e 不跑 dev，改跑生产构建（`webServer: npm run build && npm start` + `PORT=3100`），避开阶段一踩过的冷编译假死；③ 配置文件名是 `vitest.config.mts`——`package.json` 没有 `"type": "module"`，`.ts` 会被 Vite 按 CJS 加载并告警；④ `test:e2e` **不进 precommit**（一次约 20 s），precommit 只追加 `npm test`；`test-results/`、`playwright-report/` 已进 `.gitignore`。
-- [ ] **M0-3 边界兜底** — `src/app/error.tsx`、`global-error.tsx`、`loading.tsx`；`src/lib/report.ts`（无 DSN 时只 warn，不崩）；journal 写路径补 quota / localStorage 不可用提示。
+- [x] **M0-3 边界兜底** — `src/app/error.tsx`、`global-error.tsx`、`loading.tsx`；`src/lib/report.ts`（无上报器时只 warn，不崩）；journal 写路径补 quota / localStorage 不可用提示。
   - 验收：`/journal` 故意抛错 → error 页；禁用 localStorage → 可读提示且表单不丢。
+  - 实测：`error.tsx` 用临时探针（`/journal/diet?probe=error` 在客户端 effect 里抛错）验证——错误页出现「这一页没打开。」+「再试一次」+「返回首页」，技术细节默认收起、点开才显示 message/digest；`tests/e2e/probe-error.spec.ts` 跑通后**已删除**，探针代码也已还原（`git status` 无残留）。`tests/e2e/robustness.spec.ts` 用 `addInitScript` 把 `window.localStorage` 改成取值即抛错：日志页出现提示条、保存后**停在原页**、`role=alert` 文案含「没能保存」、输入框里的主题还在。单测 30 → **42**（新增 `report.test.ts` 7 条、`journal-write-guard.test.ts` 4 条，`journal-storage.test.ts` 8→9 条改成断言写入结果）。
+  - 关键行为变化：`writeStore` 从 `void` 改成返回 `WriteOutcome = "ok" | "unavailable" | "quota"`——用户主动写入（新建/更新训练、新建体重）失败时抛人话错误，后台写入（播种、清空）失败只如实返回不打扰。**M0-3 之前这条路径是静默吞掉的：用户以为记下了，关掉页面就真没了。**
+  - 偏差：① `global-error.tsx` 只做了 `tsc` + `lint` + 构建期校验，没做运行时触发——根布局抛错会让生产构建（静态预渲染）直接失败，e2e 里没法安全触发；② 提示条挂在 `src/app/journal/layout.tsx`（四五个子页共用），组件本身用 `useEffect` 判断，避免 SSR/CSR hydration mismatch；③ `isSeeded` / `markSeeded` / `clearStore` 都补了 try/catch——配额满时连「已播种」标记的 `setItem` 都会抛，不兜住会把首次访问搞崩（这条是测试先抓到的）。
 - [ ] **M0-4 数据契约自动化** — `check-data.mjs` 增"解剖要么有出处要么三项全 null""动作 `instructions.length>=3`"；ERROR/WARN 分级 + 非零退出码；新增 `verify` 脚本串联 lint+tsc+check:data+test。
   - 验收：插一条 `verified:false` 却写了起点的肌肉 → ERROR + 退出码非 0。
 

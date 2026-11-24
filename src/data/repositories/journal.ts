@@ -15,6 +15,7 @@ import {
   markSeeded,
   readStore,
   writeStore,
+  type WriteOutcome,
 } from "@/data/storage/journal-storage";
 
 /**
@@ -65,6 +66,33 @@ function newId(prefix: string): string {
 
 const nowIso = (): string => new Date().toISOString();
 
+/**
+ * 写失败时说给用户听的话。
+ * 这里刻意写"能怎么办"而不写"出错了"：本地存储失败的两种原因，
+ * 用户各有一件事可以做（换窗口 / 清点空间），不说就是他反复点保存。
+ */
+const STORAGE_FAILURE_MESSAGE: Record<Exclude<WriteOutcome, "ok">, string> = {
+  unavailable:
+    "这个浏览器不让本站保存数据（无痕模式、或站点数据被禁用），这条记录没能保存。换普通窗口打开，或允许本站存数据后再试——填的内容还在页面上，别关。",
+  quota:
+    "浏览器本地存储满了，这条记录没能保存。先删掉几条旧日志、或在浏览器里清一下本站数据，再点保存——填的内容还在页面上，别关。",
+};
+
+/**
+ * 用户主动写入必须"要么真存上，要么当场报错"。
+ * 静默失败是最坏的：用户以为记下了，关掉页面就没了（M0-3 之前就是这个行为）。
+ */
+function persistOrThrow(store: JournalStore): void {
+  const outcome = writeStore(store);
+  if (outcome === "ok") return;
+  throw new Error(STORAGE_FAILURE_MESSAGE[outcome]);
+}
+
+/** 后台写入（播种、清理）失败不打扰用户，但要能被测试看见 */
+function persistQuietly(store: JournalStore): WriteOutcome {
+  return writeStore(store);
+}
+
 /** date 降序；同一天按 createdAt 降序（同一天练两次时后记的在上） */
 function byDateDesc<T extends { date: string; createdAt: string }>(a: T, b: T): number {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1;
@@ -92,7 +120,7 @@ export async function ensureSeeded(): Promise<void> {
     Object.keys(current.workouts).length === 0 &&
     Object.keys(current.bodyMetrics).length === 0 &&
     Object.keys(current.dietEntries).length === 0;
-  if (isEmpty) writeStore(JOURNAL_SEED);
+  if (isEmpty) persistQuietly(JOURNAL_SEED);
   markSeeded();
 }
 
@@ -149,7 +177,7 @@ export async function createWorkout(input: WorkoutInput): Promise<WorkoutLog> {
   };
 
   const store = readStore();
-  writeStore({ ...store, workouts: { ...store.workouts, [log.id]: log } });
+  persistOrThrow({ ...store, workouts: { ...store.workouts, [log.id]: log } });
   return log;
 }
 
@@ -173,15 +201,14 @@ export async function updateWorkout(id: string, input: WorkoutInput): Promise<Wo
     updatedAt: nowIso(),
   };
 
-  writeStore({ ...store, workouts: { ...store.workouts, [id]: next } });
+  persistOrThrow({ ...store, workouts: { ...store.workouts, [id]: next } });
   return next;
 }
 
 export async function deleteWorkout(id: string): Promise<boolean> {
   const store = readStore();
   if (!store.workouts[id]) return false;
-  writeStore({ ...store, workouts: removeKey(store.workouts, id) });
-  return true;
+  return persistQuietly({ ...store, workouts: removeKey(store.workouts, id) }) === "ok";
 }
 
 export async function createBodyMetric(input: BodyMetricInput): Promise<BodyMetric> {
@@ -199,15 +226,14 @@ export async function createBodyMetric(input: BodyMetricInput): Promise<BodyMetr
   };
 
   const store = readStore();
-  writeStore({ ...store, bodyMetrics: { ...store.bodyMetrics, [metric.id]: metric } });
+  persistOrThrow({ ...store, bodyMetrics: { ...store.bodyMetrics, [metric.id]: metric } });
   return metric;
 }
 
 export async function deleteBodyMetric(id: string): Promise<boolean> {
   const store = readStore();
   if (!store.bodyMetrics[id]) return false;
-  writeStore({ ...store, bodyMetrics: removeKey(store.bodyMetrics, id) });
-  return true;
+  return persistQuietly({ ...store, bodyMetrics: removeKey(store.bodyMetrics, id) }) === "ok";
 }
 
 /** 清空全部日志（含示例数据）——设置页/首次提示用 */

@@ -5,3 +5,4 @@ export { WorkoutDetailPanel } from "./WorkoutDetailPanel";
 export { NewWorkoutForm } from "./NewWorkoutForm";
 export { BodyMetricPanel } from "./BodyMetricPanel";
 export { DietLogPanel } from "./DietLogPanel";
+export { StorageNotice } from "./StorageNotice";

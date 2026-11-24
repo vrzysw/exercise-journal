@@ -104,9 +104,17 @@ describe("journal-storage：读写往返", () => {
     expect(back.bodyMetrics).toEqual({});
   });
 
-  it("配额爆了（setItem 抛错）也不炸页面", () => {
+  it("配额爆了（setItem 抛错）不炸页面，但要如实汇报 quota", () => {
     fake.failWrite = true;
-    expect(() => writeStore(sampleStore)).not.toThrow();
+    let outcome: string | undefined;
+    expect(() => {
+      outcome = writeStore(sampleStore);
+    }).not.toThrow();
+    expect(outcome).toBe("quota");
+  });
+
+  it("正常写入汇报 ok——上层靠它决定要不要提示用户", () => {
+    expect(writeStore(sampleStore)).toBe("ok");
   });
 });
 
@@ -131,7 +139,7 @@ describe("journal-storage：服务端没有 localStorage", () => {
     removeWindow();
     expect(hasLocalStorage()).toBe(false);
     expect(readStore()).toEqual(EMPTY_JOURNAL_STORE);
-    expect(() => writeStore(sampleStore)).not.toThrow();
+    expect(writeStore(sampleStore)).toBe("unavailable");
     expect(clearStore()).toBeUndefined();
     expect(markSeeded()).toBeUndefined();
   });

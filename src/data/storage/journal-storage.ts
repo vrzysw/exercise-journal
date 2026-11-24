@@ -52,18 +52,34 @@ export function readStore(): JournalStore {
   }
 }
 
-export function writeStore(store: JournalStore): void {
+/**
+ * 一次写入的结果。为什么不让 writeStore 直接 throw：
+ *   "写不进去"有两种命运完全不同的情况——
+ *   · 播种示例数据：失败就失败，页面照样能看（不该拦人）；
+ *   · 用户刚填完一条训练：必须当场告诉他没存上，否则他关掉页面就真的丢了。
+ *   由调用方按语义决定要不要抛，存储层只负责如实汇报。
+ */
+export type WriteOutcome = "ok" | "unavailable" | "quota";
+
+export function writeStore(store: JournalStore): WriteOutcome {
   const ls = storage();
-  if (!ls) return;
+  // 服务端渲染、隐私模式、站点数据被禁用：这里返回 unavailable，由上层决定说不说
+  if (!ls) return "unavailable";
   try {
     ls.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(store));
+    return "ok";
   } catch {
-    // 配额满了也不要炸页面：日志写不进去，但别的功能还能用
+    // 配额满（Safari 无痕 / 存满了）：不炸页面，如实汇报
+    return "quota";
   }
 }
 
 export function clearStore(): void {
-  storage()?.removeItem(JOURNAL_STORAGE_KEY);
+  try {
+    storage()?.removeItem(JOURNAL_STORAGE_KEY);
+  } catch {
+    // 受限环境里连 removeItem 都会抛：清理是尽力而为，不能把调用方带崩
+  }
 }
 
 /**
@@ -74,11 +90,19 @@ export function clearStore(): void {
 const SEED_FLAG_KEY = "exercise.journal.seeded";
 
 export function isSeeded(): boolean {
-  return storage()?.getItem(SEED_FLAG_KEY) === "1";
+  try {
+    return storage()?.getItem(SEED_FLAG_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function markSeeded(): void {
-  storage()?.setItem(SEED_FLAG_KEY, "1");
+  try {
+    storage()?.setItem(SEED_FLAG_KEY, "1");
+  } catch {
+    // 标记写不进去的后果只是"下次可能重播示例"，比让首次访问报错轻得多
+  }
 }
 
 /** 服务端渲染时没有 localStorage，用它区分"真的空"和"读不到" */
