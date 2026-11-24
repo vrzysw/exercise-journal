@@ -17,11 +17,16 @@ npm install
 npm run dev        # http://localhost:3000
 npm run build
 npm run typecheck
+npm run lint          # ESLint：除常规规则外，还守三层抗震的边界（见下）
 npm run check:data    # 数据体检：悬空外键 / 重复 id / 孤儿实体 / fitFor 与数字是否打架
                       #            + 营养数据是否都能追溯到 USDA FDC 条目
 npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬一遍）
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
 ```
+
+**提交前至少跑**：`npm run lint && npm run typecheck && npm run check:data`。
+（阶段二 M0-4 会把这三条 + 测试串成一条 `npm run verify`。）
+
 
 两个 audit 脚本认 `BASE_URL` 环境变量，可以对着生产构建跑（`npm run build` 后
 `$env:PORT=3100; npm start`，再 `$env:BASE_URL="http://localhost:3100"`）。
@@ -54,6 +59,18 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 改视觉 → 只改 `src/app/globals.css` 的 token；改数据源 → 只改 repositories；
 改信息架构 → 只改 `domain/`；加模块 → 新建一个 `features/` 目录。
 
+**这三条边界现在由 `eslint.config.mjs` 强制**（`no-restricted-imports`），不是靠自觉：
+
+| 规则 | 违反后的样子 |
+|---|---|
+| `src/domain/**` 禁 React / Next / 上层 / 数据层 | `error  'react' import is restricted … domain 层不得依赖 React` |
+| `src/app`、`src/features`、`src/components` 禁直接读 `@/data/mock` | `error  '@/data/mock/muscles' import is restricted … 只通过 @/data/repositories 取数` |
+| `src/features/**` 禁跨模块引子路径（只认对方 `index.ts`） | 同一模块内部互相引用请用相对路径 `./Xxx` |
+
+想确认规则真的还活着：临时在 `src/app/` 里加一行 `import { MUSCLES } from "@/data/mock/muscles"`，
+`npm run lint` 必须报红；验证完删掉。
+
+
 ## 进度
 
 | 步 | 内容 | 状态 |
@@ -68,6 +85,10 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | 5.5 | 肌肉扩容到 25 块并逐条给出处（StatPearls）→ [docs/03-muscles.md](docs/03-muscles.md) | ✅ |
 | 6 | 健身日志（训练可增删 + 体重可增删 + 饮食只读）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
 | 7 | 联调验收 + 扩展指引 → [docs/08-acceptance.md](docs/08-acceptance.md) | ✅ |
+| — | **阶段一小结**（决策账本 / 踩坑 / 欠账）→ [docs/09-phase1-retro.md](docs/09-phase1-retro.md) | ✅ |
+| — | **阶段二方向**（12 项软件必要条件 / 难题 / 盲点）→ [docs/10-phase2-plan.md](docs/10-phase2-plan.md) | ✅ |
+| — | **阶段二施工图**（M0–M4 共 24 步，带进度勾选）→ [docs/11-phase2-steps.md](docs/11-phase2-steps.md) | 📋 |
+| M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 
 ## 日志数据存在哪
 

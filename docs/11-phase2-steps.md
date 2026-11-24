@@ -28,8 +28,9 @@
 
 ### M0 地基（先让改动变安全）
 
-- [ ] **M0-1 git 基线与分层护栏** — `git init` + 首次提交；新增 `eslint.config.mjs`（domain 禁框架/上层、页面禁 mock、feature 子路径禁跨模块）；README 补"提交前跑什么"。
-  - 验收：`npm run lint` 0 error；故意违规必须报红（两处各验证一次后回滚）。
+- [x] **M0-1 git 基线与分层护栏** — `git init` + 首次提交；新增 `eslint.config.mjs`（domain 禁框架/上层、页面禁 mock、feature 子路径禁跨模块）；README 补"提交前跑什么"。
+  - 验收：`npm run lint` 0 error；故意违规必须报红（两处各验证一次后回滚）。✅ 已按此验证
+  - 实测：规则一上线就抓到 **3 处真实违规**（`OverviewPanel`/`BodyMetricPanel`/`WorkoutListPanel` 直接从 `@/data/mock/journal-seed` 取 `isDemoId`）→ 把 `DEMO_ID_PREFIX`/`isDemoId` 上移到 `src/domain/journal.ts`（"哪些记录算示例"是数据约定，不是 mock 的实现细节）。基线提交 `7a66d91`，72 个文件。
   - 风险：ESLint 9 flat config 与 Next 插件版本摩擦 → 只上 `@eslint/js` + `typescript-eslint` + `no-restricted-imports`，不引 next 插件。
 - [ ] **M0-2 测试骨架** — vitest（domain 选择器、`scaleMacros`、`sumMacros`、`summarizeWorkout`、journal-storage 假 localStorage）+ playwright 三条 e2e；`test` / `test:e2e` 脚本。
   - 验收：故意让 `sumMacros` 漏加脂肪必须红；e2e 三条在 `start` 下通过。
@@ -132,3 +133,4 @@
 | 日期 | 步骤 | 实际偏差 / 备注 |
 |---|---|---|
 | 2026-11-24 | 阶段二立项 | 计划经用户审批通过，本文件落盘 |
+| 2026-11-24 | M0-1 | 基线提交与 lint 规则落在同一个提交（先配 lint 后 init）；规则上线即抓到 3 处真违规，已顺手修掉 |
