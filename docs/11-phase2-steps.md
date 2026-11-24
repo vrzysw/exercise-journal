@@ -57,9 +57,12 @@
 
 ### M1 内容规模化（把"示例"变成能用的库）
 
-- [ ] **M1-1 肌肉 25→60** — 增 35 条覆盖 8 肌群（含多裂肌、腰方肌、梨状肌、肩袖四肌、内收肌群、胫骨前肌、比目鱼肌等）；出处只写能对上的；`docs/03` 加来源清单表。
+- [x] **M1-1 肌肉 25→60** — 增 35 条覆盖 8 肌群（含多裂肌、腰方肌、梨状肌、肩袖四肌、内收肌群、胫骨前肌、比目鱼肌等）；出处只写能对上的；`docs/03` 加来源清单表。
   - 验收：`/muscles` 60 块、已校对/待校对计数正确；三轴筛选均有非空结果。
   - 风险：抓出处最耗时，每轮只落 6–8 条，不硬凑一轮做完。
+  - 实测：`check:data` → `肌肉 60 / 器械 14 / 动作 32 / 食物 14 / 餐食 4`，0 ERROR；`npm run verify` exit 0（lint + tsc + check:data + 42 单测）；`npm run build` exit 0（首屏 103 kB）。分布：胸 5 / 背 10 / 肩 5 / 臂 8 / 腹 7 / 臀 5 / 腿 14 / 小腿 6 = 60。出处：Gray's 5 + StatPearls 20 + 本轮 35。
+  - 本轮 35 条的出处全部做过**可回查验证**：逐条抓 URL（HTTP 200）+ 取页面正文里的一段原句（归一化后前 45 字符）用 `includes` 比对 → 35/35 命中。来源：Wikipedia 22 / TeachMeAnatomy 8 / Loyola 2 / Wheeless 1 / OpenStax 1 / Gray's 1。
+  - 偏差：① **NCBI Bookshelf 与 statpearls.com 这一轮整批抓不动**（前者返回 reCAPTCHA 页且 `?report=printable` 同样失效，后者 Cloudflare 403；PubMed 精确标题检索 0 条、无 api-key 的 E-utilities 限速 3 次/秒），所以换「高校/开放教材 > 科普 > 百科」的可打开来源，方法与环境写在 `docs/03` §9.2；② 35 条出处集中成一张 `const M1 = {…}` 表（条目里写 `anatomy: M1.xxx`），因为 URL 手抄 35 遍必错，且 check-data 认「常量 + 最后一段」的写法；③ label 里不能用 ASCII 单引号（`Wheeless' Textbook…` 会把 `cite("…","…")` 正则提前截断，那条被判"anatomy 无法解析"）——已改成中文书名；④ `check:data` 会报 **35 条 WARN「孤儿肌肉」**，这是动作库还没扩（M1-2 会引用它们），不拦提交也不硬塞引用。
 - [ ] **M1-2 动作 32→120** — 增 88 条（六模式各 ≥15）；新增 `Exercise.data: Provenance`，一律 `verified:false` + note「编辑内容，非权威来源」；卡片与详情显示"编辑内容"角标。
   - 验收：`/exercises` 120 条、分组非空、主发力可点进详情；`check:data` 无悬空。
 - [ ] **M1-3 器械 14→40** — 增 26 台（cable 系列、hammer strength、gym ball、TRX、sled、rower 等）；严守"通用载荷 `targetMuscleIds:[]`"；每台 `safetyNotes` ≥2 条。

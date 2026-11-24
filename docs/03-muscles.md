@@ -132,3 +132,89 @@ listEquipmentUsageForMuscle(muscleId)     // 二级：肌肉 → 动作 → 器�
 代价与取舍：`anatomy.verified` 现在 25/25 全为 true，"待校对"这条展示路径暂时没有样本。
 代码与文案都保留着——将来新增肌肉时仍应先落 null、再补出处，不要因为现在全绿就删掉这套机制。
 
+## 9. M1-1：25 → 60 块（2026-11-24）
+
+### 9.1 结果
+
+| 肌群 | 之前 | 现在 | 新增 |
+|---|---|---|---|
+| 胸 `chest` | 3 | 5 | 锁骨下肌、肋间外肌 |
+| 背 `back` | 5 | 10 | 菱形小肌、大圆肌、多裂肌、上后锯肌、下后锯肌 |
+| 肩 `shoulder` | 1 | 5 | 冈上肌、冈下肌、小圆肌、肩胛下肌（肩袖四肌） |
+| 臂 `arm` | 4 | 8 | 肱桡肌、桡侧腕屈肌、尺侧腕屈肌、桡侧腕长伸肌 |
+| 腹 `abdomen` | 4 | 7 | 膈肌、腰方肌、锥状肌 |
+| 臀 `glute` | 2 | 5 | 臀小肌、梨状肌、阔筋膜张肌 |
+| 腿 `thigh` | 4 | 14 | 股外侧/内侧/中间肌、髂腰肌、长/大/短收肌、股薄肌、缝匠肌、耻骨肌 |
+| 小腿 `calf` | 2 | 6 | 胫骨前肌、腓骨长肌、胫骨后肌、跖肌 |
+| **合计** | **25** | **60** | **35** |
+
+`npm run check:data` 实测：`肌肉 60 / 器械 14 / 动作 32 / 食物 14 / 餐食 4`，0 ERROR。
+出处分布：`gray` 5 条（最早那 5 块）、`SP`（StatPearls）20 条、`M1` 35 条。
+
+### 9.2 为什么这一轮换了来源
+
+阶段 5.5 那批用 StatPearls（NCBI Bookshelf），但这次**整批失效**，三个都是实测过的：
+
+| 来源 | 现象 |
+|---|---|
+| `ncbi.nlm.nih.gov/books/NBK…` | HTTP 200，但正文是 "Checking your browser - reCAPTCHA"（换 `?report=printable` 也一样） |
+| `statpearls.com` | Cloudflare 403 |
+| PubMed 精确标题检索 | `"Anatomy, Shoulder and Upper Limb, Supraspinatus Muscle"[Title]` → 0 条；无 api-key 时 E-utilities 限速 3 次/秒，连发直接 `API rate limit exceeded` |
+| OpenStax《A&P 2e》§11-3 / 11-4 / 11-5 | 页面能抓，但 **§11-6（下肢）0 张表**，§11-5 的两张表只覆盖胸带与手内肌 → 无法批量取样 |
+
+所以这一轮改成「**逐块找一页能打开、正文里能搜到那句话的页面**」，按「高校/开放教材 > 科普教科书 > 百科」排优先级：
+
+| 来源 | 条数 | 覆盖 | 许可/口径 |
+|---|---|---|---|
+| Wikipedia（英文版肌肉条目） | 22 | 肩袖其余三肌、锁骨下肌、肋间外肌、菱形小肌、多裂肌、上/下后锯肌、腰方肌、锥状肌、臀小肌、梨状肌、阔筋膜张肌、肱桡肌、短收肌、股薄肌、缝匠肌、耻骨肌、胫骨前肌、腓骨长肌、胫骨后肌、跖肌 | CC BY-SA 4.0，label 里写明 |
+| TeachMeAnatomy（区域综述页） | 8 | 前臂前/后群（3）、大腿前/内侧群（5） | 一页覆盖多块，复用同一条目 |
+| Loyola University Chicago Gross Anatomy Dissector | 2 | 冈上肌、肩胛下肌（逐块一页，含起止点与神经） | 高校解剖教学资料 |
+| Wheeless 骨科教科书（Duke） | 1 | 大圆肌 | 骨科视角，起止点写法与解剖教材略有出入 |
+| OpenStax《Anatomy and Physiology 2e》§11.4 | 1 | 膈肌 | CC BY 4.0 |
+| 《Gray's Anatomy》第 42 版 | 5 | 最早录入的 5 块（未动） | 教材口径 |
+
+### 9.3 怎么证明"这些字有出处"
+
+35 条不是抄完就算，跑了一遍可回查：
+
+1. 抓每个 URL，**HTTP 200**；
+2. 从正文里取一段**原句片段（归一化后前 45 字符）**，用 `includes` 在页面纯文本里找；
+3. 35/35 全部命中，`evidence` 与 URL 一起落在临时 JSON 里对照。
+
+诚实边界（写在 docs 里比藏着强）：
+
+- 命中的证据证明「这个页面确实在讲这块肌肉的这些结构」，**不等于**中文文案是逐字翻译；
+- 中文是据该页整理的转述；起止点如果有出入，改的时候以页面原文为准；
+- 复用同一综述页的 8 条（TeachMeAnatomy），label 里写的是页面标题而不是"某块肌肉"，读者点进去要能自己找到对应段落；
+- 脚本是一次性的，没留在仓库里（避免变成"一键造 35 条数据"的开关）；方法写在这里，下一批照着做。
+
+### 9.4 出处为什么集中成一张 `M1` 表
+
+`src/data/mock/muscles.ts` 里 35 条新肌肉的写法是：
+
+```ts
+const M1 = {
+  supraspinatus: cite("Loyola University Chicago · Gross Anatomy Dissector · Supraspinatus", "https://www.lumen.luc.edu/…/sups.htm"),
+  …
+} as const;
+
+// 条目里
+anatomy: M1.supraspinatus,
+```
+
+两个原因：
+
+1. **35 条 URL 手抄进条目正文，错一个字母就是死链**；集中一条表，改一次全生效；
+2. `scripts/check-data.mjs` 认「常量名 + 最后一段」的写法（和 `SP.thorax` 一样），所以 `M1.supraspinatus` 必须能在表里查到 key `supraspinatus`——**表里 key 用 camelCase，别加引号**。
+
+踩过的坑：label 里用 ASCII 单引号（`Wheeless' Textbook…`）会让 check-data 的 `cite("label","url")` 正则提前截断，导致该条被判"anatomy 无法解析"。label 里别出现未转义的单引号。
+
+### 9.5 已知 WARN：35 条"孤儿肌肉"
+
+`npm run check:data` 会报 `! WARN 35 条（不拦提交）：孤儿肌肉 m-xxx（没有任何动作以它为主/次目标）`。
+
+这是**预期状态**，不是漏填：现在只有 32 个动作，而 M1-2 要把动作扩到 120（六模式各 ≥15），新增动作会自然引用这批肌肉。所以：
+
+- 别为了消掉 WARN 去给动作硬塞肌肉（那才是真的编数据）；
+- M1-2 收工后复查这条 WARN，如果还剩孤儿的，说明该肌群缺典型动作，补动作而不是补引用。
+
