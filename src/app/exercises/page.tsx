@@ -140,7 +140,7 @@ export default async function ExercisesPage({
           <p className="text-[15px] text-ink">这个组合下没有动作。</p>
           <p className="text-[13px] leading-relaxed text-muted">
             「主发力」按动作的主要肌群归类——一块肌肉可以属于不同肌群，但一个动作的主发力只算
-            primaryMuscleIds，不算协同。所以想找"练背的动作"时，拉类动作不会因为斜方肌没标而漏掉，
+            primaryMuscleIds，不算协同。所以想找「练背的动作」时，拉类动作不会因为斜方肌没标而漏掉，
             但硬拉会出现在髋/腿下而不是背下。
           </p>
         </div>

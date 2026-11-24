@@ -146,7 +146,7 @@ export default async function MuscleDetailPage({
             {muscle.anatomy.note ?? "该肌肉的解剖字段尚未校对。"}
           </p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-            下面标「待校对」的字段是空缺，不是"没有这个结构"。功能区与关节动作属于通识内容，
+            下面标「待校对」的字段是空缺，不是「没有这个结构」。功能区与关节动作属于通识内容，
             不受此标记影响。
           </p>
         </aside>
@@ -201,7 +201,7 @@ export default async function MuscleDetailPage({
               ))}
             </ul>
             <p className="text-[11px] leading-relaxed text-muted/60">
-              用解剖学标准术语，不用"练胸/练背"式口语——后者描述的是训练意图，不是关节运动。
+              用解剖学标准术语，不用「练胸/练背」式口语——后者描述的是训练意图，不是关节运动。
             </p>
           </section>
 

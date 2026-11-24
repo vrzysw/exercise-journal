@@ -33,6 +33,7 @@
   - 实测：规则一上线就抓到 **3 处真实违规**（`OverviewPanel`/`BodyMetricPanel`/`WorkoutListPanel` 直接从 `@/data/mock/journal-seed` 取 `isDemoId`）→ 把 `DEMO_ID_PREFIX`/`isDemoId` 上移到 `src/domain/journal.ts`（"哪些记录算示例"是数据约定，不是 mock 的实现细节）。基线提交 `7a66d91`，72 个文件。
   - 风险：ESLint 9 flat config 与 Next 插件版本摩擦 → 只上 `@eslint/js` + `typescript-eslint` + `no-restricted-imports`，不引 next 插件。
   - 环境偏差（2026-11-24 复核）：沙箱进程一度只能写仓库根目录、`src/` 下写/删全被拒；用 Windows 权限诊断脚本为 `src` 补回完全控制（备份+回滚命令在 `D:\exercise-acl-recovery`）后，写/删与 lint 复核全通，三个临时探针已清除，工作区干净。
+  - 追加（2026-11-24，用户要求）：接入 `eslint-config-next@15.5.29`（只取 `next/core-web-vitals`，经 `@eslint/eslintrc` 的 `FlatCompat` 桥接；不叠 `next/typescript`，否则 `@typescript-eslint` 重名插件直接报错）。规则一上线抓到 **14 处真实违规**（`react/no-unescaped-entities`：中文文案里的 ASCII `"`）→ 6 个文件统一改成「」。`@next/next/no-img-element` 官方默认只是 warning，已升成 error 并实测报红。新增 `npm run precommit`（lint → typecheck → check:data → build），README「提交前跑什么」同步。
 - [ ] **M0-2 测试骨架** — vitest（domain 选择器、`scaleMacros`、`sumMacros`、`summarizeWorkout`、journal-storage 假 localStorage）+ playwright 三条 e2e；`test` / `test:e2e` 脚本。
   - 验收：故意让 `sumMacros` 漏加脂肪必须红；e2e 三条在 `start` 下通过。
   - 风险：e2e 依赖 dev 冷编译 → 沿用"预热两次 goto"写法。

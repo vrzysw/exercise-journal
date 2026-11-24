@@ -152,7 +152,7 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
             <h2 className="text-[13px] font-bold tracking-tight text-ink">还没做的</h2>
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[12px] leading-relaxed text-muted">
               <li>食物没有单开详情页（14 条食物开页是空房间），所以这里只列名字与克数。</li>
-              <li>没有"按目标热量自动配克数"——那需要你的体重、目标与活动量，属于下一步的事。</li>
+              <li>没有「按目标热量自动配克数」——那需要你的体重、目标与活动量，属于下一步的事。</li>
               <li>没有替换建议（把米饭换成红薯这种），先让结构立住。</li>
             </ul>
           </section>

@@ -1,6 +1,15 @@
 // @ts-check
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import { FlatCompat } from "@eslint/eslintrc";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Next 15 的 eslint-config-next 仍是 eslintrc 格式（`extends: [...]`），
+// ESLint 9 flat config 用 FlatCompat 桥接；到 Next 16 原生 flat 后可删掉这段。
+const compat = new FlatCompat({
+  baseDirectory: dirname(fileURLToPath(import.meta.url)),
+});
 
 /**
  * 分层护栏。
@@ -36,6 +45,11 @@ export default tseslint.config(
       "scripts/**",
     ],
   },
+
+  // ④ Next 官方插件规则（@next/next + react + react-hooks + jsx-a11y + import）。
+  //    只取 core-web-vitals，不叠 next/typescript —— 后者会再注册一份 @typescript-eslint，
+  //    与上面的 typescript-eslint 包撞名字，ESLint 9 会直接报 "Cannot redefine plugin"。
+  ...compat.extends("next/core-web-vitals"),
 
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -104,6 +118,16 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+
+  // ⑤ Next 的 no-img-element 官方默认只是 warning——warning 不拦人，等于没有这条规则。
+  //    本阶段视觉一律自绘 SVG，不打算引 next/image 的远程图配置，所以直接升成 error。
+  //    （no-html-link-for-pages / no-sync-scripts 在 core-web-vitals 里本来就是 error。）
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "@next/next/no-img-element": "error",
     },
   },
 );

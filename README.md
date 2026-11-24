@@ -24,8 +24,9 @@ npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬�
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
 ```
 
-**提交前至少跑**：`npm run lint && npm run typecheck && npm run check:data`。
-（阶段二 M0-4 会把这三条 + 测试串成一条 `npm run verify`。）
+**提交前跑一条就行**：`npm run precommit`（= `lint` → `typecheck` → `check:data` → `build`）。
+（阶段二 M0-4 会再加测试，串成 `npm run verify`。`build` 目前约 2 秒，串进来成本很低，
+但它是唯一能抓到 RSC 边界 / 路由约束这类 lint 抓不到的问题的一步。）
 
 
 两个 audit 脚本认 `BASE_URL` 环境变量，可以对着生产构建跑（`npm run build` 后
@@ -66,6 +67,11 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | `src/domain/**` 禁 React / Next / 上层 / 数据层 | `error  'react' import is restricted … domain 层不得依赖 React` |
 | `src/app`、`src/features`、`src/components` 禁直接读 `@/data/mock` | `error  '@/data/mock/muscles' import is restricted … 只通过 @/data/repositories 取数` |
 | `src/features/**` 禁跨模块引子路径（只认对方 `index.ts`） | 同一模块内部互相引用请用相对路径 `./Xxx` |
+| Next 官方插件（`eslint-config-next` 的 `next/core-web-vitals`） | `error  Using \`<img>\` could result in slower LCP …` / `react/no-unescaped-entities` |
+| `@next/next/no-img-element` 被升成 **error**（官方默认只是 warning） | 见上行；本阶段视觉一律自绘 SVG + `next/image` 的远程图配置不引入 |
+
+> Next 15 的 `eslint-config-next` 还是 eslintrc 格式，用 `@eslint/eslintrc` 的 `FlatCompat` 桥接；
+> 不叠 `next/typescript`（会再注册一份 `@typescript-eslint`，ESLint 9 报 "Cannot redefine plugin"）。
 
 想确认规则真的还活着：临时在 `src/app/` 里加一行 `import { MUSCLES } from "@/data/mock/muscles"`，
 `npm run lint` 必须报红；验证完删掉。

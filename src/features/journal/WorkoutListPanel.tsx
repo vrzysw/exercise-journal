@@ -174,7 +174,7 @@ export function WorkoutListPanel() {
       )}
 
       <p className="text-[11px] leading-relaxed text-muted/60">
-        编辑功能暂未做（本阶段只到"能记、能看、能删"）。改一条旧记录比删掉重记更常见，
+        编辑功能暂未做（本阶段只到「能记、能看、能删」）。改一条旧记录比删掉重记更常见，
         这是下一步优先要补的交互。
       </p>
     </div>

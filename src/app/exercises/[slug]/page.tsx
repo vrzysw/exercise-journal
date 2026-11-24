@@ -124,7 +124,7 @@ export default async function ExerciseDetailPage({
               <MuscleRow label="协同" muscles={secondary} tone="muted" />
             </div>
             <p className="text-[12px] leading-relaxed text-muted/70">
-              主发力 ≠ 唯一发力。这里只区分"决定动作成败的那块"与"同时参与的那几块"，
+              主发力 ≠ 唯一发力。这里只区分「决定动作成败的那块」与「同时参与的那几块」，
               不排百分比——没有实测就没有百分比，编一个数字比不给更糟。
             </p>
           </section>
