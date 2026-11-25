@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SafetyNotes } from "@/components/ui/SafetyNotes";
+import { EquipmentGlyph } from "@/components/atlas";
 import {
   DIFFICULTY_LABELS,
   EQUIPMENT_FORM_LABELS,
@@ -85,30 +86,40 @@ export default async function EquipmentDetailPage({
       </nav>
 
       <header className="flex flex-col gap-4">
-        <h1 className="text-[clamp(40px,7vw,72px)] font-black leading-[0.95] tracking-[-0.03em] text-ink">
-          {equipment.nameZh}
-        </h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted">
-            {equipment.nameEn}
-          </span>
-          <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
-            {RESISTANCE_TYPE_LABELS[equipment.resistanceType]}
-          </span>
-          <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
-            {EQUIPMENT_FORM_LABELS[equipment.form]}
-          </span>
-          <span className="border border-accent/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent">
-            {DIFFICULTY_LABELS[equipment.difficulty]}
-          </span>
-          {!equipment.usage.verified && (
-            <span
-              className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
-              title={equipment.usage.note ?? "编辑内容，非权威来源"}
-            >
-              编辑内容
-            </span>
-          )}
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[clamp(40px,7vw,72px)] font-black leading-[0.95] tracking-[-0.03em] text-ink">
+              {equipment.nameZh}
+            </h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted">
+                {equipment.nameEn}
+              </span>
+              <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
+                {RESISTANCE_TYPE_LABELS[equipment.resistanceType]}
+              </span>
+              <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
+                {EQUIPMENT_FORM_LABELS[equipment.form]}
+              </span>
+              <span className="border border-accent/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent">
+                {DIFFICULTY_LABELS[equipment.difficulty]}
+              </span>
+              {!equipment.usage.verified && (
+                <span
+                  className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+                  title={equipment.usage.note ?? "编辑内容，非权威来源"}
+                >
+                  编辑内容
+                </span>
+              )}
+            </div>
+          </div>
+          <figure className="flex shrink-0 flex-col items-center gap-1.5">
+            <EquipmentGlyph form={equipment.form} size={120} className="text-accent/80" />
+            <figcaption className="max-w-[120px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted/60">
+              示意图：只表示器械形态
+            </figcaption>
+          </figure>
         </div>
       </header>
 

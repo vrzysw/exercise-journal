@@ -8,6 +8,7 @@ import {
 } from "@/domain";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
+import { EquipmentGlyph } from "@/components/atlas";
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -47,10 +48,20 @@ export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) 
           </span>
         </div>
 
-        <h3 className="text-[20px] font-black leading-tight text-ink">{equipment.nameZh}</h3>
-        <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-          {equipment.nameEn}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-[20px] font-black leading-tight text-ink">{equipment.nameZh}</h3>
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              {equipment.nameEn}
+            </p>
+          </div>
+          <EquipmentGlyph
+            form={equipment.form}
+            size={46}
+            decorative
+            className="shrink-0 text-muted/60 transition-colors group-hover:text-muted"
+          />
+        </div>
       </div>
 
       <div className="flex items-end justify-between gap-3">

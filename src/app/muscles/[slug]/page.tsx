@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnatomyField } from "@/features/muscles";
+import { MuscleMap } from "@/components/atlas";
 import {
   JOINT_ACTION_LABELS,
   LAYER_LABELS,
@@ -113,14 +114,24 @@ export default async function MuscleDetailPage({
               <p className="mt-1 text-[13px] italic text-muted/70">{muscle.latinName}</p>
             )}
           </div>
-          <span
-            className={cn(
-              "shrink-0 border px-2 py-1 font-mono text-[10px] uppercase leading-none tracking-[0.14em]",
-              verified ? "border-accent/50 text-accent" : "border-line text-muted",
-            )}
-          >
-            {verified ? "Anatomy Verified" : "Anatomy Pending"}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-3">
+            <span
+              className={cn(
+                "border px-2 py-1 font-mono text-[10px] uppercase leading-none tracking-[0.14em]",
+                verified ? "border-accent/50 text-accent" : "border-line text-muted",
+              )}
+            >
+              {verified ? "Anatomy Verified" : "Anatomy Pending"}
+            </span>
+            <figure className="flex flex-col items-center gap-1.5">
+              <MuscleMap group={muscle.group} size={150} className="text-muted" />
+              <figcaption className="max-w-[150px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted/60">
+                示意图：只表示位置
+                <br />
+                不表示肌肉形态
+              </figcaption>
+            </figure>
+          </div>
         </div>
 
         <ul className="flex flex-wrap gap-1.5">

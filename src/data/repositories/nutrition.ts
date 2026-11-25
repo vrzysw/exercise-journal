@@ -107,7 +107,15 @@ export async function sumMacros(items: readonly { macros: MacroPer100g }[]): Pro
     { kcal: 0, proteinG: 0, carbG: 0, fatG: 0, fiberG: 0 },
   );
   const round = (n: number) => Math.round(n * 10) / 10;
-  return { ...total, proteinG: round(total.proteinG), carbG: round(total.carbG), fatG: round(total.fatG) };
+  // 纤维缺失按 0 计入（合计是"已知项之和"，不是一个营养学断言）；
+  // 但四舍五入必须包含 fiberG——浮点累加会吐出 7.6000000000000005 这种数。
+  return {
+    kcal: Math.round(total.kcal),
+    proteinG: round(total.proteinG),
+    carbG: round(total.carbG),
+    fatG: round(total.fatG),
+    fiberG: round(total.fiberG ?? 0),
+  };
 }
 
 export async function getMealTemplateById(id: string): Promise<MealTemplate | null> {

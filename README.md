@@ -105,6 +105,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **阶段一小结**（决策账本 / 踩坑 / 欠账）→ [docs/09-phase1-retro.md](docs/09-phase1-retro.md) | ✅ |
 | — | **阶段二方向**（12 项软件必要条件 / 难题 / 盲点）→ [docs/10-phase2-plan.md](docs/10-phase2-plan.md) | ✅ |
 | — | **阶段二施工图**（M0–M4 共 24 步，带进度勾选）→ [docs/11-phase2-steps.md](docs/11-phase2-steps.md) | 📋 |
+| — | **视觉资产**（为什么全站没有图片文件却有图标：三个自绘 SVG 组件）→ [docs/12-visual-assets.md](docs/12-visual-assets.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
@@ -113,6 +114,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M1-2 | 动作 32 → 120（六模式各 ≥15），全部标「编辑内容」 | ✅ |
 | M1-3 | 器械 14 → 40，动作侧器械挂载校准，用法统一标「编辑内容」 | ✅ |
 | M1-4 | 食物 14 → 200（USDA SR Legacy 离线抽取），餐食 4 → 20（四档目标 × 五餐位） | ✅ |
+| M1-5 | 视觉资产全部自绘内联 SVG（肌群图 / 器械图标 / 食物图标），零图片请求、首屏 JS 零增幅 | ✅ |
 
 ## 日志数据存在哪
 

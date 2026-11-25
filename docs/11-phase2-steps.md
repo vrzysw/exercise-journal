@@ -80,9 +80,12 @@
   - 红验证：`targetKcal` 287→286 + `f-beef-ground-93` 的 fitFor 清空 → 2 failed（`mt-cut-breakfast: 目标 286kcal，实算 287kcal`、`f-beef-ground-93: 写的是 []，按数字应是 [muscle-gain,fat-loss]`），还原后 12/12 绿。
   - 抽检：独立脚本从 `foods.ts` 随机抽 20 条、绕开生成器直接重扫 `food_nutrient.csv` 复算五个数字 → **不一致 0 条**（Foundation 条目会被显式跳过，不留假通过）。
   - 偏差：① 用户批准「脚本全自动 + 抽 20 条核对」替代施工图的"人工过目 200 条"，发现一条真错（麦芽糊精匹到乳清蛋白粉，FDC 共用被 check-data 抓到）；② `targetKcal` 一律由脚本按 USDA 真值算出后写入，不手填；③ 餐食按「四档目标 × 五个餐位」组织成 20 条，施工图只说"4→20"没规定结构；④ 首轮 28 条 NO MATCH 全部靠"先导出全部候选条目再写紧正则"改准，这条经验写进 `docs/06-nutrition.md §8.1`。
-- [ ] **M1-5 视觉资产：自绘 SVG** — `src/components/atlas/`：`MuscleMap`（按 region 轮廓 + 肌群高亮）、`EquipmentGlyph`（按 `EquipmentForm` 10 种）、`FoodGlyph`（按 `FoodCategory` 7 种）；接入卡片与详情头；语义属性齐全。
+- [x] **M1-5 视觉资产：自绘 SVG** — `src/components/atlas/`：`MuscleMap`（按 region 轮廓 + 肌群高亮）、`EquipmentGlyph`（按 `EquipmentForm` 10 种）、`FoodGlyph`（按 `FoodCategory` 7 种）；接入卡片与详情头；语义属性齐全。
   - 验收：无外部图片请求；深色底对比度 ≥3:1；三视口不溢出；首屏 JS 增幅 <5kB。
   - 风险：容易画得"可爱"而不专业 → 先做 3 个评审风格，不满意退回纯排版。
+  - 实测：三个组件 + `muscle-map.data.ts`（纯数据）+ `index.ts` 落地，接入 6 处（肌肉卡片 54px / 肌肉详情 150px / 器械卡片 46px / 器械详情 120px / 食物卡片 30px / 餐食条目 22px）；`npm run verify` exit 0（**78 单测**，新增 12 条：atlas 11 + foods 1 条生熟重不变量）；`npm run build` exit 0，`/` 首屏 **106 kB**，与基线 `315fac2` 同机同条件构建 **完全一致（增幅 0 kB）**，全站静态 JS 搜 `data-atlas` **0 命中**（SVG 全在服务端）；`npm run test:e2e` **9 passed / 28.9 s**（新增 5 条）；`audit:links` 254 条无死链、控制台 0 错；`audit:layout` **36/36** 无横向溢出；对比度由单测从 `globals.css` 现算：accent/bg **6.31:1**、muted/surface **6.53:1**。
+  - 红验证：① 从 `FRONT_PARTS` 删掉胸部那格 → `tests/unit/atlas.test.ts` 2 failed（`肌群 chest（胸部）没有任何部件`）；② 让装饰模式也挂 `role="img"` → `tests/e2e/atlas.spec.ts` 的「卡片里的小图是纯装饰」failed（图片 locator 找不到 `aria-hidden`）。两处还原后 11 + 5 全绿。
+  - 偏差：① **单测不渲染 .tsx**：vitest 5 用 oxc 而非 esbuild，`tsconfig.json` 的 `jsx: "preserve"` 让 `import` 任何 `.tsx` 都报 "Failed to parse source … jsx to preserve"，`esbuild: { jsx: "automatic" }` 被忽略并告警 → 改成分层：几何数据抽成纯 `.ts` 给单测，渲染正确性交给 Playwright（`docs/12-visual-assets.md §3`）；② 施工图说"按 `EquipmentForm` 10 种"，实际域里 M1-3 已扩到 **13 种**（加了 box/mat/accessory），一个没漏；③ `e2e` 的零图片请求要把 `/icon.svg`（浏览器标签页图标）排除，否则永远红——已在测试里写明理由；④ 收尾时 M1-4 遗留的「生重/熟重」口径补进 `docs/06-nutrition.md §8.7`，并顺手加了一条单测不变量，**它当场抓到格兰诺拉麦片没标「（即食·干）」**，已修数据（不是改测试）。
 
 ### M2 记录闭环（从"能记"到"好用"）
 
@@ -170,3 +173,4 @@
 | 2026-11-25 | M1-2 | 120 条动作全部标 `verified:false`「编辑内容」；六个模式只做下界（≥15）不做均分；呼吸类动作挂 carry、踝外翻挂 squat、髋外展挂 rotate，理由写进文件头 |
 | 2026-11-25 | M1-3 | 器械按「动作倒推」补 26 台而非照搬清单（不进 sled/rower/gym ball，避免死页）；顺手校准 47 条动作的 equipmentIds；EquipmentForm 扩 box/mat/accessory；器械 usage 改 verified:false |
 | 2026-11-25 | M1-4 | 200 条食物走本地 SR Legacy CSV 离线抽取（不碰 429 的 API）；用户批准「全自动 + 抽 20 条核对」替代逐条人工过目；餐食按「四档目标 × 五个餐位」组织；`targetKcal` 一律脚本按真值算出、手改即红 |
+| 2026-11-25 | M1-5 | 视觉资产全部自绘内联 SVG（MuscleMap 8 肌群/4 体区、EquipmentGlyph 13 形态、FoodGlyph 7 分类），首屏 JS **零增幅**；因 vitest 5 用 oxc 且 `tsconfig` 是 `jsx: preserve`，单测只测纯 `.ts` 几何数据、渲染交给 e2e；顺手补 M1-4 遗留的「生重/熟重」口径并加不变量单测 |

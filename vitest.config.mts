@@ -18,6 +18,12 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  // 注意：不要指望这里能"打开 JSX"去单测渲染 .tsx 组件。
+  // vitest 5 用的是 oxc 而不是 esbuild，写 esbuild: { jsx: "automatic" } 会被忽略并告警
+  // （"Both esbuild and oxc options were set…"）；而 tsconfig 的 jsx 是 "preserve"（Next 需要），
+  // import 任何 .tsx 都会报 "Failed to parse source … make sure to not set jsx to preserve"。
+  // M1-5 的结论：单测只测纯 .ts 数据模块（见 src/components/atlas/muscle-map.data.ts），
+  // 组件渲染正确性交给 Playwright（tests/e2e/atlas.spec.ts）。
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],

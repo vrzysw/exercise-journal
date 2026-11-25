@@ -81,4 +81,16 @@ describe("食物库：M1-4 的 USDA 可追溯与数字自洽", () => {
     const shared = [...seen.entries()].filter(([, ids]) => ids.length > 1).map(([fdc, ids]) => `#${fdc}: ${ids.join(", ")}`);
     expect(shared).toEqual([]);
   });
+
+  it("生重 / 熟重口径写在名字里（USDA 说 cooked/dry 的条目，中文名必须带处理法）", async () => {
+    // 规矩见 docs/06-nutrition.md §8.7：我们不改 USDA 的称量口径，但必须把「熟 / 干」写出来，
+    // 否则用户会按生重去称熟饭，热量直接差两三倍。
+    const foods = await listFoods();
+    const cookedish = /cooked|dry\b|dry,|ready-to-eat|boiled/i;
+    const bad = foods
+      .filter((f) => cookedish.test(f.data.sourceRef?.label ?? ""))
+      .filter((f) => !/熟|煮|干|烤|炒|即食/.test(f.nameZh))
+      .map((f) => `${f.id}（${f.nameZh}）的 USDA 条目是熟制/干制的：${f.data.sourceRef?.label}`);
+    expect(bad).toEqual([]);
+  });
 });

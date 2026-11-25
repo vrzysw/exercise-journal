@@ -13,6 +13,7 @@ import {
   sumMacros,
 } from "@/data/repositories";
 import { MacroRow } from "@/features/nutrition";
+import { FoodGlyph } from "@/components/atlas";
 import { ROUTES } from "@/lib/routes";
 
 export async function generateStaticParams() {
@@ -102,11 +103,19 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
           <ul className="flex flex-col divide-y divide-line/70">
             {items.map((it) => (
               <li key={it.food.id} className="flex items-start justify-between gap-4 py-3">
-                <div className="min-w-0">
-                  <p className="text-[14px] font-bold text-ink">{it.food.nameZh}</p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted/60">
-                    {it.food.nameEn} · {it.food.data.verified ? "USDA" : "示例"}
-                  </p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <FoodGlyph
+                    category={it.food.category}
+                    size={22}
+                    decorative
+                    className="mt-0.5 shrink-0 text-muted/50"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-bold text-ink">{it.food.nameZh}</p>
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted/60">
+                      {it.food.nameEn} · {it.food.data.verified ? "USDA" : "示例"}
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="font-mono text-[12px] text-ink/90">{it.grams} g</p>

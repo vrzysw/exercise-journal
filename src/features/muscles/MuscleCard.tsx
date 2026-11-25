@@ -7,6 +7,7 @@ import {
 } from "@/domain";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
+import { MuscleMap } from "@/components/atlas";
 
 const groupLabel = (m: Muscle): string =>
   MUSCLE_GROUPS.find((g) => g.id === m.group)?.label ?? m.group;
@@ -52,13 +53,24 @@ export function MuscleCard({ muscle }: { muscle: Muscle }) {
           </span>
         </div>
 
-        <h3 className="text-[22px] font-black leading-tight text-ink">{muscle.nameZh}</h3>
-        <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-          {muscle.nameEn}
-        </p>
-        {muscle.latinName && (
-          <p className="mt-1 text-[12px] italic text-muted/70">{muscle.latinName}</p>
-        )}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-[22px] font-black leading-tight text-ink">{muscle.nameZh}</h3>
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              {muscle.nameEn}
+            </p>
+            {muscle.latinName && (
+              <p className="mt-1 text-[12px] italic text-muted/70">{muscle.latinName}</p>
+            )}
+          </div>
+          <MuscleMap
+            region={muscle.region}
+            group={muscle.group}
+            size={54}
+            decorative
+            className="shrink-0 text-muted/60 transition-colors group-hover:text-muted"
+          />
+        </div>
       </div>
 
       <div className="flex items-end justify-between gap-3">

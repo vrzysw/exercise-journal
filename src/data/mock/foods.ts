@@ -1210,7 +1210,7 @@ export const FOODS: readonly Food[] = [
   {
     id: "f-granola",
     slug: "granola",
-    nameZh: "格兰诺拉麦片",
+    nameZh: "格兰诺拉麦片（即食·干）",
     nameEn: "Granola, Homemade",
     category: "carb",
     servingLabel: "1 份约 50g",
