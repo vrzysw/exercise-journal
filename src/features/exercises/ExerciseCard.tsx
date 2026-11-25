@@ -28,9 +28,19 @@ export function ExerciseCard({ exercise, primary }: ExerciseCardProps) {
           <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
             {MOVEMENT_PATTERN_LABELS[exercise.pattern]} · {MOVEMENT_PLANE_LABELS[exercise.plane]}
           </span>
-          <span className="shrink-0 border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
-            {exercise.isCompound ? "复合" : "孤立"}
-          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
+              {exercise.isCompound ? "复合" : "孤立"}
+            </span>
+            {!exercise.data.verified && (
+              <span
+                className="border border-accent/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+                title={exercise.data.note ?? "编辑内容，非权威来源"}
+              >
+                编辑内容
+              </span>
+            )}
+          </div>
         </div>
 
         <h3 className="text-[20px] font-black leading-tight text-ink">{exercise.nameZh}</h3>

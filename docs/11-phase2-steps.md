@@ -63,8 +63,11 @@
   - 实测：`check:data` → `肌肉 60 / 器械 14 / 动作 32 / 食物 14 / 餐食 4`，0 ERROR；`npm run verify` exit 0（lint + tsc + check:data + 42 单测）；`npm run build` exit 0（首屏 103 kB）。分布：胸 5 / 背 10 / 肩 5 / 臂 8 / 腹 7 / 臀 5 / 腿 14 / 小腿 6 = 60。出处：Gray's 5 + StatPearls 20 + 本轮 35。
   - 本轮 35 条的出处全部做过**可回查验证**：逐条抓 URL（HTTP 200）+ 取页面正文里的一段原句（归一化后前 45 字符）用 `includes` 比对 → 35/35 命中。来源：Wikipedia 22 / TeachMeAnatomy 8 / Loyola 2 / Wheeless 1 / OpenStax 1 / Gray's 1。
   - 偏差：① **NCBI Bookshelf 与 statpearls.com 这一轮整批抓不动**（前者返回 reCAPTCHA 页且 `?report=printable` 同样失效，后者 Cloudflare 403；PubMed 精确标题检索 0 条、无 api-key 的 E-utilities 限速 3 次/秒），所以换「高校/开放教材 > 科普 > 百科」的可打开来源，方法与环境写在 `docs/03` §9.2；② 35 条出处集中成一张 `const M1 = {…}` 表（条目里写 `anatomy: M1.xxx`），因为 URL 手抄 35 遍必错，且 check-data 认「常量 + 最后一段」的写法；③ label 里不能用 ASCII 单引号（`Wheeless' Textbook…` 会把 `cite("…","…")` 正则提前截断，那条被判"anatomy 无法解析"）——已改成中文书名；④ `check:data` 会报 **35 条 WARN「孤儿肌肉」**，这是动作库还没扩（M1-2 会引用它们），不拦提交也不硬塞引用。
-- [ ] **M1-2 动作 32→120** — 增 88 条（六模式各 ≥15）；新增 `Exercise.data: Provenance`，一律 `verified:false` + note「编辑内容，非权威来源」；卡片与详情显示"编辑内容"角标。
+- [x] **M1-2 动作 32→120** — 增 88 条（六模式各 ≥15）；新增 `Exercise.data: Provenance`，一律 `verified:false` + note「编辑内容，非权威来源」；卡片与详情显示"编辑内容"角标。
   - 验收：`/exercises` 120 条、分组非空、主发力可点进详情；`check:data` 无悬空。
+  - 实测：`check:data` → `肌肉 60 / 器械 14 / 动作 120 / 食物 14 / 餐食 4`，0 ERROR 0 WARN（M1-1 遗留的 35 条孤儿肌肉全部被新动作引用）；分布 push 22 / pull 22 / squat 20 / hinge 20 / carry 18 / rotate 18；`npm run verify` exit 0（**48 单测**，新增 6 条动作库不变量）；`npm run build` exit 0，静态页 125 → **213**，首屏 103 kB 不变；生产服务实测 `/exercises` 卡片 120、`?pattern=` 六个筛选分别 22/22/20/20/18/18；`audit:links` 212 条内部链接无死链、控制台 0 错；`audit:layout` 三视口 scrollWidth == 视口宽。
+  - 红验证（两条，均还原）：① 把 `x-tibialis-raise` 的要领删到 2 条 → 单测报 `expected [ 'x-tibialis-raise' ] to deeply equal []`、exit 1；② 把 `x-wall-slide` 的 `data` 改成 `{ verified: true }` → 单测报 `expected [ 'x-wall-slide' ]`、exit 1。
+  - 偏差：① 88 条只有 4 个模式按原分配（push+13/pull+15/squat+15/hinge+15/carry+14/rotate+16 全部落地），但**最终分布不是补齐到 120 的均分**，而是按各模式真实动作数量自然落在 18–22 之间；② 分类妥协：踝外翻、胫骨前肌抬脚放进 squat（下肢单关节，与提踵同族），侧卧髋外展/站姿外展放进 rotate（冠状面控制，见文件头注释）；③ 「编辑内容」角标用 accent 色描边而不是灰底，否则 120 张卡片全是灰块；④ 呼吸类动作（90/90 呼吸）挂进 carry（躯干控制族），把膈肌、肋间外肌、上后锯肌、下后锯肌接进动作网——它们是呼吸辅助肌，不敢硬塞给肩胛动作。
 - [ ] **M1-3 器械 14→40** — 增 26 台（cable 系列、hammer strength、gym ball、TRX、sled、rower 等）；严守"通用载荷 `targetMuscleIds:[]`"；每台 `safetyNotes` ≥2 条。
   - 验收：六种阻力类型均有结果；`?target=none` 数量与规则自洽；"练它会用到/直接目标"两态正确。
 - [ ] **M1-4 食物 14→200（只认 USDA）** — 扩 `TARGETS` 到 200 条紧正则（生鲜为主，排除熟制/冷冻/Branded）；脚本产出候选清单 → 人工过目 → 落库，全部 `usda(fdcId, description)`；按既有阈值重算 `fitFor`；餐食 4→20 并重算 `targetKcal`。
@@ -156,3 +159,5 @@
 | 2026-11-24 | M0-2 | Playwright 走本机 Edge（无 Chrome）；e2e 对着生产构建跑（`build && start`）；不追求覆盖率，只锁三条关键路径 |
 | 2026-11-24 | M0-3 | `global-error.tsx` 只做静态校验；提示条挂 journal layout；存储写的辅助函数补 try/catch（配额满连标记也会抛） |
 | 2026-11-24 | M0-4 | 校验入口收敛成 `verify`；「已校对但三项全空」判 WARN 不判 ERROR（中间态硬拦会逼人瞎填） |
+| 2026-11-25 | M1-1 | NCBI/StatPearls 整批反爬，换「能打开且正文有原句」的来源；35 条出处收成一张 `M1` 常量表；label 禁用 ASCII 单引号（会截断 cite 正则） |
+| 2026-11-25 | M1-2 | 120 条动作全部标 `verified:false`「编辑内容」；六个模式只做下界（≥15）不做均分；呼吸类动作挂 carry、踝外翻挂 squat、髋外展挂 rotate，理由写进文件头 |

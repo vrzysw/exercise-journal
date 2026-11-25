@@ -88,6 +88,11 @@ export default async function ExerciseDetailPage({
               {label}
             </span>
           ))}
+          {!exercise.data.verified && (
+            <span className="border border-accent/50 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent">
+              编辑内容
+            </span>
+          )}
         </div>
       </header>
 
@@ -108,6 +113,12 @@ export default async function ExerciseDetailPage({
                 </li>
               ))}
             </ol>
+            {!exercise.data.verified && (
+              <p className="text-[12px] leading-relaxed text-muted/70">
+                这些要领是编辑整理的通用做法，不是某本教材的原文，所以标「编辑内容」。
+                {exercise.data.note ? `${exercise.data.note}。` : ""}
+              </p>
+            )}
           </section>
 
           <SafetyNotes notes={exercise.safetyNotes} />

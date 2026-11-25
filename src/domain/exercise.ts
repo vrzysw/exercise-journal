@@ -1,4 +1,4 @@
-import type { Difficulty, Id, Slug } from "./common";
+import type { Difficulty, Id, Provenance, Slug } from "./common";
 import type { MuscleId } from "./muscle";
 import type { EquipmentId } from "./equipment";
 
@@ -33,6 +33,11 @@ export interface Exercise {
   /** 动作要领，按执行顺序 */
   instructions: string[];
   safetyNotes: string[];
+  /**
+   * 出处。动作要领是编辑整理的通用做法，不是某篇论文的原句，
+   * 所以 M1-2 起统一标 verified:false + note「编辑内容」，界面亮出角标，不假装权威。
+   */
+  data: Provenance;
 }
 
 export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {

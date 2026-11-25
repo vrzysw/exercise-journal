@@ -106,6 +106,11 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **阶段二方向**（12 项软件必要条件 / 难题 / 盲点）→ [docs/10-phase2-plan.md](docs/10-phase2-plan.md) | ✅ |
 | — | **阶段二施工图**（M0–M4 共 24 步，带进度勾选）→ [docs/11-phase2-steps.md](docs/11-phase2-steps.md) | 📋 |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
+| M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
+| M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
+| M0-4 | 数据契约自动化（解剖出处、动作要点 ≥3）+ ERROR/WARN 分级 + `verify` | ✅ |
+| M1-1 | 肌肉 25 → 60，35 条新肌肉逐条可回查出处 | ✅ |
+| M1-2 | 动作 32 → 120（六模式各 ≥15），全部标「编辑内容」 | ✅ |
 
 ## 日志数据存在哪
 
@@ -116,11 +121,14 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 
 ## 解剖数据从哪来
 
-25 块肌肉的起止点与神经支配，**没有一条凭记忆写**。出处分两套：
+60 块肌肉的起止点与神经支配，**没有一条凭记忆写**。出处分三套：
 
-- **StatPearls**（NCBI Bookshelf 托管，CC BY-NC-ND 4.0）——新增的 20 块，
+- **StatPearls**（NCBI Bookshelf 托管，CC BY-NC-ND 4.0）——阶段一新增的 20 块，
   每条 `anatomy.sourceRef` 带 `NBKxxxxxx`、PMID 与可读版链接；
-- **《Gray's Anatomy》第 42 版**——最早录入的 5 块（胸大肌/背阔肌/股四头肌/臀大肌/腹直肌）。
+- **《Gray's Anatomy》第 42 版**——最早录入的 5 块（胸大肌/背阔肌/股四头肌/臀大肌/腹直肌）；
+- **M1-1 新增的 35 块**——NCBI 与 statpearls.com 这一轮整批反爬（reCAPTCHA / Cloudflare 403），
+  改抓「能打开、正文能搜到原句」的来源：Wikipedia 22 / TeachMeAnatomy 8 / Loyola 2 / Wheeless 1 / OpenStax 1，
+  许可写在 label 里；35/35 都做过「HTTP 200 + 正文原句比对」的可回查验证，方法见 [docs/03-muscles.md](docs/03-muscles.md) §9。
 
 两个实操坑：NCBI 直链会撞反爬，要读
 `https://www.ncbi.nlm.nih.gov/sites/books/NBKxxxxxx/?report=printable`；
@@ -128,6 +136,12 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 
 将来新增肌肉，**先落 `null` + `anatomy.verified=false` 显示「待校对」，补到出处再改 `true`**——
 不许为了页面好看先填一个"大概对"的值。
+
+## 动作要领从哪来
+
+120 个动作的 `instructions` / `safetyNotes` 是**编辑整理的通用做法**，不是某本教材的原文，
+所以 120 条全部 `data.verified=false` + note「编辑内容，非权威来源」，卡片与详情页亮「编辑内容」角标。
+等以后某批动作真有可引原文，再单独改成 `verified:true` —— 类型（`Provenance`）和界面都已备好。
 
 ## 免责
 

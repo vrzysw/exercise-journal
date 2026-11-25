@@ -81,6 +81,8 @@ listEquipmentUsageForMuscle(id)   // 二级：肌肉 → 动作 → exercise.equ
 | `isCompound` | `boolean` | 复合/孤立 |
 | `primaryMuscleIds` / `secondaryMuscleIds` | `MuscleId[]` | 单向拥有 |
 | `equipmentIds` | `EquipmentId[]` | 一个动作可有多个器械变体 |
+| `instructions` / `safetyNotes` | `string[]` | 要领按执行顺序；安全提示只写具体风险 |
+| `data` | `Provenance` | **M1-2 起新增**，120 条全部 `verified:false` + note「编辑内容，非权威来源」；界面亮「编辑内容」角标 |
 
 **动作有自己的详情页**（步骤 4.5 从"附属展示"升格为独立页）：`/exercises` 列表 +
 `/exercises/[slug]` 详情。理由不是"想多做一页"，而是它同时被肌肉页和器械页引用、
