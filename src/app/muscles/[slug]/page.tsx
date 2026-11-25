@@ -124,8 +124,9 @@ export default async function MuscleDetailPage({
               {verified ? "Anatomy Verified" : "Anatomy Pending"}
             </span>
             <figure className="flex flex-col items-center gap-1.5">
-              <MuscleMap group={muscle.group} size={150} className="text-muted" />
-              <figcaption className="max-w-[150px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted/60">
+              {/* 176px：150 在 1440 屏上两具小人只有指甲盖大，读不出"高亮在身体哪一段" */}
+              <MuscleMap group={muscle.group} size={176} className="text-muted" />
+              <figcaption className="max-w-[176px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted/60">
                 示意图：只表示位置
                 <br />
                 不表示肌肉形态

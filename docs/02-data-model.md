@@ -132,8 +132,9 @@ WorkoutSet.exerciseId ──→ Exercise（只存外键）
 
 | 状态 | 数据 | 页面表现 |
 |---|---|---|
-| 已校对 | 25 块肌肉的起止点与神经支配（StatPearls / Gray's 均有出处） | 正常显示 + 出处 |
+| 已校对 | 肌肉 60 块全部有出处（阶段一 25 块 StatPearls / Gray's；M1-1 新增 35 块逐条可回查：Wikipedia / TeachMeAnatomy / Loyola / Wheeless / OpenStax） | 正常显示 + 出处 |
 | 未校对 | 新增肌肉在补到出处之前，三项解剖字段为 `null`、`anatomy.verified=false` | 显示「待校对」，**不填猜测值**（当前样本数 0，机制保留） |
+| 编辑内容 | 动作要领、器械用法：编辑整理的通用做法，`verified=false` + note | 卡片与详情页右上角「编辑内容」角标 |
 | 示例值 | 食物营养数据已换 USDA 真值（`verified=true` + fdcId） | 卡片右上角显示「USDA」徽标 |
 
 设计意图：宁可让用户看到"这里还没校对"，也不要让他把编造的数字当权威。

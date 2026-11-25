@@ -31,12 +31,6 @@ export const ROUTES = {
   disclaimer: "/disclaimer",
 } as const;
 
-/**
- * 规划路由总数——首页统计栏用。
- * 从 ROUTES 数出来而不是手写，否则每次加路由都会忘记同步首页那个"15"。
- */
-export const ROUTE_COUNT = Object.values(ROUTES).length;
-
 export type ModuleId = "muscles" | "equipment" | "nutrition" | "journal";
 
 export interface ModuleMeta {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ModuleCard } from "@/components/home/ModuleCard";
-import { DAILY_MODULES, LIBRARY_MODULES, ROUTE_COUNT, ROUTES } from "@/lib/routes";
+import { HOME_STATS } from "@/lib/home-stats";
+import { DAILY_MODULES, LIBRARY_MODULES, ROUTES } from "@/lib/routes";
 
 export default function HomePage() {
   return (
@@ -18,17 +19,13 @@ export default function HomePage() {
             再动<span className="text-accent">。</span>
           </h1>
           <p className="mt-6 max-w-xl text-[14px] leading-relaxed text-muted">
-            四大方向的内容骨架：肌肉、器械、用餐、日志。这一版只立结构、不追功能——
-            每个模块都有入口、分类轴与字段定义，内容在后续步骤逐块填入。
+            四大方向的内容骨架：肌肉、器械、用餐、日志。第一轮内容已经填满——
+            每块肌肉的起止点能查到出处，每台器械说明它练哪、怎么调，每个动作有要点也有风险，
+            食物数字全部来自 USDA。日志能记一笔，刷新不丢。
           </p>
 
           <dl className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-line pt-5">
-            {[
-              ["4", "内容模块"],
-              [String(ROUTE_COUNT), "规划路由"],
-              ["3 层", "抗震结构"],
-              ["0", "真实后端"],
-            ].map(([value, label]) => (
+            {HOME_STATS.map(([value, label]) => (
               <div key={label} className="flex items-baseline gap-2">
                 <dt className="font-mono text-[15px] font-bold text-ink">{value}</dt>
                 <dd className="text-[12px] text-muted">{label}</dd>
@@ -67,16 +64,16 @@ export default function HomePage() {
       <section className="grid gap-px bg-line md:grid-cols-3">
         {[
           {
-            title: "本阶段做什么",
-            body: "四大模块的入口、概览、分类字段、示例卡片、详情占位。结构对、能跑、能看。",
+            title: "现在能做什么",
+            body: "查 60 块肌肉（含 35 块逐条可回查的扩展）、40 台器械、120 个动作、200 条 USDA 食物与 20 组餐食；记训练、饮食、身体指标，刷新不丢。",
           },
           {
-            title: "本阶段不做什么",
-            body: "登录支付、AI 训练计划、复杂统计图表、真实营养数据库、真实后端。",
+            title: "现在还不能做什么",
+            body: "登录与云同步、编辑已有记录（只能新增/删除）、导出备份、装成 App、食物搜索。这些排在阶段二后半段。",
           },
           {
             title: "为什么这样搭",
-            body: "契约层（纯类型）/ 数据层（repository 唯一入口）/ 视图层（按模块切分）。改模型不碰 UI。",
+            body: "契约层（纯类型）/ 数据层（repository 唯一入口）/ 视图层（按模块切分）。改模型不碰 UI，换后端只改一层。",
           },
         ].map((item) => (
           <div key={item.title} className="bg-bg p-6">

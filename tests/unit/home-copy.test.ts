@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  listEquipment,
+  listExercises,
+  listFoods,
+  listMealTemplates,
+  listMuscles,
+} from "@/data/repositories";
+import { HOME_STATS } from "@/lib/home-stats";
+
+/**
+ * 首页文案的"会不会过期"检测。
+ *
+ * 由来：阶段一那版首页写着「这一版只立结构、不追功能」「17 规划路由 / 0 真实后端」，
+ * 等内容填满、页面涨到 255 个之后它还在，三档截图复核时一眼看出来。
+ * 所以这里做两件事：① 统计数字必须跟 repository 的真实条数相等；
+ * ② 首页源码里不许再出现那几句已经过期的说法。
+ */
+
+const HOME_SRC = readFileSync("src/app/page.tsx", "utf8");
+
+describe("首页：统计数字与真实数据对账", () => {
+  it("四个模块", () => {
+    expect(HOME_STATS[0][0]).toBe("4");
+  });
+
+  it("「知识条目」= 肌肉 + 器械 + 动作 + 食物 + 餐食 的真实条数之和", async () => {
+    const [muscles, equipment, exercises, foods, meals] = await Promise.all([
+      listMuscles(),
+      listEquipment(),
+      listExercises(),
+      listFoods(),
+      listMealTemplates(),
+    ]);
+    const total = muscles.length + equipment.length + exercises.length + foods.length + meals.length;
+    expect(
+      Number(HOME_STATS[1][0]),
+      `首页写的是 ${HOME_STATS[1][0]}，实际是 ${total}（肌肉 ${muscles.length} / 器械 ${equipment.length} / 动作 ${exercises.length} / 食物 ${foods.length} / 餐食 ${meals.length}）`,
+    ).toBe(total);
+  });
+
+  it("「3 层」写的是分层结构，别偷偷改成别的东西", () => {
+    expect(HOME_STATS[2][0]).toBe("3 层");
+    expect(HOME_STATS[2][1]).toBe("分层结构");
+  });
+
+  it("「0 后端」必须仍然成立：数据全在本机，没有线上依赖", () => {
+    expect(HOME_STATS[3][0]).toBe("0");
+    expect(HOME_STATS[3][1]).toContain("本机");
+  });
+});
+
+describe("首页：过期文案不许回来", () => {
+  const STALE = [
+    "只立结构", // 阶段一的口径
+    "不追功能", // 同上
+    "规划路由", // ROUTE_COUNT 时代
+    "真实后端", // 现在根本没有后端
+    "内容在后续步骤逐块填入", // 内容已经填完第一轮了
+    "本阶段做什么", // 阶段一的三栏标题
+    "本阶段不做什么",
+  ];
+
+  for (const phrase of STALE) {
+    it(`首页里不该再出现「${phrase}」`, () => {
+      expect(HOME_SRC.includes(phrase), `src/app/page.tsx 里还有过期说法「${phrase}」`).toBe(false);
+    });
+  }
+
+  it("首页要给出真实能做的范围（现在能做什么 / 还不能做什么）", () => {
+    expect(HOME_SRC).toContain("现在能做什么");
+    expect(HOME_SRC).toContain("现在还不能做什么");
+  });
+});

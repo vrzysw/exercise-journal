@@ -15,6 +15,7 @@
     "check:data": "node scripts/check-data.mjs",
     "audit:links": "node scripts/audit-links.mjs",
     "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer\"",
+    "shots": "node scripts/shoot.mjs",
     "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test"
   },
   "dependencies": {

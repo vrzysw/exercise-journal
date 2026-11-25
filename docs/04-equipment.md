@@ -8,7 +8,7 @@
 | 路由 | 组件 | 职责 |
 |---|---|---|
 | `/equipment` | `src/app/equipment/page.tsx` | 三轴筛选（阻力 / 目标 / 难度）+ 按阻力类型分组 |
-| `/equipment/[slug]` | `src/app/equipment/[slug]/page.tsx` | 详情；`generateStaticParams` 预生成 14 条 |
+| `/equipment/[slug]` | `src/app/equipment/[slug]/page.tsx` | 详情；`generateStaticParams` 预生成全部器械页（M1-3 后是 40 条） |
 | `/equipment/nope` | — | `notFound()` → 404 |
 
 筛选全部走 URL searchParams，`FilterRow` 是**纯链接**组件（无 state、无 hydration）。

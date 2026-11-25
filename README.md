@@ -29,6 +29,7 @@ npm run check:data -- --strict   # 连 WARN 也当失败（CI/发布前用）
 npm run verify        # 不带构建的全套校验：lint → typecheck → check:data → test
 npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬一遍）
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
+npm run shots         # 三档截图 + 画廊：8 页面 × 390/768/1440，首屏+整页，产出可切换视口的 index.html
 ```
 
 **提交前跑一条就行**：`npm run precommit`（= `verify` → `build`，即 `lint` → `typecheck` → `check:data` → `test` → `build`）。
@@ -42,6 +43,8 @@ npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出�
 
 两个 audit 脚本认 `BASE_URL` 环境变量，可以对着生产构建跑（`npm run build` 后
 `$env:PORT=3100; npm start`，再 `$env:BASE_URL="http://localhost:3100"`）。
+`npm run shots` 也一样（同样要 `build` + `start` 先行），它补的是 `audit:layout` 查不出的那一类：
+**颜色、遮挡、"字还在不在"**——M1-5 收工的橙底橙字 bug 就是它抓到的。
 完整验收矩阵、数字总账、以及**"想改什么该动哪个文件"的索引**见
 [docs/08-acceptance.md](docs/08-acceptance.md)。
 
@@ -119,7 +122,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 ## 日志数据存在哪
 
 `localStorage`，key `exercise.journal.v1`（+ 种子标记 `exercise.journal.seeded`）。
-首次访问会播 3 条示例记录（id 以 `demo-` 开头，页面顶部有提示条和一键清空）。
+首次访问会播 **9 条**示例记录（3 条训练 + 3 条身体指标 + 3 条饮食，id 都以 `demo-` 开头，页面顶部有提示条和一键清空）。
 **换浏览器或清缓存即丢**——这是原型的取舍，不是 bug。接后端时只改
 `src/data/storage/journal-storage.ts` 与 `src/data/repositories/journal.ts` 两处，页面不动。
 

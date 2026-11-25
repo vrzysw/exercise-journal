@@ -88,6 +88,12 @@
   - 红验证：① 从 `FRONT_PARTS` 删掉胸部那格 → `tests/unit/atlas.test.ts` 2 failed（`肌群 chest（胸部）没有任何部件`）；② 让装饰模式也挂 `role="img"` → `tests/e2e/atlas.spec.ts` 的「卡片里的小图是纯装饰」failed（图片 locator 找不到 `aria-hidden`）。两处还原后 11 + 5 全绿。
   - 偏差：① **单测不渲染 .tsx**：vitest 5 用 oxc 而非 esbuild，`tsconfig.json` 的 `jsx: "preserve"` 让 `import` 任何 `.tsx` 都报 "Failed to parse source … jsx to preserve"，`esbuild: { jsx: "automatic" }` 被忽略并告警 → 改成分层：几何数据抽成纯 `.ts` 给单测，渲染正确性交给 Playwright（`docs/12-visual-assets.md §3`）；② 施工图说"按 `EquipmentForm` 10 种"，实际域里 M1-3 已扩到 **13 种**（加了 box/mat/accessory），一个没漏；③ `e2e` 的零图片请求要把 `/icon.svg`（浏览器标签页图标）排除，否则永远红——已在测试里写明理由；④ 收尾时 M1-4 遗留的「生重/熟重」口径补进 `docs/06-nutrition.md §8.7`，并顺手加了一条单测不变量，**它当场抓到格兰诺拉麦片没标「（即食·干）」**，已修数据（不是改测试）。
 
+- [x] **M1-6 收尾体检（施工图外插入步）** — 用户看完三档截图后追加：首页/文档过期数字体检、肌群图放大、截图流程固化。
+  - 交付：① `src/lib/home-stats.ts` 抽出首页四个统计（4 模块 / **440** 知识条目 / 3 层 / 0 后端）并把首页 hero 与三栏改成"现在能做什么 / 还不能做什么"；`src/app/disclaimer/page.tsx` 的"数据与准确性/范围与版本"两句重写；`src/lib/routes.ts` 删掉已无引用的 `ROUTE_COUNT`（它的注释里还写着"首页那个 15"）；② 肌肉详情肌群图 `size={150}` → **176**（1440 屏上原本只有指甲盖大）；③ 新增 `scripts/shoot.mjs`（`npm run shots`）：8 页面 × 390/768/1440 × 首屏+整页 = 48 张 + 可切视口的画廊 `index.html`，README 补一行；④ 文档纠偏：`docs/03 §7` 与 `docs/05 §8` 标成"当时快照"并指回当前章节、`docs/03 §9.5` 孤儿 WARN 写成已归零、`docs/04` 器械预生成 14→40、`docs/06 §49` 分布改成 200 条真实数、`docs/02 §5` 补"编辑内容"行、README 示例记录 3→**9** 条。
+  - 实测：`npm run verify` exit 0（**90 单测**，新增 `tests/unit/home-copy.test.ts` 12 条）；`build` exit 0，仍 **255 静态页 / 首屏共享 103 kB**；`test:e2e` **12 passed / 10.2 s**；`audit:links` 254 条 0 死链 0 控制台错；`audit:layout` 36/36；`npm run shots` 产出 48 张 + 画廊。
+  - 红验证：把统计改成 441 + 首页塞回「这一版只立结构、不追功能」→ `home-copy.test.ts` **3 failed**（`首页写的是 441，实际是 440（肌肉 60 / 器械 40 / 动作 120 / 食物 200 / 餐食 20）` + 两条过期文案断言），还原后 12 passed。
+  - 偏差：① 首页统计选择"写死数字 + 单测对账"而不是运行时算，理由是要保住 `○` 静态生成（页面全是 TS 数据，运行时不省事，反而把首页变成动态渲染）；② 体检覆盖 docs/02–07 + README，不改 `00/09/10`（那三份是阶段一的计划与复盘，历史快照本就该留着原样）；③ 施工图 24 步里没有这一步，属用户追加，登记为 M1-6。
+
 ### M2 记录闭环（从"能记"到"好用"）
 
 - [ ] **M2-1 编辑与撤销** — `EditWorkoutForm`（`patch` + `sets` 整组替换，不做逐条 diff）；删除二次确认 + 10 秒撤销（内存快照）。
@@ -135,7 +141,7 @@
 - `JournalAdapter` 接口 + 工厂：页面继续只调 `src/data/repositories/journal.ts` 的 async 函数，**签名不变**（阶段一全 async 签名的回报）。
 - 新领域实体：`Routine`；`Exercise` 增 `data: Provenance`；`DietLogEntry` 打开写路径。
 - 存储：`exercise.journal.v1` → `v2`，旧 key 只读迁移（"结构变了就换 key"的老规矩）。
-- 路由新增：`/journal/routines`、`/journal/routines/[id]`、`/login`、`/privacy`、`/terms`、`/offline`；`ROUTES` 与 `ROUTE_COUNT` 同步（首页统计自动跟随）。
+- 路由新增：`/journal/routines`、`/journal/routines/[id]`、`/login`、`/privacy`、`/terms`、`/offline`；`ROUTES` 增项即可（首页统计不再自动跟随——M1-6 起去掉 `ROUTE_COUNT`，改成 `HOME_STATS` 里写死 + 单测对账）。
 
 ## 3. 失败模式与兜底
 
@@ -175,3 +181,5 @@
 | 2026-11-25 | M1-3 | 器械按「动作倒推」补 26 台而非照搬清单（不进 sled/rower/gym ball，避免死页）；顺手校准 47 条动作的 equipmentIds；EquipmentForm 扩 box/mat/accessory；器械 usage 改 verified:false |
 | 2026-11-25 | M1-4 | 200 条食物走本地 SR Legacy CSV 离线抽取（不碰 429 的 API）；用户批准「全自动 + 抽 20 条核对」替代逐条人工过目；餐食按「四档目标 × 五个餐位」组织；`targetKcal` 一律脚本按真值算出、手改即红 |
 | 2026-11-25 | M1-5 | 视觉资产全部自绘内联 SVG（MuscleMap 8 肌群/4 体区、EquipmentGlyph 13 形态、FoodGlyph 7 分类），首屏 JS **零增幅**；因 vitest 5 用 oxc 且 `tsconfig` 是 `jsx: preserve`，单测只测纯 `.ts` 几何数据、渲染交给 e2e；顺手补 M1-4 遗留的「生重/熟重」口径并加不变量单测 |
+| 2026-11-25 | M1-5 复核 | 三档截图人工复核抓到 `/journal/new`「+ 记一笔」橙底橙字（Tailwind 同属性类冲突，谁赢看 CSS 顺序）→ 改成分状态写全 + 新增 `tests/e2e/contrast.spec.ts` 3 条按 computed style 量对比度；M1-5 的 150px 肌群图在 1440 屏只有指甲盖大，M1-6 一并放大 |
+| 2026-11-25 | M1-6 | 施工图外插入步（用户追加）：首页统计与 hero/三栏、免责声明、docs/02–07 与 README 共 8 处过期数字纠偏；首页统计改成 `HOME_STATS` 写死 + `home-copy.test.ts` 12 条对账（保住 `○` 静态生成）；截图流程固化 `scripts/shoot.mjs` → `npm run shots`；删除已无引用的 `ROUTE_COUNT` |
