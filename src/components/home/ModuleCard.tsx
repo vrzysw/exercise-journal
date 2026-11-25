@@ -9,14 +9,17 @@ interface ModuleCardProps {
 
 /**
  * 卡片右下角的状态标。
- * 内容已落地的模块显示"已填充"，占位模块显示"步骤 N 填充"——
+ * 内容已落地的模块显示"内容已就绪"，占位模块显示"步骤 N 填充"——
  * 首页是用户判断"这东西做到哪了"的唯一入口，这里写错等于骗人。
+ *
+ * 2026-11-25 从「已填充 · Live」改成现在的说法：Live 会让人以为
+ * 已经上线、可以登录同步，而实际上数据只在本机。
  */
 function StatusTag({ module }: { module: ModuleMeta }) {
   if (module.filled) {
     return (
       <span className="border border-accent/40 px-1.5 py-[3px] font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
-        已填充 · Live
+        内容已就绪 · 只读
       </span>
     );
   }

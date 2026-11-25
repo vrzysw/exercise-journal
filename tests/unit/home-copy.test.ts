@@ -19,6 +19,7 @@ import { HOME_STATS } from "@/lib/home-stats";
  */
 
 const HOME_SRC = readFileSync("src/app/page.tsx", "utf8");
+const DISCLAIMER_SRC = readFileSync("src/app/disclaimer/page.tsx", "utf8");
 
 describe("首页：统计数字与真实数据对账", () => {
   it("四个模块", () => {
@@ -40,6 +41,12 @@ describe("首页：统计数字与真实数据对账", () => {
     ).toBe(total);
   });
 
+  it("「知识条目」的标签必须交代口径：它把动作与餐食也算进去了", () => {
+    const label = HOME_STATS[1][1];
+    expect(label, `标签是「${label}」，没写清 440 里含动作与餐食`).toContain("动作");
+    expect(label, `标签是「${label}」，没写清 440 里含动作与餐食`).toContain("餐食");
+  });
+
   it("「3 层」写的是分层结构，别偷偷改成别的东西", () => {
     expect(HOME_STATS[2][0]).toBe("3 层");
     expect(HOME_STATS[2][1]).toBe("分层结构");
@@ -48,6 +55,30 @@ describe("首页：统计数字与真实数据对账", () => {
   it("「0 后端」必须仍然成立：数据全在本机，没有线上依赖", () => {
     expect(HOME_STATS[3][0]).toBe("0");
     expect(HOME_STATS[3][1]).toContain("本机");
+  });
+});
+
+describe("免责声明：范围与版本里的数字同样要对账", () => {
+  it("「肌肉 60 / 器械 40 / 动作 120 / 食物 200 / 餐食 20」必须是真实条数", async () => {
+    const [muscles, equipment, exercises, foods, meals] = await Promise.all([
+      listMuscles(),
+      listEquipment(),
+      listExercises(),
+      listFoods(),
+      listMealTemplates(),
+    ]);
+    const shape = `肌肉 ${muscles.length} / 器械 ${equipment.length} / 动作 ${exercises.length} / 食物 ${foods.length} / 餐食 ${meals.length}`;
+    expect(
+      DISCLAIMER_SRC.includes(shape),
+      `src/app/disclaimer/page.tsx 的「范围与版本」里没写「${shape}」——数字涨了但声明没跟着改`,
+    ).toBe(true);
+  });
+
+  it("三种出处写全：USDA / 教材 / 编辑内容（别再把三种说成两种）", () => {
+    expect(DISCLAIMER_SRC).toContain("三种出处");
+    expect(DISCLAIMER_SRC).not.toContain("两种出处");
+    expect(DISCLAIMER_SRC).toContain("USDA FoodData Central");
+    expect(DISCLAIMER_SRC).toContain("编辑内容");
   });
 });
 
