@@ -114,3 +114,12 @@ Both esbuild and oxc options were set. oxc options will be used and esbuild opti
 3. **体区映射是人工约定，不是解剖学结论**。`head-neck → [shoulder]` 因为域里没有"颈"这一组；改映射请同时改 `REGION_GROUPS` 的注释。
 4. **器械图标画的是"形态"不是"这一台机器"**。`e-leg-extension-machine` 与 `e-leg-curl-machine` 都是 `plate-loaded`，图标相同。
 5. **没有用 `<use>` / 雪碧图**：每张卡片都是独立的内联 SVG，HTML 体积略大（肌肉列表 60 张卡片约多出 12 KB gzip 前的标记），换来的是零请求、零 JS、SSR 直出。
+
+## 10. 截图复核抓到的一个真 bug（2026-11-25）
+
+M1-5 收工后在 390 / 768 / 1440 三档截图上做人工复核，`/journal/new` 右上角那颗「+ 记一笔」渲染成一个**纯橙色方块，四个字看不见**。
+
+- 根因不是 SVG，是 Tailwind 的类冲突：`src/features/journal/JournalTabs.tsx` 旧写法把 `text-accent` 放在基类里，激活时再叠一个 `text-[rgb(var(--accent-ink))]`。两个工具类作用同一属性，**谁赢取决于编译后 CSS 的顺序，而不是 class 书写顺序** —— 实测 `text-accent` 赢，于是「橙底 + 橙字」。
+- 修法：两种状态各自写全，不留任何同属性冲突（激活态 `border-accent bg-accent text-[rgb(var(--accent-ink))]`，非激活态 `border-accent/50 text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))]`）。
+- 守门：新增 `tests/e2e/contrast.spec.ts`（3 条），在真浏览器里量 `computedStyle` 的 `color` 与 `backgroundColor`，断言**不相等且对比度 ≥3:1**。红验证：把类名改回旧写法 → 报 `文字色与底色相同（rgb(255, 90, 31) / rgb(255, 90, 31)）——字会消失`，1 failed；还原后 3 passed。
+- 教训（写进流程）：**单测读源码字符串看不出这类问题**，颜色/布局这类"要眼睛看"的缺陷必须靠截图 + 计算样式的 e2e；`audit:layout` 只查横向溢出，不查"字是不是消失了"。

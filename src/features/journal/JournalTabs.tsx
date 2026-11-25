@@ -47,8 +47,14 @@ export function JournalTabs() {
       <Link
         href={ROUTES.journalNew}
         className={cn(
-          "ml-auto flex items-center gap-1.5 border border-accent/50 px-3 py-1.5 text-[12px] font-bold text-accent transition-colors hover:bg-accent hover:text-[rgb(var(--accent-ink))]",
-          pathname === ROUTES.journalNew && "bg-accent text-[rgb(var(--accent-ink))]",
+          // 注意：这里不能写成「基类 text-accent + 激活时再叠 text-[accent-ink]」——
+          // 两个都是同一属性的工具类，谁生效取决于编译后的 CSS 顺序而不是 class 书写顺序，
+          // 实测会导致「橙底 + 橙字」四个字彻底看不见（M1-5 截图复核时抓到）。
+          // 所以两种状态各自写全，不留任何颜色冲突。
+          "ml-auto flex items-center gap-1.5 border px-3 py-1.5 text-[12px] font-bold transition-colors",
+          pathname === ROUTES.journalNew
+            ? "border-accent bg-accent text-[rgb(var(--accent-ink))]"
+            : "border-accent/50 text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))]",
         )}
       >
         <span aria-hidden>+</span> 记一笔
