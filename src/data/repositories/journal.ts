@@ -211,6 +211,47 @@ export async function deleteWorkout(id: string): Promise<boolean> {
   return persistQuietly({ ...store, workouts: removeKey(store.workouts, id) }) === "ok";
 }
 
+/**
+ * 撤销删除：把整条记录原样放回去。
+ *
+ * 为什么不用 createWorkout 重新建一条：那会换掉 id（详情页链接失效）
+ * 并且把 createdAt / 历史 updatedAt 洗成"现在"。撤销的语义是"当我没删过"，
+ * 所以原样写回，一个字段都不动。
+ *
+ * 三种结果：
+ *   "restored" —— 放回去了（原本就没被删也算，幂等）；
+ *   "conflict" —— 同 id 已经有另一条记录，拒绝覆盖（正常流程不可能出现，
+ *                 出现了说明别的标签页刚写了同名 id，让它赢）；
+ *   "failed"   —— 浏览器不让写（无痕 / 配额满），撤销失败，界面要如实说。
+ */
+export async function restoreWorkout(log: WorkoutLog): Promise<"restored" | "conflict" | "failed"> {
+  const store = readStore();
+  const existing = store.workouts[log.id];
+  if (existing && fingerprint(existing) !== fingerprint(log)) return "conflict";
+  const outcome = persistQuietly({ ...store, workouts: { ...store.workouts, [log.id]: log } });
+  return outcome === "ok" ? "restored" : "failed";
+}
+
+/**
+ * 记录指纹：把一条训练日志压成可比对的字符串。
+ *
+ * 为什么不比 updatedAt：create 与 update 可能落在同一毫秒里，
+ * 那时两个值相等，冲突就漏判了。显式列字段还顺带免疫了
+ * "对象键顺序不同导致 JSON.stringify 不相等"这个经典坑。
+ */
+function fingerprint(log: WorkoutLog): string {
+  return JSON.stringify([
+    log.id,
+    log.date,
+    log.sessionName,
+    log.durationMin,
+    log.note,
+    log.createdAt,
+    log.updatedAt,
+    log.sets.map((s) => [s.exerciseId, s.reps, s.weightKg, s.rpe ?? null]),
+  ]);
+}
+
 export async function createBodyMetric(input: BodyMetricInput): Promise<BodyMetric> {
   if (!input.date) throw new Error("测量日期不能为空");
   if (!Number.isFinite(input.weightKg) || input.weightKg <= 0) throw new Error("体重必须是正数");

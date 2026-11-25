@@ -28,6 +28,7 @@ export const ROUTES = {
   journalBody: "/journal/body",
   journalNew: "/journal/new",
   workoutLog: (id: string) => `/journal/workout/${id}`,
+  workoutEdit: (id: string) => `/journal/workout/${id}/edit`,
   disclaimer: "/disclaimer",
 } as const;
 

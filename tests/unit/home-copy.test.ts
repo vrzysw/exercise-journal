@@ -103,4 +103,17 @@ describe("首页：过期文案不许回来", () => {
     expect(HOME_SRC).toContain("现在能做什么");
     expect(HOME_SRC).toContain("现在还不能做什么");
   });
+
+  it("能改记录这件事，首页与免责声明都得同步（别再把编辑算进「还没有」）", () => {
+    expect(HOME_SRC, "首页「现在能做什么」没提改记录与撤销").toContain("撤销");
+    expect(
+      HOME_SRC.includes("编辑已有记录（只能新增/删除）"),
+      "首页还把编辑算进「还不能做」，但 M2-1 已经能改了",
+    ).toBe(false);
+    expect(
+      DISCLAIMER_SRC.includes("还没有：账号与云同步、编辑已有记录"),
+      "免责声明还把编辑算进「还没有」",
+    ).toBe(false);
+    expect(DISCLAIMER_SRC, "免责声明没写删除后的撤销窗口").toContain("10 秒撤销");
+  });
 });

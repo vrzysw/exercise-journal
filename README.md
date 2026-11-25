@@ -103,7 +103,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | 4.5 | 动作库独立页 + 食物增/减脂适用性 → [docs/05-exercises.md](docs/05-exercises.md) | ✅ |
 | 5 | 健身用餐（USDA 溯源食物库 + 餐食组合 + 详情）→ [docs/06-nutrition.md](docs/06-nutrition.md) | ✅ |
 | 5.5 | 肌肉扩容到 25 块并逐条给出处（StatPearls）→ [docs/03-muscles.md](docs/03-muscles.md) | ✅ |
-| 6 | 健身日志（训练可增删 + 体重可增删 + 饮食只读）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
+| 6 | 健身日志（训练可增删改 + 体重可增删 + 饮食只读）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
 | 7 | 联调验收 + 扩展指引 → [docs/08-acceptance.md](docs/08-acceptance.md) | ✅ |
 | — | **阶段一小结**（决策账本 / 踩坑 / 欠账）→ [docs/09-phase1-retro.md](docs/09-phase1-retro.md) | ✅ |
 | — | **阶段二方向**（12 项软件必要条件 / 难题 / 盲点）→ [docs/10-phase2-plan.md](docs/10-phase2-plan.md) | ✅ |
@@ -118,6 +118,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M1-3 | 器械 14 → 40，动作侧器械挂载校准，用法统一标「编辑内容」 | ✅ |
 | M1-4 | 食物 14 → 200（USDA SR Legacy 离线抽取），餐食 4 → 20（四档目标 × 五餐位） | ✅ |
 | M1-5 | 视觉资产全部自绘内联 SVG（肌群图 / 器械图标 / 食物图标），零图片请求、首屏 JS 零增幅 | ✅ |
+| M2-1 | 训练记录可编辑（新建/编辑共用一张表单）+ 删除后 10 秒撤销 | ✅ |
 
 ## 日志数据存在哪
 

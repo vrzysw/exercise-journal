@@ -8,11 +8,14 @@ import {
   deleteWorkout,
   getExerciseIndex,
   getWorkoutById,
+  restoreWorkout,
   summarizeWorkout,
   type WorkoutTotals,
 } from "@/data/repositories";
 import { MOVEMENT_PATTERN_LABELS, type Exercise, type WorkoutLog } from "@/domain";
 import { EmptyState, formatDate, formatVolume, SectionTitle } from "./Parts";
+import { UndoBanner } from "./UndoBanner";
+import { useUndoWindow } from "./use-undo";
 
 /**
  * 训练详情：一条记录的全部事实。
@@ -28,6 +31,9 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [snapshot, setSnapshot] = useState<WorkoutLog | null>(null);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const undo = useUndoWindow();
 
   useEffect(() => {
     let alive = true;
@@ -45,10 +51,46 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
   }, [id]);
 
   async function handleDelete() {
+    if (!log) return;
     setBusy(true);
-    await deleteWorkout(id);
-    router.push(ROUTES.journalWorkout);
+    setUndoError(null);
+    const removed = await deleteWorkout(id);
+    setBusy(false);
+    if (!removed) {
+      // 写不进去（配额满 / 不让存）时不要把界面切成"已删除"，那是在骗人
+      setUndoError("删除没成功：浏览器没让写本地存储。先清一点空间再试。");
+      setConfirming(false);
+      return;
+    }
+    setSnapshot(log);
+    setConfirming(false);
+    undo.start(log.sessionName);
   }
+
+  async function handleUndo() {
+    if (!snapshot) return;
+    setBusy(true);
+    setUndoError(null);
+    const result = await restoreWorkout(snapshot);
+    setBusy(false);
+    if (result === "failed") {
+      setUndoError("撤销没成功：浏览器没让写本地存储。这条记录这次真的没了。");
+      return;
+    }
+    if (result === "conflict") {
+      setUndoError("撤销没成功：同一条记录已经被另一个标签页改过了，别覆盖它。");
+      return;
+    }
+    setLog(snapshot);
+    setTotals(await summarizeWorkout(snapshot));
+    setSnapshot(null);
+    undo.clear();
+  }
+
+  // 后悔窗口一过头（或被手动关掉），就别再停留在"已删除"这一屏
+  useEffect(() => {
+    if (snapshot && !undo.pending) router.push(ROUTES.journalWorkout);
+  }, [snapshot, undo.pending, router]);
 
   if (loading) return <p className="py-10 text-center text-[12px] text-muted/60">读取记录…</p>;
 
@@ -58,6 +100,32 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
         title="这条记录不存在"
         hint="可能已经被删除，或者链接里的 id 不对。localStorage 是按浏览器存的——换浏览器就看不到。"
       />
+    );
+  }
+
+  // 删掉之后先停在这一屏：撤销的 10 秒就在这里数，走了就等于放弃后悔
+  if (snapshot) {
+    return (
+      <div className="flex flex-col gap-5 py-4">
+        <UndoBanner
+          label={snapshot.sessionName}
+          secondsLeft={undo.secondsLeft}
+          busy={busy}
+          onUndo={() => void handleUndo()}
+          onDismiss={() => undo.clear()}
+        />
+        <p className="text-[12px] leading-relaxed text-muted">
+          这条记录已经从本地删掉了。窗口一过就真没了，界面会自动回到列表。
+        </p>
+        {undoError && (
+          <p role="alert" className="border border-accent/50 border-l-2 bg-accent/[0.08] px-4 py-2.5 text-[12px] text-accent">
+            {undoError}
+          </p>
+        )}
+        <Link href={ROUTES.journalWorkout} className="text-[11px] text-muted hover:text-accent">
+          ← 返回列表
+        </Link>
+      </div>
     );
   }
 
@@ -86,9 +154,17 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
             {log.sessionName}
           </h1>
         </div>
-        <Link href={ROUTES.journalWorkout} className="text-[11px] text-muted hover:text-accent">
-          ← 返回列表
-        </Link>
+        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <Link
+            href={ROUTES.workoutEdit(log.id)}
+            className="border border-line px-2.5 py-1 text-muted transition-colors hover:border-accent/60 hover:text-accent"
+          >
+            编辑这条记录
+          </Link>
+          <Link href={ROUTES.journalWorkout} className="text-muted hover:text-accent">
+            ← 返回列表
+          </Link>
+        </div>
       </div>
 
       {totals && (
@@ -181,6 +257,12 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
         </section>
       )}
 
+      {undoError && (
+        <p role="alert" className="border border-accent/50 border-l-2 bg-accent/[0.08] px-4 py-2.5 text-[12px] text-accent">
+          {undoError}
+        </p>
+      )}
+
       <section className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-[10px] text-muted/50">
           记录于 {new Date(log.createdAt).toLocaleString("zh-CN", { hour12: false })}
@@ -189,7 +271,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
         </p>
         {confirming ? (
           <span className="flex items-center gap-2">
-            <span className="text-[11px] text-muted">删除后不可恢复，确认？</span>
+            <span className="text-[11px] text-muted">删除后 10 秒内可撤销，确认？</span>
             <button
               type="button"
               disabled={busy}

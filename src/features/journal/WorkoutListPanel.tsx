@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ROUTES } from "@/lib/routes";
-import { deleteWorkout, getExerciseIndex } from "@/data/repositories";
-import type { Exercise } from "@/domain";
+import { deleteWorkout, getExerciseIndex, restoreWorkout } from "@/data/repositories";
+import type { Exercise, WorkoutLog } from "@/domain";
 import {
   DemoBanner,
   EmptyState,
@@ -14,6 +14,8 @@ import {
 } from "./Parts";
 import { isDemoId } from "@/domain";
 import { useWorkouts } from "./useJournal";
+import { UndoBanner } from "./UndoBanner";
+import { useUndoWindow } from "./use-undo";
 
 /**
  * 训练列表。
@@ -21,12 +23,18 @@ import { useWorkouts } from "./useJournal";
  * 删除用两次点击（第一次变红问确认），不做 window.confirm：
  * 原生弹窗在移动端会挡住整页，而且样式无法统一——
  * 但"误删一条训练"是真的会让人恼火，所以必须有一次显式确认。
+ *
+ * 确认之后还有 10 秒撤销窗口：列表上的删除是手滑重灾区，
+ * 而这两步（确认 + 撤销）成本都很低，比"删了重记一遍"便宜得多。
  */
 export function WorkoutListPanel() {
   const { items, loading, reload } = useWorkouts();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [snapshot, setSnapshot] = useState<WorkoutLog | null>(null);
+  const [undoError, setUndoError] = useState<string | null>(null);
   const [exerciseIndex, setExerciseIndex] = useState<ReadonlyMap<string, Exercise> | null>(null);
+  const undo = useUndoWindow();
 
   // 动作 id → 名字的索引，挂载时取一次即可（mock 不变，将来接后端再谈缓存失效）
   useEffect(() => {
@@ -51,11 +59,40 @@ export function WorkoutListPanel() {
   );
 
   async function handleDelete(id: string) {
+    const target = items.find((w) => w.id === id) ?? null;
     setBusy(true);
-    await deleteWorkout(id);
+    setUndoError(null);
+    const ok = await deleteWorkout(id);
     await reload();
     setPendingDelete(null);
     setBusy(false);
+    if (!ok) {
+      setUndoError("删除没成功：浏览器没让写本地存储。先清一点空间再试。");
+      return;
+    }
+    if (target) {
+      setSnapshot(target);
+      undo.start(target.sessionName);
+    }
+  }
+
+  async function handleUndo() {
+    if (!snapshot) return;
+    setBusy(true);
+    setUndoError(null);
+    const result = await restoreWorkout(snapshot);
+    setBusy(false);
+    if (result === "failed") {
+      setUndoError("撤销没成功：浏览器没让写本地存储。这条记录这次真的没了。");
+      return;
+    }
+    if (result === "conflict") {
+      setUndoError("撤销没成功：同一条记录已经被另一个标签页改过了，别覆盖它。");
+      return;
+    }
+    setSnapshot(null);
+    undo.clear();
+    await reload();
   }
 
   const hasDemo = items.some((w) => isDemoId(w.id));
@@ -73,6 +110,25 @@ export function WorkoutListPanel() {
           }}
           busy={busy}
         />
+      )}
+
+      {snapshot && undo.pending && (
+        <UndoBanner
+          label={snapshot.sessionName}
+          secondsLeft={undo.secondsLeft}
+          busy={busy}
+          onUndo={() => void handleUndo()}
+          onDismiss={() => {
+            undo.clear();
+            setSnapshot(null);
+          }}
+        />
+      )}
+
+      {undoError && (
+        <p role="alert" className="border border-accent/50 border-l-2 bg-accent/[0.08] px-4 py-2.5 text-[12px] text-accent">
+          {undoError}
+        </p>
       )}
 
       <SectionTitle
@@ -174,8 +230,8 @@ export function WorkoutListPanel() {
       )}
 
       <p className="text-[11px] leading-relaxed text-muted/60">
-        编辑功能暂未做（本阶段只到「能记、能看、能删」）。改一条旧记录比删掉重记更常见，
-        这是下一步优先要补的交互。
+        点标题进详情可以「编辑这条记录」——改的是整组列表，一处改错就整张表重填一遍。
+        删掉之后有 10 秒后悔窗口；窗口一过就真没了，本版没有回收站。
       </p>
     </div>
   );

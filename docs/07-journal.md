@@ -45,9 +45,11 @@ src/features/journal/
   useJournal.ts         "use client" 读取钩子（useWorkouts / useBodyMetrics / useDietEntries）
   Parts.tsx             格式化函数 + SectionTitle / Field / EmptyState / DemoBanner / StatStrip
   OverviewPanel.tsx     概览
-  WorkoutListPanel.tsx  列表 + 两步删除
-  WorkoutDetailPanel.tsx 详情 + 两步删除
-  NewWorkoutForm.tsx    新建训练表单
+  WorkoutListPanel.tsx  列表 + 两步删除 + 撤销条
+  WorkoutDetailPanel.tsx 详情 + 两步删除 + 撤销条 + 进编辑页
+  WorkoutForm.tsx       新建 / 编辑共用表单（mode 区分）
+  use-undo.ts           "use client" 10 秒撤销窗口（倒计时 + 过期）
+  UndoBanner.tsx        "use client" 撤销条（role="status"）
   BodyMetricPanel.tsx   身体指标表单 + 历史表
   DietLogPanel.tsx      饮食日志（只读）
 ```
@@ -65,6 +67,7 @@ src/features/journal/
 | `listWorkouts()` | 日期降序；同日按 `createdAt` 降序 |
 | `getWorkoutById(id)` | 不存在返回 `null`（页面显示"这条记录不存在"） |
 | `createWorkout(input)` / `updateWorkout(id, input)` / `deleteWorkout(id)` | 写 |
+| `restoreWorkout(log)` | 撤销删除；返回 `"restored" / "conflict" / "failed"`（见 §4.1） |
 | `listBodyMetrics()` / `createBodyMetric(input)` / `deleteBodyMetric(id)` | 写 |
 | `listDietEntries()` | **只读** |
 | `summarizeWorkout(log)` | 派生：动作数 / 组数 / 总容量 / 最重一组 |
@@ -76,7 +79,27 @@ src/features/journal/
 **删除一律两次点击**（第一次变红问确认）：`window.confirm` 在移动端挡住整页且样式无法统一，
 但"误删一条训练"确实会让人恼火，所以必须有一次显式确认。
 
-## 5. 为什么饮食日志只读
+### 4.1 编辑与撤销（M2-1）
+
+- **编辑**走 `/journal/workout/[id]/edit`，与新建共用 `WorkoutForm`（`mode="create" | "edit"`）。
+  保存 = **整条覆盖**：日期、主题、时长、备注、整组组次一起提交。
+- **不做逐组 diff**：组次是一个整体，删掉中间一组后编号会顺延，"第 2 组改成第 3 组"这种差异
+  没有用户意义，还会让提交逻辑翻倍。代价是并发编辑后写会覆盖——本版没有版本历史，页面上已写明
+  「本版没有版本历史，保存就是覆盖」。
+- **撤销是 10 秒内存窗口**（`UNDO_WINDOW_MS = 10_000`），不是回收站：
+  刷新页面就没了，切走再回来也没了。这是刻意的——删除仍然要让人"疼"一下，
+  不能变成"反正能找回来"。
+- 删除**成功后才**开窗口；写失败时只报错、不切到"已删除"屏（否则界面说删了，磁盘上还在）。
+- `restoreWorkout(log)` 三态：
+  | 返回值 | 条件 | 界面 |
+  |---|---|---|
+  | `"restored"` | 同 id 不存在，或存在且内容一致 | 记录回来，详情页原地恢复 |
+  | `"conflict"` | 同 id 已存在但内容不同（别的标签页改过） | 不覆盖，提示"这条已经被改过，撤销没做" |
+  | `"failed"` | 浏览器不让写（配额/无痕） | 提示"撤销没成功"，记录仍不在 |
+- 内容比对不用 `updatedAt`：create 与 update 可能落在同一毫秒，时间戳相等会漏判冲突，
+  于是用 `fingerprint()` 显式列出字段压成 JSON 再比。
+
+## 5. 为什么饮食日志只读（M2-2 起改口）
 
 一条可用的饮食记录 = 食物检索 + 份量记忆 + 一餐多条目编辑 + 当日汇总对目标。
 四件事凑齐才算闭环，**做一半比不做更糟**：用户会开始记，然后发现记不准，然后不再记。
@@ -90,7 +113,7 @@ src/features/journal/
 
 ## 7. 已知限制
 
-1. **没有编辑**：本阶段只到"能记、能看、能删"。改一条旧记录比删掉重记更常见，下一步优先补。
+1. **编辑没有版本历史**（M2-1 起可编辑）：保存就是整条覆盖，没有 diff、没有"上一步"。撤销只覆盖删除，不覆盖编辑。
 2. **没有图表**：概览只给文本趋势（最新体重 + 与上次的差）。
 3. **不跨设备**：localStorage 按浏览器存，换浏览器/清缓存即丢；页面上已明说。
 4. **SSR 首屏是骨架**：localStorage 只有浏览器有，日志面板全部是 `"use client"` + 挂载后读取，
@@ -112,3 +135,18 @@ src/features/journal/
 修掉的两个真实响应式问题（都是看截图才发现的）：
 - 列表条目在 390px 下 stats 把标题挤成 0 宽 → 改 `flex-col sm:flex-row`；
 - 组次编辑器在 390px 下动作下拉被挤到第二列、编号孤零零占一行 → 移动端改为两列网格，编号并进标签。
+
+### 8.1 M2-1（编辑 + 撤销）的验收读数
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify`（lint + tsc + check:data + 单测） | exit 0，**99 单测 / 13 文件**（新增 `tests/unit/journal-edit.test.ts` 6 条） |
+| `npx playwright test` | **15 passed / 32.1 s**（新增 `tests/e2e/journal-edit.spec.ts` 3 条：改记录 / 撤销 / 放弃撤销） |
+| `npm run build` | exit 0，255 静态页；`/journal/workout/[id]/edit` 按需渲染（不预生成） |
+| `npm run audit:links` | 死链 0、控制台错误 0 |
+| `npm run audit:layout` | 12 路由 × 3 视口无横向溢出 |
+| 红验证（`.cache/m2-1-red.mjs`） | 让 `updateWorkout` 忽略新主题 → 单测 **5 failed**；让 `restoreWorkout` 永远返回 conflict → e2e「撤销」**failed**；还原后全绿 |
+| 截图 | `.shots/m2-1/edit-1440-fold.png`、`edit-390-fold.png`、`undo-1440-fold.png`、`undo-390-fold.png` |
+
+红验证踩到的坑：第一次把撤销改成 `return "conflict";` 时，`outcome` 变成未使用变量 → `next build` 直接编译失败，
+Playwright 的 webServer 起不来，测试"红"了但不是因为行为错。**故意搞坏也要能编译**，否则验证的是编译器不是行为。

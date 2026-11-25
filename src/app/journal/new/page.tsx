@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { JournalTabs, NewWorkoutForm } from "@/features/journal";
+import { JournalTabs, WorkoutForm } from "@/features/journal";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "记一笔" };
@@ -18,7 +18,7 @@ export default function JournalNewPage() {
       />
 
       <JournalTabs />
-      <NewWorkoutForm />
+      <WorkoutForm mode="create" />
 
       <div className="border border-line bg-surface/30 px-4 py-3">
         <p className="text-[12px] text-ink">只想记体重？</p>

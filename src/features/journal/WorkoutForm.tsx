@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/lib/routes";
-import { createWorkout, listExercises } from "@/data/repositories";
+import {
+  createWorkout,
+  getWorkoutById,
+  listExercises,
+  updateWorkout,
+} from "@/data/repositories";
 import { MOVEMENT_PATTERN_LABELS, type Exercise, type MovementPattern } from "@/domain";
 import { EmptyState, Field, SectionTitle, inputClass, todayIso } from "./Parts";
 
@@ -22,16 +27,23 @@ const blankSet = (exerciseId: string): DraftSet => ({
 });
 
 /**
- * 训练录入表单。
+ * 训练录入 / 修改表单（同一个组件，两种模式）。
  *
- * 三个刻意的设计：
+ * 为什么新建和修改共用一个组件，而不是抄一份改改：
+ * 两边的校验、组次交互、容量计算完全一样，只有"保存时调哪个仓储"不同。
+ * 抄两份的话，将来改一条校验（比如允许 RPE 11）必然只改到其中一份。
+ *
+ * 三个刻意的设计（沿用新建时的）：
  *   1. 一行一组（不是"先选动作再开弹窗"）：健身房里是边做边记，眼动越少越好；
  *   2. 「复制上一组」放在组列表下面：绝大多数情况下第 N 组和第 N-1 组一样，
  *      复制比重新填三次快得多；
  *   3. 重量允许填 0 —— 自重动作（引体、俯卧撑）没有外部重量，
  *      逼用户填 1 kg 会污染容量统计，不如就记 0 并在详情页显示"自重"。
+ *
+ * 修改模式不做"逐组 diff"：整组列表整体提交。理由是组次本来就是一个整体
+ * （删掉第 2 组之后，第 3 组就变成第 2 组），逐条 diff 的中间态没有意义。
  */
-export function NewWorkoutForm() {
+export function WorkoutForm({ mode, id }: { mode: "create" | "edit"; id?: string }) {
   const router = useRouter();
   const [exercises, setExercises] = useState<readonly Exercise[]>([]);
   const [date, setDate] = useState(todayIso());
@@ -41,19 +53,54 @@ export function NewWorkoutForm() {
   const [sets, setSets] = useState<DraftSet[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(mode === "edit");
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     let alive = true;
     void listExercises().then((list) => {
-      if (!alive) return;
-      setExercises(list);
-      // 默认给一行，避免"打开就是空表单"
-      if (list.length > 0) setSets([blankSet(list[0].id)]);
+      if (alive) setExercises(list);
     });
     return () => {
       alive = false;
     };
   }, []);
+
+  // 修改模式：把已有记录灌进表单。依赖里带 id，换记录时重新灌。
+  useEffect(() => {
+    if (mode !== "edit" || !id) return;
+    let alive = true;
+    void getWorkoutById(id).then((log) => {
+      if (!alive) return;
+      if (!log) {
+        setMissing(true);
+        setLoading(false);
+        return;
+      }
+      setDate(log.date);
+      setSessionName(log.sessionName);
+      setDurationMin(String(log.durationMin));
+      setNote(log.note ?? "");
+      setSets(
+        log.sets.map((s) => ({
+          exerciseId: s.exerciseId,
+          reps: String(s.reps),
+          weightKg: String(s.weightKg),
+          rpe: typeof s.rpe === "number" ? String(s.rpe) : "",
+        })),
+      );
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mode, id]);
+
+  // 新建模式：动作库一到就给一行，避免"打开就是空表单"
+  useEffect(() => {
+    if (mode !== "create" || sets.length > 0 || exercises.length === 0) return;
+    setSets([blankSet(exercises[0].id)]);
+  }, [mode, exercises, sets.length]);
 
   /** 按运动模式分组，下拉里更好找 */
   const grouped = useMemo(() => {
@@ -119,28 +166,54 @@ export function NewWorkoutForm() {
     }
 
     setBusy(true);
+    const input = {
+      date,
+      sessionName,
+      durationMin: Number(durationMin) || 0,
+      note: note || null,
+      sets: sets.map((s) => ({
+        exerciseId: s.exerciseId,
+        reps: Number(s.reps),
+        weightKg: Number(s.weightKg),
+        ...(s.rpe === "" ? {} : { rpe: Number(s.rpe) }),
+      })),
+    };
+
     try {
-      const log = await createWorkout({
-        date,
-        sessionName,
-        durationMin: Number(durationMin) || 0,
-        note: note || null,
-        sets: sets.map((s) => ({
-          exerciseId: s.exerciseId,
-          reps: Number(s.reps),
-          weightKg: Number(s.weightKg),
-          ...(s.rpe === "" ? {} : { rpe: Number(s.rpe) }),
-        })),
-      });
-      router.push(ROUTES.workoutLog(log.id));
+      if (mode === "edit" && id) {
+        const saved = await updateWorkout(id, input);
+        if (!saved) {
+          // 只可能发生在别的标签页刚把它删了；这种时候别假装保存成功
+          setError("这条记录已经不在了（可能在别的标签页被删掉）。要留档就换「记一笔」重新记一次。");
+          setBusy(false);
+          return;
+        }
+        router.push(ROUTES.workoutLog(saved.id));
+        return;
+      }
+      const created = await createWorkout(input);
+      router.push(ROUTES.workoutLog(created.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
       setBusy(false);
     }
   }
 
-  if (exercises.length === 0) {
-    return <p className="py-8 text-center text-[12px] text-muted/60">加载动作库…</p>;
+  if (mode === "edit" && missing) {
+    return (
+      <EmptyState
+        title="这条记录不存在"
+        hint="可能已经被删除，或者链接里的 id 不对。localStorage 按浏览器存——换浏览器就看不到。"
+      />
+    );
+  }
+
+  if (loading || exercises.length === 0) {
+    return (
+      <p className="py-8 text-center text-[12px] text-muted/60">
+        {mode === "edit" ? "读取这条记录…" : "加载动作库…"}
+      </p>
+    );
   }
 
   return (
@@ -315,7 +388,7 @@ export function NewWorkoutForm() {
           disabled={busy}
           className="border border-accent bg-accent px-4 py-2 text-[12px] font-bold text-[rgb(var(--accent-ink))] transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {busy ? "保存中…" : "保存这次训练"}
+          {busy ? "保存中…" : mode === "edit" ? "保存修改" : "保存这次训练"}
         </button>
         <span className="text-[10px] text-muted/60">
           存在浏览器本地（localStorage），不联网、不上传。换浏览器或清缓存会丢。
