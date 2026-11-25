@@ -32,8 +32,18 @@ export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) 
             {RESISTANCE_TYPE_LABELS[equipment.resistanceType]} ·{" "}
             {EQUIPMENT_FORM_LABELS[equipment.form]}
           </span>
-          <span className="shrink-0 border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
-            {DIFFICULTY_LABELS[equipment.difficulty]}
+          <span className="flex shrink-0 items-center gap-1">
+            <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
+              {DIFFICULTY_LABELS[equipment.difficulty]}
+            </span>
+            {!equipment.usage.verified && (
+              <span
+                className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+                title={equipment.usage.note ?? "编辑内容，非权威来源"}
+              >
+                编辑内容
+              </span>
+            )}
           </span>
         </div>
 

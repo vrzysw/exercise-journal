@@ -101,6 +101,14 @@ export default async function EquipmentDetailPage({
           <span className="border border-accent/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent">
             {DIFFICULTY_LABELS[equipment.difficulty]}
           </span>
+          {!equipment.usage.verified && (
+            <span
+              className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+              title={equipment.usage.note ?? "编辑内容，非权威来源"}
+            >
+              编辑内容
+            </span>
+          )}
         </div>
       </header>
 
@@ -121,6 +129,12 @@ export default async function EquipmentDetailPage({
                 </li>
               ))}
             </ol>
+            {!equipment.usage.verified && (
+              <p className="max-w-prose text-[12px] leading-relaxed text-muted/70">
+                这些步骤是编辑整理的操作常识，不是某本场馆手册的原文，所以标「编辑内容」。
+                {equipment.usage.note ?? "编辑内容，非权威来源"}。
+              </p>
+            )}
           </section>
 
           <SafetyNotes notes={equipment.safetyNotes} />

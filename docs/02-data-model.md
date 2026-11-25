@@ -65,7 +65,7 @@ listEquipmentUsageForMuscle(id)   // 二级：肌肉 → 动作 → exercise.equ
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `resistanceType` | 6 值枚举 | 含 `support`（支撑器材：深蹲架/训练凳/单杠） |
-| `form` | `EquipmentForm` | barbell/dumbbell/cable/selectorized/… |
+| `form` | `EquipmentForm` | barbell/dumbbell/cable/selectorized/…（M1-3 起加 `box`/`mat`/`accessory`） |
 | `targetMuscleIds` | `MuscleId[]` | **通用载荷留空**（杠铃不"针对"某块肌肉） |
 | `setup` | `string[]` | 调节步骤，按操作顺序 |
 | `safetyNotes` | `string[]` | 只写具体风险，禁止"注意安全" |

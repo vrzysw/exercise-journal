@@ -150,7 +150,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-latissimus-dorsi"],
     secondaryMuscleIds: ["m-biceps-brachii", "m-rectus-abdominis"],
-    equipmentIds: ["e-pull-up-bar"],
+    equipmentIds: ["e-pull-up-bar", "e-dip-station", "e-pull-up-assist", "e-weight-vest"],
     difficulty: "advanced",
     instructions: [
       "正握略宽于肩，起始悬垂肩胛下沉",
@@ -251,7 +251,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-gluteus-maximus"],
     secondaryMuscleIds: ["m-quadriceps-femoris"],
-    equipmentIds: ["e-barbell", "e-adjustable-bench"],
+    equipmentIds: ["e-barbell", "e-hip-thrust-station", "e-adjustable-bench"],
     difficulty: "intermediate",
     instructions: [
       "上背靠在凳沿，杠铃置于髋部（垫护垫）",
@@ -271,7 +271,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-biceps-brachii"],
     secondaryMuscleIds: [],
-    equipmentIds: ["e-dumbbell", "e-cable-machine"],
+    equipmentIds: ["e-dumbbell", "e-ez-bar", "e-cable-machine"],
     difficulty: "beginner",
     instructions: [
       "上臂贴紧体侧，肘部固定不前后移动",
@@ -291,7 +291,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-triceps-brachii"],
     secondaryMuscleIds: [],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-cable-machine", "e-functional-trainer", "e-cable-handles"],
     difficulty: "beginner",
     instructions: [
       "滑轮设高位，上臂夹紧体侧",
@@ -311,7 +311,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-rectus-abdominis"],
     secondaryMuscleIds: ["m-gluteus-maximus", "m-erector-spinae"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "肘部在肩正下方，身体从头到脚跟成一条线",
@@ -354,7 +354,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-pectoralis-major", "m-triceps-brachii"],
     secondaryMuscleIds: ["m-deltoid"],
-    equipmentIds: ["e-parallel-bars"],
+    equipmentIds: ["e-parallel-bars", "e-dip-station", "e-gymnastic-rings"],
     difficulty: "advanced",
     instructions: [
       "双手撑杠，肩胛下沉，身体略前倾",
@@ -379,7 +379,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-trapezius", "m-rhomboid-major"],
     secondaryMuscleIds: ["m-deltoid"],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-cable-machine", "e-functional-trainer", "e-cable-handles"],
     difficulty: "beginner",
     instructions: [
       "绳索调到面部高度，双手对握握住绳头",
@@ -479,7 +479,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-deltoid"],
     secondaryMuscleIds: ["m-pectoralis-major", "m-coracobrachialis"],
-    equipmentIds: ["e-dumbbell"],
+    equipmentIds: ["e-dumbbell", "e-weight-plate"],
     difficulty: "beginner",
     instructions: [
       "站直，哑铃置于身体前侧",
@@ -499,7 +499,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-transversus-abdominis", "m-internal-oblique"],
     secondaryMuscleIds: ["m-external-oblique"],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-cable-machine", "e-functional-trainer"],
     difficulty: "beginner",
     instructions: [
       "侧对绳索站立，双手在胸前握住把手",
@@ -519,7 +519,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-external-oblique", "m-internal-oblique"],
     secondaryMuscleIds: ["m-transversus-abdominis", "m-gluteus-medius"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "侧卧，肘撑在肩正下方，双腿伸直叠放",
@@ -539,7 +539,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-external-oblique", "m-internal-oblique"],
     secondaryMuscleIds: ["m-transversus-abdominis"],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-cable-machine", "e-functional-trainer"],
     difficulty: "intermediate",
     instructions: [
       "侧对绳索，双手握住把手置于肩侧",
@@ -559,7 +559,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gluteus-medius"],
     secondaryMuscleIds: ["m-gluteus-maximus"],
-    equipmentIds: ["e-resistance-band"],
+    equipmentIds: ["e-resistance-band", "e-ankle-band"],
     difficulty: "beginner",
     instructions: [
       "弹力带套在膝盖上方或踝部，半蹲站姿",
@@ -579,7 +579,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-biceps-femoris", "m-semitendinosus", "m-semimembranosus"],
     secondaryMuscleIds: [],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-leg-curl-machine", "e-cable-machine"],
     difficulty: "beginner",
     instructions: [
       "俯卧，踝垫卡在跟腱上方",
@@ -599,7 +599,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gastrocnemius", "m-soleus"],
     secondaryMuscleIds: [],
-    equipmentIds: ["e-smith-machine"],
+    equipmentIds: ["e-calf-raise-machine", "e-smith-machine"],
     difficulty: "beginner",
     instructions: [
       "前脚掌踩在杠铃片或台沿上，脚跟悬空",
@@ -768,7 +768,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-deltoid", "m-pectoralis-major"],
     secondaryMuscleIds: ["m-serratus-anterior", "m-triceps-brachii"],
-    equipmentIds: ["e-barbell"],
+    equipmentIds: ["e-landmine", "e-barbell"],
     difficulty: "intermediate",
     instructions: [
       "杠铃一端插进地雷管或墙角，另一端加片",
@@ -829,7 +829,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-deltoid", "m-triceps-brachii"],
     secondaryMuscleIds: ["m-supraspinatus", "m-serratus-anterior"],
-    equipmentIds: [],
+    equipmentIds: ["e-suspension-trainer"],
     difficulty: "intermediate",
     instructions: [
       "俯卧撑姿势后把髋部顶高，身体成倒 V 形",
@@ -869,7 +869,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-deltoid", "m-supraspinatus"],
     secondaryMuscleIds: ["m-trapezius", "m-levator-scapulae"],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-cable-machine", "e-cable-handles"],
     difficulty: "beginner",
     instructions: [
       "侧身站，滑轮在身体对侧、低位",
@@ -971,7 +971,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-latissimus-dorsi", "m-rhomboid-major"],
     secondaryMuscleIds: ["m-teres-major", "m-biceps-brachii", "m-erector-spinae"],
-    equipmentIds: ["e-barbell"],
+    equipmentIds: ["e-t-bar-station", "e-barbell"],
     difficulty: "intermediate",
     instructions: [
       "杠铃一端固定，俯身约 45°，双手握把",
@@ -1051,7 +1051,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-latissimus-dorsi", "m-biceps-brachii"],
     secondaryMuscleIds: ["m-brachialis", "m-teres-major", "m-rhomboid-minor"],
-    equipmentIds: ["e-pull-up-bar"],
+    equipmentIds: ["e-pull-up-bar", "e-dip-station", "e-pull-up-assist", "e-weight-vest"],
     difficulty: "advanced",
     instructions: [
       "反握、与肩同宽，身体自然悬垂",
@@ -1071,7 +1071,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-latissimus-dorsi", "m-rhomboid-major"],
     secondaryMuscleIds: ["m-biceps-brachii", "m-rhomboid-minor", "m-erector-spinae"],
-    equipmentIds: ["e-pull-up-bar"],
+    equipmentIds: ["e-pull-up-bar", "e-gymnastic-rings", "e-suspension-trainer"],
     difficulty: "beginner",
     instructions: [
       "单杠调到髋部高度，仰卧握杠，身体成一条直线",
@@ -1091,7 +1091,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-biceps-brachii"],
     secondaryMuscleIds: ["m-brachialis"],
-    equipmentIds: ["e-dumbbell", "e-adjustable-bench"],
+    equipmentIds: ["e-preacher-bench", "e-ez-bar", "e-dumbbell"],
     difficulty: "beginner",
     instructions: [
       "上臂完全贴住斜板，腋窝顶到板顶",
@@ -1131,7 +1131,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-flexor-carpi-radialis", "m-flexor-carpi-ulnaris"],
     secondaryMuscleIds: ["m-brachioradialis"],
-    equipmentIds: ["e-dumbbell", "e-adjustable-bench"],
+    equipmentIds: ["e-dumbbell", "e-barbell", "e-wrist-roller"],
     difficulty: "beginner",
     instructions: [
       "坐姿，前臂放在大腿或凳面上，手心朝上",
@@ -1151,7 +1151,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-extensor-carpi-radialis-longus"],
     secondaryMuscleIds: ["m-brachioradialis"],
-    equipmentIds: ["e-dumbbell", "e-adjustable-bench"],
+    equipmentIds: ["e-dumbbell", "e-wrist-roller"],
     difficulty: "beginner",
     instructions: [
       "前臂放稳，手心朝下握住哑铃",
@@ -1273,7 +1273,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-vastus-lateralis", "m-vastus-medialis", "m-vastus-intermedius"],
     secondaryMuscleIds: ["m-quadriceps-femoris"],
-    equipmentIds: ["e-cable-machine"],
+    equipmentIds: ["e-leg-extension-machine", "e-cable-machine"],
     difficulty: "beginner",
     instructions: [
       "脚踝绑上绳索，坐在凳上膝盖约 90°",
@@ -1373,7 +1373,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-quadriceps-femoris", "m-gluteus-maximus"],
     secondaryMuscleIds: ["m-gluteus-medius", "m-adductor-magnus", "m-soleus"],
-    equipmentIds: ["e-dumbbell", "e-adjustable-bench"],
+    equipmentIds: ["e-dumbbell", "e-plyo-box"],
     difficulty: "beginner",
     instructions: [
       "台阶高度到膝盖以下，一只脚整只踩上去",
@@ -1453,7 +1453,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-quadriceps-femoris", "m-gluteus-maximus"],
     secondaryMuscleIds: ["m-erector-spinae", "m-adductor-magnus"],
-    equipmentIds: ["e-barbell", "e-squat-rack", "e-adjustable-bench"],
+    equipmentIds: ["e-barbell", "e-squat-rack", "e-plyo-box"],
     difficulty: "beginner",
     instructions: [
       "身后放一张凳或箱，高度到膝下",
@@ -1493,7 +1493,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-tibialis-anterior"],
     secondaryMuscleIds: [],
-    equipmentIds: [],
+    equipmentIds: ["e-tibialis-bar", "e-slant-board"],
     difficulty: "beginner",
     instructions: [
       "背靠墙站，脚往前迈半步，脚跟踩实",
@@ -1513,7 +1513,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gastrocnemius", "m-soleus"],
     secondaryMuscleIds: ["m-tibialis-posterior", "m-plantaris", "m-fibularis-longus"],
-    equipmentIds: ["e-dumbbell"],
+    equipmentIds: ["e-dumbbell", "e-calf-raise-machine"],
     difficulty: "beginner",
     instructions: [
       "前脚掌踩在台阶边缘，另一条腿抬起",
@@ -1533,7 +1533,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-fibularis-longus"],
     secondaryMuscleIds: ["m-tibialis-anterior"],
-    equipmentIds: ["e-resistance-band"],
+    equipmentIds: ["e-resistance-band", "e-ankle-band"],
     difficulty: "beginner",
     instructions: [
       "坐姿，弹力带套住前脚掌、另一端固定在内侧",
@@ -1555,7 +1555,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-gluteus-maximus", "m-erector-spinae"],
     secondaryMuscleIds: ["m-biceps-femoris", "m-multifidus", "m-latissimus-dorsi", "m-quadratus-lumborum"],
-    equipmentIds: ["e-barbell"],
+    equipmentIds: ["e-barbell", "e-hex-bar"],
     difficulty: "advanced",
     instructions: [
       "杠在脚掌中线正上方，小腿离杠约一指",
@@ -1655,7 +1655,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-biceps-femoris", "m-semitendinosus", "m-semimembranosus"],
     secondaryMuscleIds: ["m-gluteus-maximus"],
-    equipmentIds: [],
+    equipmentIds: ["e-glute-ham-developer", "e-nordic-strap", "e-training-mat"],
     difficulty: "advanced",
     instructions: [
       "跪姿，脚踝固定住（让同伴压住或卡在器械下）",
@@ -1675,7 +1675,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gluteus-maximus"],
     secondaryMuscleIds: ["m-biceps-femoris", "m-transversus-abdominis"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat", "e-barbell", "e-adjustable-bench"],
     difficulty: "beginner",
     instructions: [
       "仰卧屈膝，脚跟离臀部一掌距离",
@@ -1695,7 +1695,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gluteus-maximus"],
     secondaryMuscleIds: ["m-biceps-femoris", "m-gluteus-medius", "m-transversus-abdominis"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "intermediate",
     instructions: [
       "仰卧，一条腿屈膝踩地，另一条腿抬起伸直",
@@ -1715,7 +1715,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-erector-spinae", "m-multifidus"],
     secondaryMuscleIds: ["m-gluteus-maximus", "m-biceps-femoris"],
-    equipmentIds: ["e-back-extension-bench"],
+    equipmentIds: ["e-back-extension-bench", "e-glute-ham-developer"],
     difficulty: "beginner",
     instructions: [
       "髋部靠在垫子边缘，脚踝固定",
@@ -1735,7 +1735,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gluteus-maximus", "m-biceps-femoris"],
     secondaryMuscleIds: ["m-multifidus", "m-erector-spinae"],
-    equipmentIds: ["e-back-extension-bench"],
+    equipmentIds: ["e-reverse-hyper-bench", "e-back-extension-bench"],
     difficulty: "intermediate",
     instructions: [
       "上半身趴稳在垫子上，双腿悬空垂在边缘外",
@@ -1857,7 +1857,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-quadratus-lumborum", "m-transversus-abdominis"],
     secondaryMuscleIds: ["m-trapezius", "m-gluteus-maximus", "m-flexor-carpi-radialis"],
-    equipmentIds: ["e-dumbbell"],
+    equipmentIds: ["e-dumbbell", "e-kettlebell", "e-hex-bar"],
     difficulty: "beginner",
     instructions: [
       "两手各提一只哑铃，站直、肩胛下沉",
@@ -1937,7 +1937,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-transversus-abdominis", "m-rectus-abdominis"],
     secondaryMuscleIds: ["m-diaphragm", "m-iliopsoas", "m-intercostales-externi"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "仰卧，双臂伸向天花板，髋膝各 90°",
@@ -1957,7 +1957,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-rectus-abdominis", "m-pyramidalis"],
     secondaryMuscleIds: ["m-transversus-abdominis", "m-iliopsoas", "m-diaphragm"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "intermediate",
     instructions: [
       "仰卧，膝盖微屈，把肩和腿抬离地面",
@@ -1977,7 +1977,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-multifidus", "m-erector-spinae"],
     secondaryMuscleIds: ["m-gluteus-maximus", "m-transversus-abdominis"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "四点跪姿，手在肩下、膝在髋下",
@@ -1997,7 +1997,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-diaphragm", "m-intercostales-externi"],
     secondaryMuscleIds: ["m-serratus-posterior-superior", "m-serratus-posterior-inferior", "m-transversus-abdominis"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "仰卧，小腿搭在凳上，髋膝各 90°",
@@ -2037,7 +2037,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-rectus-abdominis", "m-pyramidalis"],
     secondaryMuscleIds: ["m-iliopsoas", "m-transversus-abdominis"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "仰卧，双手放身体两侧压住地面",
@@ -2057,7 +2057,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-iliopsoas", "m-rectus-abdominis"],
     secondaryMuscleIds: ["m-transversus-abdominis", "m-flexor-carpi-radialis", "m-latissimus-dorsi"],
-    equipmentIds: ["e-pull-up-bar"],
+    equipmentIds: ["e-pull-up-bar", "e-dip-station"],
     difficulty: "advanced",
     instructions: [
       "悬垂在单杠上，肩胛先沉住",
@@ -2077,7 +2077,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-transversus-abdominis", "m-rectus-abdominis"],
     secondaryMuscleIds: ["m-quadratus-lumborum", "m-erector-spinae", "m-gluteus-maximus"],
-    equipmentIds: ["e-dumbbell"],
+    equipmentIds: ["e-weight-plate", "e-dumbbell", "e-training-mat"],
     difficulty: "intermediate",
     instructions: [
       "标准平板支撑姿势，把哑铃稳放在腰背上方",
@@ -2117,7 +2117,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-transversus-abdominis", "m-external-oblique"],
     secondaryMuscleIds: ["m-serratus-anterior", "m-gluteus-maximus"],
-    equipmentIds: [],
+    equipmentIds: ["e-training-mat"],
     difficulty: "beginner",
     instructions: [
       "高平板姿势，双脚略分开稳住",
@@ -2159,7 +2159,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gluteus-medius", "m-piriformis"],
     secondaryMuscleIds: ["m-tensor-fasciae-latae", "m-gluteus-minimus"],
-    equipmentIds: ["e-resistance-band"],
+    equipmentIds: ["e-resistance-band", "e-ankle-band"],
     difficulty: "beginner",
     instructions: [
       "侧卧屈膝，双脚并拢，弹力带套在膝上方",
@@ -2299,7 +2299,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: false,
     primaryMuscleIds: ["m-gluteus-medius", "m-gluteus-minimus"],
     secondaryMuscleIds: ["m-tensor-fasciae-latae", "m-quadratus-lumborum"],
-    equipmentIds: [],
+    equipmentIds: ["e-ankle-band", "e-resistance-band"],
     difficulty: "beginner",
     instructions: [
       "侧卧，下侧腿微屈稳住，上侧腿伸直",
@@ -2439,7 +2439,7 @@ export const EXERCISES: readonly Exercise[] = [
     isCompound: true,
     primaryMuscleIds: ["m-external-oblique", "m-internal-oblique"],
     secondaryMuscleIds: ["m-deltoid", "m-serratus-anterior", "m-gluteus-medius"],
-    equipmentIds: ["e-barbell"],
+    equipmentIds: ["e-landmine", "e-barbell"],
     difficulty: "intermediate",
     instructions: [
       "杠铃一端固定，另一端用双手斜抱在胸前",

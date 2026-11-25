@@ -68,8 +68,11 @@
   - 实测：`check:data` → `肌肉 60 / 器械 14 / 动作 120 / 食物 14 / 餐食 4`，0 ERROR 0 WARN（M1-1 遗留的 35 条孤儿肌肉全部被新动作引用）；分布 push 22 / pull 22 / squat 20 / hinge 20 / carry 18 / rotate 18；`npm run verify` exit 0（**48 单测**，新增 6 条动作库不变量）；`npm run build` exit 0，静态页 125 → **213**，首屏 103 kB 不变；生产服务实测 `/exercises` 卡片 120、`?pattern=` 六个筛选分别 22/22/20/20/18/18；`audit:links` 212 条内部链接无死链、控制台 0 错；`audit:layout` 三视口 scrollWidth == 视口宽。
   - 红验证（两条，均还原）：① 把 `x-tibialis-raise` 的要领删到 2 条 → 单测报 `expected [ 'x-tibialis-raise' ] to deeply equal []`、exit 1；② 把 `x-wall-slide` 的 `data` 改成 `{ verified: true }` → 单测报 `expected [ 'x-wall-slide' ]`、exit 1。
   - 偏差：① 88 条只有 4 个模式按原分配（push+13/pull+15/squat+15/hinge+15/carry+14/rotate+16 全部落地），但**最终分布不是补齐到 120 的均分**，而是按各模式真实动作数量自然落在 18–22 之间；② 分类妥协：踝外翻、胫骨前肌抬脚放进 squat（下肢单关节，与提踵同族），侧卧髋外展/站姿外展放进 rotate（冠状面控制，见文件头注释）；③ 「编辑内容」角标用 accent 色描边而不是灰底，否则 120 张卡片全是灰块；④ 呼吸类动作（90/90 呼吸）挂进 carry（躯干控制族），把膈肌、肋间外肌、上后锯肌、下后锯肌接进动作网——它们是呼吸辅助肌，不敢硬塞给肩胛动作。
-- [ ] **M1-3 器械 14→40** — 增 26 台（cable 系列、hammer strength、gym ball、TRX、sled、rower 等）；严守"通用载荷 `targetMuscleIds:[]`"；每台 `safetyNotes` ≥2 条。
+- [x] **M1-3 器械 14→40** — 增 26 台（cable 系列、hammer strength、gym ball、TRX、sled、rower 等）；严守"通用载荷 `targetMuscleIds:[]`"；每台 `safetyNotes` ≥2 条。
   - 验收：六种阻力类型均有结果；`?target=none` 数量与规则自洽；"练它会用到/直接目标"两态正确。
+  - 实测：`check:data` → `肌肉 60 / 器械 40 / 动作 120 / 食物 14 / 餐食 4`，0 ERROR 0 WARN；`npm run verify` exit 0（**54 单测**，新增 6 条器械不变量）；`npm run build` exit 0，首屏 103 kB；`/equipment` 卡片 40 且每张带「编辑内容」；`/equipment/leg-extension-machine` 200、`/equipment/training-mat` 可用动作 12 条；`audit:links` 238 条无死链、控制台 0 错；`audit:layout` 36 组全过。
+  - 红验证：把 `COMMON` 改成 `verified: true` → `tests/unit/equipment.test.ts` 红（exit 1），还原后 54 全绿。
+  - 偏差：① **没按原文清单补 sled/rower/gym ball/hammer strength**——动作库没有对应动作，补进来只会制造「还没有用到这台器械的动作」的死页；改按「120 条动作倒推」补真身（腿屈伸机/腿弯举机/提踵机/牧师凳/T 杠架/地雷管/助力引体机/吊环/悬挂带/GHD 等）；② 顺手校准 47 条动作的 `equipmentIds`（之前腿屈伸挂 `e-cable-machine`、9 条垫上动作挂空），校准后 40 台**每台都有动作引用**；③ `EquipmentForm` 扩了 `box`/`mat`/`accessory` 三个形态，否则垫子、跳箱、配件只能硬塞进 bench/rack；④ 器械 `usage` 从「verified:true + 待复核」改成 `verified:false` + note（原文自相矛盾），卡片/详情亮「编辑内容」——肌肉不加此角标，它已有「已校对/待校对」。
 - [ ] **M1-4 食物 14→200（只认 USDA）** — 扩 `TARGETS` 到 200 条紧正则（生鲜为主，排除熟制/冷冻/Branded）；脚本产出候选清单 → 人工过目 → 落库，全部 `usda(fdcId, description)`；按既有阈值重算 `fitFor`；餐食 4→20 并重算 `targetKcal`。
   - 验收：`check:data` 报 200/200 可追溯；抽 5 条与 FDC 网页核对一致；中性食材计数自洽。
   - 风险：单条匹配错（阶段一踩过 frozen / New Zealand / 薯球三次）→ 保留"候选全列 + 人工确认"。
@@ -161,3 +164,4 @@
 | 2026-11-24 | M0-4 | 校验入口收敛成 `verify`；「已校对但三项全空」判 WARN 不判 ERROR（中间态硬拦会逼人瞎填） |
 | 2026-11-25 | M1-1 | NCBI/StatPearls 整批反爬，换「能打开且正文有原句」的来源；35 条出处收成一张 `M1` 常量表；label 禁用 ASCII 单引号（会截断 cite 正则） |
 | 2026-11-25 | M1-2 | 120 条动作全部标 `verified:false`「编辑内容」；六个模式只做下界（≥15）不做均分；呼吸类动作挂 carry、踝外翻挂 squat、髋外展挂 rotate，理由写进文件头 |
+| 2026-11-25 | M1-3 | 器械按「动作倒推」补 26 台而非照搬清单（不进 sled/rower/gym ball，避免死页）；顺手校准 47 条动作的 equipmentIds；EquipmentForm 扩 box/mat/accessory；器械 usage 改 verified:false |

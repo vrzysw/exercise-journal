@@ -24,6 +24,9 @@ export type EquipmentForm =
   | "selectorized" // 插销配重
   | "bench"
   | "band"
+  | "box" // 跳箱/台阶这类高度件
+  | "mat" // 垫子：不提供阻力，但决定动作能不能做
+  | "accessory" // 配件：地雷管、绳索手柄、负重背心、固定带
   | "machine-cardio";
 
 export type EquipmentId = Id;
@@ -68,5 +71,8 @@ export const EQUIPMENT_FORM_LABELS: Record<EquipmentForm, string> = {
   selectorized: "配重片式",
   bench: "训练凳",
   band: "弹力带",
+  box: "跳箱/台阶",
+  mat: "垫子",
+  accessory: "配件",
   "machine-cardio": "有氧机",
 };
