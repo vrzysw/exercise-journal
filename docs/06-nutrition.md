@@ -10,9 +10,9 @@
 | 路径 | 类型 | 说明 |
 |---|---|---|
 | `/nutrition` | 列表页 | 餐食组合 + 食物库，三轴筛选（餐次 / 类别 / 适用性） |
-| `/nutrition/meals/[slug]` | 详情页 | 4 组餐食：组合明细、逐项克数与营养、合计、目标对比 |
+| `/nutrition/meals/[slug]` | 详情页 | 20 组餐食（四档目标 × 五个餐位）：组合明细、逐项克数与营养、合计、目标对比 |
 
-**食物没有详情页**（第 4.5 步问题 5.3 经用户裁决：14 条食物各自开一页是空房间）。
+**食物没有详情页**（第 4.5 步问题 5.3 经用户裁决：食物各自开一页是空房间；M1-4 扩到 200 条后这个判断反而更成立——200 页翻起来比筛选更累）。
 `ROUTES.food()` 仍在表里但**没有任何页面链接到它**，`audit:links` 证明无死链。
 
 ---
@@ -22,7 +22,7 @@
 | 项 | 决定 |
 |---|---|
 | 主数据源 | USDA FoodData Central |
-| 13 条食物 | SR Legacy（USDA 历史实验室实测值），由 `scripts/usda-csv.mjs` 从官方 CSV 批量抽取 |
+| 199 条食物 | SR Legacy（USDA 历史实验室实测值），由 `scripts/usda-csv.mjs` 从官方 CSV 批量抽取（M1-4 扩到 200 条后 199 条走这条路） |
 | 鸡胸肉 1 条 | Foundation #2646170（**生重**）；理由：SR Legacy 只有熟制鸡胸，而餐食模板按生重记克数 |
 | 每条携带 | `fdcId` + 官方英文条目名 + 官方 nutrients 页 URL（`Provenance.sourceRef`） |
 | 卡片可见性 | 右上角「USDA」徽标，`title` 显示完整来源串 —— 不允许只在页脚写免责 |
@@ -84,7 +84,7 @@ fat-loss    ← kcal ≤ 120
 
 ## 5. `targetKcal` 的定位（写死一条规矩）
 
-`targetKcal` 是**设计意图**，不是计算结果。当前 4 组的值已按 USDA 真值回填对齐，
+`targetKcal` 是**设计意图**，不是计算结果。当前 20 组的值全部由 `.cache/m1-4-meals.mjs` 按 USDA 真值算出后写入（不手填），
 所以页面显示"与目标一致"——它真正的用途是**漂移探测器**：
 哪天营养数据被修正，卡片上会立刻出现"实算比目标多/少 X kcal"。
 不允许改它去凑数。
@@ -96,14 +96,14 @@ fat-loss    ← kcal ≤ 120
 1. 食物没有详情页（裁决结论，非遗漏）。
 2. 没有「按目标热量自动配克数」——需要体重、目标、活动量，不属于本阶段。
 3. 没有替换建议（米饭换红薯这类）。
-4. 餐食组合只有 4 组，且都是中国饮食习惯下的粗配，不是营养师开的方案。
+4. 餐食组合共 20 组（四档目标 × 五个餐位），都是中国饮食习惯下的粗配，不是营养师开的方案。
 5. 不替整餐打增肌/减脂标签：详情页只统计"几项食材带哪个标签"。
    试过"全部食材都增肌才算增肌餐"，结果高蛋白午餐因 5g 橄榄油被打成不适用——一餐适不适合取决于配比，不是餐的属性。
 6. `.cache/` 里的 USDA 数据集不入库（30MB+），已加进 `.gitignore`。
 
 ---
 
-## 7. 验收证据
+## 7. 验收证据（阶段一第 5 步的快照，数字已过期，最新见 §8.6）
 
 | 项 | 结果 |
 |---|---|
@@ -114,3 +114,80 @@ fat-loss    ← kcal ≤ 120
 | 路由状态 | `/nutrition` 200、`/nutrition/meals/high-protein-lunch` 200 |
 | 筛选实测 | `?fit=neutral` → 3 条（米饭 / 燕麦片 / 橄榄油）；`?slot=breakfast` → 1 组 |
 | 截图 | `.shots/step5-nutrition-1440.png`、`step5-nutrition-390.png`、`step5-neutral-1440.png`、`step5-meal-1440.png`、`step5-meal-390.png` |
+
+---
+
+## 8. M1-4：食物 14 → 200、餐食 4 → 20
+
+### 8.1 200 条怎么来的（全程离线，不走 API）
+
+1. 官方 CSV 早已在本地：`.cache/sr_legacy/FoodData_Central_sr_legacy_food_csv_2018-04/`（`food.csv` 0.76 MB + `food_nutrient.csv` 34.7 MB，不入库，`.cache/` 已在 `.gitignore`）。
+2. 先按 `food_category_id` 把每个类目的**全部**候选条目导出成文本（牛肉 954、蔬菜 814、禽 383、水果 355、猪 336、乳蛋 291、豆 290、鱼 264、油脂 216、谷物 181、坚果 137……），对着真实条目名挑，而不是对着记忆里的"鸡胸肉"猜正则。
+3. 186 条新条目写成 `{ 键, 中文名, 官方英文名片段, 紧正则, 类别, 份量 }` 清单，脚本用**整串锚定**的正则去 `food.csv` 里匹配，命中后取同 `fdc_id` 的 5 个营养素（`1008/1003/1005/1004/1079`）。
+4. 数字落库规则与初版一致：`kcal` 取整、其余保留 1 位小数、`fiberG` 缺省记 0；`fitFor` 由脚本按 §4 的阈值**现算**，`tags` 由规则推，人只负责"选哪条食物"和"中文名怎么说"。
+
+**首轮 28 条没匹上**，原因几乎都是官方条目名比想象的长（`Includes foods for USDA's Food Distribution Program`、`from roasted and toasted kernels (most common type)`、`drained solids` 之类），全部靠查导出的 dump 改准。**这正是"先导出候选再写正则"的价值**——靠脑补写的正则会把"牛肉，生"匹到"牛肉，熟，冷冻"。
+
+几条明确的替换与理由：
+
+| 想要 | 实际入库 | 为什么 |
+|---|---|---|
+| 肋眼牛排 | `Beef, ribeye cap steak, ... raw` | SR Legacy 没有整块 ribeye 生重条目，只有 cap steak |
+| 羊腰肉排 | `Lamb, loin, separable lean and fat, trimmed to 1/8" fat, choice, raw` | 同上，按"允许的脂肪修剪层"取最近的一条 |
+| 葡萄干 | 杏干 `Apricots, dried, sulfured, uncooked` | SR Legacy 的 raisins 条目数值缺口大，杏干是同类干燥水果里最干净的一条 |
+| 玉米片 / 格兰诺拉 | WEETABIX 全麦麦片 / QUAKER 100% Natural Granola | 只收官方条目名能整串对上的，不拿同类项顶替 |
+| 酪蛋白粉 | `Beverages, ABBOTT, EAS whey protein powder` | SR Legacy 没有 casein 条目，标清是乳清蛋白粉，不假装 |
+
+### 8.2 落地分布（200 条）
+
+| 分类 | 条数 | | 适用性 | 条数 |
+|---|---|---|---|---|
+| protein | 60 | | 标增肌 | 55 |
+| carb | 41 | | 标减脂 | 115 |
+| vegetable | 34 | | 两项都标 | 46 |
+| fat | 22 | | 一条不标（中性） | 76 |
+| fruit | 22 | | 有标签合计 | 124 |
+| dairy | 16 | | 校验 | 124 + 76 = 200 |
+| supplement | 5 | | | |
+
+### 8.3 抽检 20 条（用户批准的"脚本全自动 + 抽 20 条人工核对"）
+
+抽检脚本**不复用生成器的中间产物**：直接读落库的 `src/data/mock/foods.ts`，随机抽 20 条，再独立扫一遍 `food_nutrient.csv` 重算五个数字来比对。
+
+```
+抽检 20 条（其中 0 条属于 Foundation、不在 CSV 内），不一致 0 条；库内解析到 200 条带 fdcId。
+```
+
+抽到的样例：`f-strawberries #167762 32kcal`、`f-cod #171955 82kcal P17.8`、`f-beef-ground-85 #171796 215kcal`、`f-tofu-firm #172475 144kcal P17.3`……全部与 CSV 一致。
+**鸡胸肉 #2646170 是 Foundation 条目，不在 SR Legacy CSV 里**，抽到时会跳过交叉复核（脚本会打印 `⋯ 跳过`，不留"假通过"）。
+
+### 8.4 一条真实的错，被 check-data 抓到了
+
+第一版把 `maltodextrin`（麦芽糊精）匹到了 `Beverages, Protein powder whey based`，于是 FDC #173180 被两条食物共用：
+
+```
+WARN FDC 共用：FDC #173180 被 2 条食物共用：f-whey-protein, f-maltodextrin
+```
+
+改成 `Cereals, farina, enriched, quick (1-3 minutes), dry`（麦片糊干粉，碳水类）后归零。**这类"两条不同食物指向同一个 FDC 条目"的错误，人眼扫 200 行看不出来，必须靠脚本。**
+
+### 8.5 餐食 4 → 20 与 targetKcal
+
+- 四档目标（减脂 / 维持 / 增肌 / 耐力）× 五个餐位（早餐 / 午餐 / 晚餐 / 练前 / 练后），id `mt-cut-breakfast` … `mt-endurance-post-workout`，slug 去掉 `mt-` 前缀。
+- `targetKcal` **一个都不手填**：脚本解析 `foods.ts` 拿到每条食物的 kcal，按 `round(kcal × 克数 / 100)` 加总后写进去。20 个值：减脂 287/402/344/178/425，维持 538/561/585/317/493，增肌 897/852/829/509/805，耐力 624/748/797/417/621。
+- 它的用途仍是 §5 说的"漂移探测器"：`tests/unit/meals.test.ts` 每次都用 `resolveMealItems + sumMacros` 重算一遍，对不上就红。
+
+### 8.6 单测与验收证据
+
+| 项 | 结果 |
+|---|---|
+| `tests/unit/foods.test.ts` | 6 条：200 条且 id/slug 不重；每条带 `sourceRef.url` 与 `USDA FDC #`；数字与中文名非空；**fitFor 与阈值现算一致**（`fitForNote` 例外跳过）；七个分类都有条目；同一 fdcId 不重复 |
+| `tests/unit/meals.test.ts` | 6 条：20 条且 id/slug 不重；四档各 5 条；五个常用餐位各 ≥4 条；item 指向真实食物且克数 > 0；**targetKcal == 实算值**；note ≥ 15 字 |
+| 红验证 | 把 `mt-cut-breakfast` 的 287 改成 286、把 `f-beef-ground-93` 的 fitFor 清空 → 2 failed（`mt-cut-breakfast: 目标 286kcal，实算 287kcal`、`f-beef-ground-93: 写的是 []，按数字应是 [muscle-gain,fat-loss]`），还原后 12/12 绿 |
+| `npm run verify` | exit 0（lint + tsc + check:data + **66 条单测**） |
+| `npm run build` | exit 0，首屏仍 103 kB，餐食详情页静态生成 20 条 |
+| 生产服务实测 | `/nutrition` 200、食物卡片 **200**（`<article>` 计数 200）；`/nutrition/meals/cut-breakfast` 200 且显示 `kcal 287`（与 targetKcal 一致） |
+| `npm run audit:links` | 内部链接 254 条、**死链 0**、控制台错误 **0** |
+| `npm run audit:layout` | 12 路由 × 3 视口（390/768/1440）全过，无横向溢出 |
+| `npm run check:data` | 肌肉 60 / 器械 40 / 动作 120 / **食物 200** / **餐食 20**；200/200 可追溯，0 ERROR 0 WARN |
+

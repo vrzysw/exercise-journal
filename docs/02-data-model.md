@@ -94,10 +94,11 @@ listEquipmentUsageForMuscle(id)   // 二级：肌肉 → 动作 → exercise.equ
 |---|---|---|
 | `macrosPer100g` | `{ kcal, proteinG, carbG, fatG, fiberG? }` | 每 100g 可食部 |
 | `servingLabel` | `string` | "1 个约 50g"，只做文字，不换算 |
-| `data` | `Provenance` | **全部 verified=false**，note 写"示例值" |
+| `data` | `Provenance` | 食物全部 `verified:true`，`sourceRef` 指 USDA FDC 条目（fdcId + 官方英文名 + nutrients 页 URL）；200 条里 199 条 SR Legacy、1 条 Foundation |
 | `MealTemplate.items` | `{ foodId, grams }[]` | 只存外键 + 克数，不复制营养素 |
+| `MealTemplate.targetKcal` | `number \| null` | 只做**漂移探测器**：由脚本按 USDA 真值算出后写入，手改会让单测红 |
 
-餐食合计热量由 `resolveMealItems()` + `sumMacros()` 现算，**不落库**。
+餐食合计热量由 `resolveMealItems()` + `sumMacros()` 现算，**不落库**；`tests/unit/meals.test.ts` 每次比对 `targetKcal` 与实算值。
 
 ### 3.5 JournalStore（日志，第 6 步实现存储）
 

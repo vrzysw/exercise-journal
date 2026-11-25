@@ -73,9 +73,13 @@
   - 实测：`check:data` → `肌肉 60 / 器械 40 / 动作 120 / 食物 14 / 餐食 4`，0 ERROR 0 WARN；`npm run verify` exit 0（**54 单测**，新增 6 条器械不变量）；`npm run build` exit 0，首屏 103 kB；`/equipment` 卡片 40 且每张带「编辑内容」；`/equipment/leg-extension-machine` 200、`/equipment/training-mat` 可用动作 12 条；`audit:links` 238 条无死链、控制台 0 错；`audit:layout` 36 组全过。
   - 红验证：把 `COMMON` 改成 `verified: true` → `tests/unit/equipment.test.ts` 红（exit 1），还原后 54 全绿。
   - 偏差：① **没按原文清单补 sled/rower/gym ball/hammer strength**——动作库没有对应动作，补进来只会制造「还没有用到这台器械的动作」的死页；改按「120 条动作倒推」补真身（腿屈伸机/腿弯举机/提踵机/牧师凳/T 杠架/地雷管/助力引体机/吊环/悬挂带/GHD 等）；② 顺手校准 47 条动作的 `equipmentIds`（之前腿屈伸挂 `e-cable-machine`、9 条垫上动作挂空），校准后 40 台**每台都有动作引用**；③ `EquipmentForm` 扩了 `box`/`mat`/`accessory` 三个形态，否则垫子、跳箱、配件只能硬塞进 bench/rack；④ 器械 `usage` 从「verified:true + 待复核」改成 `verified:false` + note（原文自相矛盾），卡片/详情亮「编辑内容」——肌肉不加此角标，它已有「已校对/待校对」。
-- [ ] **M1-4 食物 14→200（只认 USDA）** — 扩 `TARGETS` 到 200 条紧正则（生鲜为主，排除熟制/冷冻/Branded）；脚本产出候选清单 → 人工过目 → 落库，全部 `usda(fdcId, description)`；按既有阈值重算 `fitFor`；餐食 4→20 并重算 `targetKcal`。
+- [x] **M1-4 食物 14→200（只认 USDA）** — 扩 `TARGETS` 到 200 条紧正则（生鲜为主，排除熟制/冷冻/Branded）；脚本产出候选清单 → 人工过目 → 落库，全部 `usda(fdcId, description)`；按既有阈值重算 `fitFor`；餐食 4→20 并重算 `targetKcal`。
   - 验收：`check:data` 报 200/200 可追溯；抽 5 条与 FDC 网页核对一致；中性食材计数自洽。
   - 风险：单条匹配错（阶段一踩过 frozen / New Zealand / 薯球三次）→ 保留"候选全列 + 人工确认"。
+  - 实测：`check:data` → `肌肉 60 / 器械 40 / 动作 120 / 食物 200 / 餐食 20`，**200/200 可追溯、0 ERROR 0 WARN**；`npm run verify` exit 0（**66 单测**，新增 12 条：foods 6 + meals 6）；`build` exit 0，首屏仍 103 kB，20 个餐食详情页静态生成；`/nutrition` `<article>` 计数 **200**；`/nutrition/meals/cut-breakfast` 200 且 `kcal 287` = `targetKcal 287`；`audit:links` 254 条无死链、控制台 0 错；`audit:layout` 12×3 全过。
+  - 红验证：`targetKcal` 287→286 + `f-beef-ground-93` 的 fitFor 清空 → 2 failed（`mt-cut-breakfast: 目标 286kcal，实算 287kcal`、`f-beef-ground-93: 写的是 []，按数字应是 [muscle-gain,fat-loss]`），还原后 12/12 绿。
+  - 抽检：独立脚本从 `foods.ts` 随机抽 20 条、绕开生成器直接重扫 `food_nutrient.csv` 复算五个数字 → **不一致 0 条**（Foundation 条目会被显式跳过，不留假通过）。
+  - 偏差：① 用户批准「脚本全自动 + 抽 20 条核对」替代施工图的"人工过目 200 条"，发现一条真错（麦芽糊精匹到乳清蛋白粉，FDC 共用被 check-data 抓到）；② `targetKcal` 一律由脚本按 USDA 真值算出后写入，不手填；③ 餐食按「四档目标 × 五个餐位」组织成 20 条，施工图只说"4→20"没规定结构；④ 首轮 28 条 NO MATCH 全部靠"先导出全部候选条目再写紧正则"改准，这条经验写进 `docs/06-nutrition.md §8.1`。
 - [ ] **M1-5 视觉资产：自绘 SVG** — `src/components/atlas/`：`MuscleMap`（按 region 轮廓 + 肌群高亮）、`EquipmentGlyph`（按 `EquipmentForm` 10 种）、`FoodGlyph`（按 `FoodCategory` 7 种）；接入卡片与详情头；语义属性齐全。
   - 验收：无外部图片请求；深色底对比度 ≥3:1；三视口不溢出；首屏 JS 增幅 <5kB。
   - 风险：容易画得"可爱"而不专业 → 先做 3 个评审风格，不满意退回纯排版。
@@ -165,3 +169,4 @@
 | 2026-11-25 | M1-1 | NCBI/StatPearls 整批反爬，换「能打开且正文有原句」的来源；35 条出处收成一张 `M1` 常量表；label 禁用 ASCII 单引号（会截断 cite 正则） |
 | 2026-11-25 | M1-2 | 120 条动作全部标 `verified:false`「编辑内容」；六个模式只做下界（≥15）不做均分；呼吸类动作挂 carry、踝外翻挂 squat、髋外展挂 rotate，理由写进文件头 |
 | 2026-11-25 | M1-3 | 器械按「动作倒推」补 26 台而非照搬清单（不进 sled/rower/gym ball，避免死页）；顺手校准 47 条动作的 equipmentIds；EquipmentForm 扩 box/mat/accessory；器械 usage 改 verified:false |
+| 2026-11-25 | M1-4 | 200 条食物走本地 SR Legacy CSV 离线抽取（不碰 429 的 API）；用户批准「全自动 + 抽 20 条核对」替代逐条人工过目；餐食按「四档目标 × 五个餐位」组织；`targetKcal` 一律脚本按真值算出、手改即红 |

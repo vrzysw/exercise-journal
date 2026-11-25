@@ -58,7 +58,7 @@ export default async function NutritionPage({
   const neutralCount = allFoods.filter((f) => f.fitFor.length === 0).length;
 
   const emptyHints: string[] = [];
-  if (meals.length === 0) emptyHints.push("这个餐次下还没有餐食组合——示例库只有 4 组，覆盖早餐/午餐/加餐/练后。");
+  if (meals.length === 0) emptyHints.push("这个餐次下还没有餐食组合——现有 20 组按四档目标 × 五个餐位组织，覆盖早餐/午餐/晚餐/练前/练后。");
   if (foods.length === 0) {
     emptyHints.push("这个「类别 × 适用性」组合下没有食物。这是内容缺口，不是筛选写错了。");
   }
@@ -180,7 +180,7 @@ export default async function NutritionPage({
             <span className="text-ink/90"> scripts/check-data.mjs</span> 会反向复核标签与数字是否一致。
           </p>
           <p>
-            食物没有单开详情页：14 条食物各自看一页是空房间，卡片上的信息已经够用。等食物库扩到 100 条以上再考虑。
+            食物没有单开详情页：200 条食物各自开一页，翻起来比筛选更累，卡片上的信息已经够用（名称、份量、每 100g 宏量、可追溯的 FDC 条目名）。等有「按食物看能配进哪些餐食」这类反向查询需求时再开页。
           </p>
         </div>
       </section>
