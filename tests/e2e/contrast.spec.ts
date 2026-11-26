@@ -67,4 +67,20 @@ test.describe("实心按钮/激活态：字必须看得见", () => {
       expect(ratio, `${path} 的 ${selector} 对比度只有 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
     }
   });
+
+  test("计划页：实心橙底的「+ 新建计划」与「存下这份计划」字都看得见", async ({ page }) => {
+    await page.goto("/journal/routines");
+    const newRoutine = page.locator('a[href="/journal/routines/new"]').first();
+    await expect(newRoutine).toBeVisible();
+    const a = await measure(newRoutine);
+    expect(a.color, `「+ 新建计划」文字色与底色相同（${a.color} / ${a.background}）`).not.toBe(a.background);
+    expect(a.ratio, `「+ 新建计划」对比度只有 ${a.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+
+    await page.goto("/journal/routines/new");
+    const save = page.getByRole("button", { name: /存下这份计划/ }).first();
+    await expect(save).toBeVisible();
+    const b = await measure(save);
+    expect(b.color, `「存下这份计划」文字色与底色相同（${b.color} / ${b.background}）`).not.toBe(b.background);
+    expect(b.ratio, `「存下这份计划」对比度只有 ${b.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  });
 });
