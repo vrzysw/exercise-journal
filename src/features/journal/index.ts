@@ -6,4 +6,5 @@ export { WorkoutForm } from "./WorkoutForm";
 export { UndoBanner } from "./UndoBanner";
 export { BodyMetricPanel } from "./BodyMetricPanel";
 export { DietLogPanel } from "./DietLogPanel";
+export { FoodPicker } from "./FoodPicker";
 export { StorageNotice } from "./StorageNotice";

@@ -116,4 +116,13 @@ describe("首页：过期文案不许回来", () => {
     ).toBe(false);
     expect(DISCLAIMER_SRC, "免责声明没写删除后的撤销窗口").toContain("10 秒撤销");
   });
+
+  it("饮食能记了，首页与免责声明不许再说「饮食单条的增删」还没做", () => {
+    expect(
+      HOME_SRC.includes("饮食单条的增删"),
+      "首页还把饮食录入算进「还不能做」，但 M2-2 已经能记了",
+    ).toBe(false);
+    expect(HOME_SRC, "首页没写饮食可以逐条删").toContain("饮食逐条可删");
+    expect(DISCLAIMER_SRC, "免责声明没写饮食也可删与撤销").toContain("饮食逐条可删");
+  });
 });

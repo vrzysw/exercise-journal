@@ -1,7 +1,7 @@
-# 07 · 健身日志模块（步骤 6）
+﻿# 07 · 健身日志模块（步骤 6）
 
 > 本阶段范围：训练日志**可创建、可列表、可详情、可删除**；身体指标**可创建、可列表、可删除**；
-> 饮食日志**只读**。不做图表、不做编辑、不做跨设备同步。
+> 饮食日志可写（M2-2 起）：只能从食物库选、按克数与 USDA 每 100g 现算，逐条删除可撤销。不做图表、不做跨设备同步。
 >
 > 全程不写任何"个性化训练/营养建议"——训练内容与营养数据只作知识参考，非医疗建议。
 
@@ -16,7 +16,7 @@
 | `/journal/workout/[id]` | `src/app/journal/workout/[id]/page.tsx` | 训练详情：按动作分块的组次表 + 备注 + 删除 |
 | `/journal/new` | `src/app/journal/new/page.tsx` | 新建训练（表单） |
 | `/journal/body` | `src/app/journal/body/page.tsx` | 身体指标：录入表单 + 历史表 |
-| `/journal/diet` | `src/app/journal/diet/page.tsx` | 饮食日志（只读 + 数据来源标注） |
+| `/journal/diet` | `src/app/journal/diet/page.tsx` | 饮食日志（可写 + 数据来源标注） |
 
 二级导航统一由 `src/features/journal/JournalTabs.tsx` 提供（概览 / 训练 / 饮食 / 身体 + 「+ 记一笔」）。
 四个分类共用一条底部 tab（移动端），但二级页各归各——混一页会变成"什么都放一点"的仪表盘。
@@ -51,7 +51,7 @@ src/features/journal/
   use-undo.ts           "use client" 10 秒撤销窗口（倒计时 + 过期）
   UndoBanner.tsx        "use client" 撤销条（role="status"）
   BodyMetricPanel.tsx   身体指标表单 + 历史表
-  DietLogPanel.tsx      饮食日志（只读）
+  DietLogPanel.tsx      饮食日志（可写，逐条删除 + 撤销）
 ```
 
 页面（`src/app/journal/**`）只做三件事：`metadata`、`PageHeader`、把面板拼起来。
@@ -69,7 +69,7 @@ src/features/journal/
 | `createWorkout(input)` / `updateWorkout(id, input)` / `deleteWorkout(id)` | 写 |
 | `restoreWorkout(log)` | 撤销删除；返回 `"restored" / "conflict" / "failed"`（见 §4.1） |
 | `listBodyMetrics()` / `createBodyMetric(input)` / `deleteBodyMetric(id)` | 写 |
-| `listDietEntries()` | **只读** |
+| `listDietEntries()` | 读 |
 | `summarizeWorkout(log)` | 派生：动作数 / 组数 / 总容量 / 最重一组 |
 | `clearJournal()` | 清库 |
 
@@ -110,11 +110,31 @@ src/features/journal/
 - 旧数据补齐是**惰性**的：`coerce()` 读到没有 `revision` 的记录就按 1 处理，
   不做一次性整体重写（迁移函数一旦失败，整份日志就没了；按条补齐可重复、可中断）。
 
-## 5. 为什么饮食日志只读（M2-2 起改口）
+## 5. 饮食日志：从只读到可写（M2-2）
 
-一条可用的饮食记录 = 食物检索 + 份量记忆 + 一餐多条目编辑 + 当日汇总对目标。
-四件事凑齐才算闭环，**做一半比不做更糟**：用户会开始记，然后发现记不准，然后不再记。
-所以本阶段只展示「某天某餐吃了多少克」这个数据形状，并在页面上把缺的四件事写清楚。
+上一版这一页是只读的，理由写在页面上：一条可用的饮食记录 = 食物检索 + 份量记忆 +
+一餐多条目编辑 + 当日汇总，四件事凑齐才算闭环，**做一半比不做更糟**。
+M2-2 把这四件事补上了，于是同一段话在这里正式改口：
+
+| 当时的缺口 | 现在的做法 | 位置 |
+|---|---|---|
+| 食物检索 | 只能从库里选（200 条），按中文名/英文名搜，**不许手打食物名** | `src/features/journal/FoodPicker.tsx` |
+| 份量记忆 | 50/100/150/200g 预设 + 可填任意克数；**最近 6 种吃过的排在前面** | 同上 |
+| 一餐多条目 | 每条一行，独立删除，互不影响 | `src/features/journal/DietLogPanel.tsx` |
+| 当日汇总 | 每个日期下方现算合计（kcal/蛋白/碳水/脂肪/纤维） | 同上 |
+
+**仍然不做的**：按目标算"今天还差多少"。目标值取决于体重、活动量、是否训练日，
+那属于复盘功能；这一版凑上去只会给出一个看起来很专业的错误数字。
+
+三条实现上的选择：
+
+1. **入参只有外键 + 克数**（`createDietEntry({ date, slot, foodId, grams })`），
+   宏量营养素一律由 `Food` 现算。允许调用方传数字，就会出现"页面算的"和"库里算的"
+   两份真值，而它们迟早不一致（100 g 鸡胸到底是 106 还是 165 kcal，全看哪份先写进去）。
+2. **校验在数据层**：克数 ≤ 0、> 5000 g、食物不在库里，全部在 `createDietEntry` 里拒绝。
+   表单能绕过（以后加"扫条码"之类的入口就会绕），而假克数会让当天合计变成一个查不出来的错数。
+3. **删除也要两击确认 + 10 秒撤销**，与训练记录一致。删错一条早餐的代价看着小，
+   但"我刚记的东西怎么没了"是丢信任最快的方式；能力不一致（训练能撤、饮食不能）本身也是缺陷。
 
 ## 6. 派生指标的语义
 
@@ -171,6 +191,26 @@ Playwright 的 webServer 起不来，测试"红"了但不是因为行为错。**
 | `npm run build` | exit 0，255 静态页，首屏共享 103 kB（零增幅） |
 | 红验证（`.cache/m2-1b-red.mjs break`） | ① `revision` 每次重置成 1 → **3 failed**（`expected 1 to be 2`）② 指纹把 `updatedAt` 算回去 → **1 failed**（`expected 'conflict' to be 'restored'`）；`restore` 后 104 全绿 |
 | 新增用例 | 新建为 1 / 改两次到 3；撤销保持原版本号；缺 `revision` 的老数据读作 1 且能正常编辑；内容相同仅时间戳不同不算冲突 |
+
+### 8.3 M2-2（饮食可写）的验收读数
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**118 单测 / 14 文件**（新增 `tests/unit/journal-diet.test.ts` 13 条 + `home-copy` 1 条） |
+| `npx playwright test` | **18 passed / 34.3 s**（新增 `tests/e2e/diet.spec.ts` 3 条：记一条 + 合计 / 再记一条累加 / 两击确认 + 撤销） |
+| `npm run build` | exit 0，255 静态页 |
+| `npm run audit:links` / `audit:layout` | 死链 0、控制台错误 0；12 路由 × 3 视口无横向溢出 |
+| 红验证（`.cache/m2-2-red.mjs break`） | ① 克数不取整 → 单测 **1 failed**（`expected 127.6 to be 128`）② 第一击不进确认态 → e2e **1 failed**（`Expected: "确认删除" / Received: "删除"`）；`restore` 后全绿 |
+| 新增用例 | 记 100 g 鸡胸读回一致且 id 以 `d-` 开头 / 克数四舍五入 / 入参只有 6 个字段（不许传宏量）/ 克数 ≤0 与 >5000 拒绝 / 食物不在库里拒绝不留孤儿 / 日期为空拒绝 / 删两次第二次返回 false / 撤销幂等且 id 与 createdAt 不变 / 同 id 被改过返回 conflict / 配额满返回 failed / 100 g 鸡胸 = 106 kcal、蛋白 22.5 g |
+
+红验证两次踩坑，都记在这里免得再犯：
+
+1. 第一次用「删掉整块 if」做破坏，`broken` 是空串 → `restore` 时 `split("")` 命中全文 8818 次，**还原失败**。
+   破坏片段必须非空，且能唯一定位。
+2. 第二次改成 `if (false && …)` → ESLint `no-constant-condition` 让 `next build` 直接失败，
+   验的是 lint 不是行为（与 M2-1 同一个坑）。最终用「第一次点击把 confirmId 设为 null」这种**真实可编译的错**做破坏。
+3. `setConfirmId(null)` 在成功删除分支里也有一份，去掉「命中恰好 1 次」的守卫就会误伤别的分支；
+   脚本现在对 `restore` 做了幂等处理（已是还原态就跳过）。
 
 红验证第二次踩坑：`revision: 1,` 在 `createWorkout` 里也有一份，脚本一开始用全局 replace，
 `restore` 时把 `createWorkout` 写成了 `(existing.revision ?? 1) + 1`（那里根本没有 `existing`），

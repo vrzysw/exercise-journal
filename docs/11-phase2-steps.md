@@ -107,9 +107,12 @@
   - 实测：`npm run verify` exit 0（**99 单测 / 13 文件**，新增 `tests/unit/journal-edit.test.ts` 6 条）；`npx playwright test` **15 passed / 32.1 s**（新增 `tests/e2e/journal-edit.spec.ts` 3 条）；`build` exit 0（255 页）；`audit:links` 死链 0 / 控制台错 0；`audit:layout` 12 路由 × 3 视口全过。截图 `.shots/m2-1/` 四张。
   - 红验证：`.cache/m2-1-red.mjs break` 让 `updateWorkout` 忽略新主题 → 单测 **5 failed**；让 `restoreWorkout` 永远返回 `"conflict"` → e2e「撤销」**failed**（`toHaveText` 期待旧标题）；`restore` 后全绿。
   - 偏差：① 施工图写 `EditWorkoutForm` 独立组件，实际把 `NewWorkoutForm` 升级成 `WorkoutForm`（新建/编辑共用，`mode` 区分），少一份重复表单；② 撤销冲突判定不用 `updatedAt` 而用 `fingerprint()` 显式比字段（create 与 update 可能同一毫秒，时间戳相等会漏判）；③ 删除写失败时不再切「已删除」屏（先落盘再改界面），并把 `deleteWorkout` 的返回值用起来；④ 红验证第一次把撤销改成 `return "conflict";` 导致 `outcome` 未使用 → `next build` 编译失败、playwright webServer 起不来：**故意搞坏也要能编译**，改成 `outcome === "ok" ? "conflict" : "failed"` 才验到行为。
-- [ ] **M2-2 饮食日志转可写** — `FoodPicker`（搜索 + 最近使用 + 份量预设 50/100/150/200g）；仓储加 `createDietEntry/deleteDietEntry`；当日合计复用既有 reduce。
+- [x] **M2-2 饮食日志转可写** — `FoodPicker`（搜索 + 最近使用 + 份量预设 50/100/150/200g）；仓储加 `createDietEntry/deleteDietEntry`；当日合计复用既有 reduce。
   - 验收：加 100g 鸡胸 → 当日 kcal +106；刷新仍在；取整规则与 `scaleMacros` 一致。
   - 说明：这是阶段一明确"暂不做"的项（原理由：完整闭环工作量大）；现在补，但**只做单机可写记录**，不做目标与建议。
+  - 实测：`verify` exit 0（**118 单测 / 14 文件**）、`playwright` **18 passed / 34.3 s**、`build` 255 页；e2e 用 `data-total-kcal` 断言当日合计（100g=106、150g=159、与 50g 累加=212）。
+  - 红验证：克数不取整 → 单测 1 failed（`expected 127.6 to be 128`）；第一击不进确认态 → e2e 1 failed（`Expected "确认删除" / Received "删除"`）。
+  - 偏差：① 施工图只写 `create/delete`，实际**另加了 `restoreDietEntry`**——删除要能撤销，能力不一致本身就是缺陷；② 入参固定在数据层校验（克数 ≤0、>5000g、食物不存在），不只信表单；③ 破坏脚本必须非空且可唯一命中，`restore` 要幂等（踩坑写进 `docs/07 §8.3`）。
 - [ ] **M2-3 身体指标趋势** — 删除/编辑 + `WeightTrend.tsx`（手写 SVG 折线，7/30/90 天切换，无图表库）。
   - 验收：种子 3 条画对；空/单点有兜底文案。
 - [ ] **M2-4 计划（Routine）与开练** — 新领域实体 `Routine{id,name,items[{exerciseId,targetSets,targetReps,note}]}` + CRUD + `/journal/routines`；"从计划开练"预填 `NewWorkoutForm`；`ROUTES` 增 3 条，`ROUTE_COUNT` 自动跟随。

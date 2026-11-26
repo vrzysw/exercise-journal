@@ -3,24 +3,49 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ROUTES } from "@/lib/routes";
-import { getFoodIndex, scaleMacros } from "@/data/repositories";
-import { MEAL_SLOT_LABELS, type Food, type MacroPer100g, type MealSlot } from "@/domain";
+import {
+  deleteDietEntry,
+  getFoodIndex,
+  restoreDietEntry,
+  scaleMacros,
+} from "@/data/repositories";
+import {
+  MEAL_SLOT_LABELS,
+  type DietLogEntry,
+  type Food,
+  type MacroPer100g,
+  type MealSlot,
+} from "@/domain";
 import { MacroRow } from "@/features/nutrition";
 import { EmptyState, SectionTitle, formatDate } from "./Parts";
+import { FoodPicker } from "./FoodPicker";
+import { UndoBanner } from "./UndoBanner";
 import { useDietEntries } from "./useJournal";
+import { useUndoWindow } from "./use-undo";
 
 /**
- * 饮食日志（本阶段**只读**）。
+ * 饮食日志（M2-2 起可写）。
  *
- * 为什么不做录入：一条可用的饮食记录 = 食物检索 + 份量记忆 + 每日汇总 +
- * 一餐多条目编辑。这四件事凑齐才算闭环，做一半比不做更糟——
- * 用户会开始记，然后发现记不准，然后不再记。
- * 所以这一页只做「展示已有条目 + 说清为什么还不能记」，
- * 录入留到真正要接营养目标那一刻。
+ * 上一版这里是只读的，横幅写着「做一半比不做更糟」。现在补齐了那四件事：
+ *   1. 食物检索 → `FoodPicker` 的搜索框（只能从库里选）；
+ *   2. 份量记忆 → 50/100/150/200g 预设 + 最近用过的食物；
+ *   3. 一餐多条目 → 每条独立一行，删一条不影响别的；
+ *   4. 当日汇总 → 每条日期下方现算合计。
+ *
+ * 仍然不做的事：按目标算「今天还差多少」。目标值取决于体重、活动量、训练日，
+ * 那属于 M4 的复盘功能，这一版凑上去只会给出一个看起来很专业的错误数字。
  */
 export function DietLogPanel() {
-  const { items, loading } = useDietEntries();
+  const { items, loading, reload } = useDietEntries();
   const [foods, setFoods] = useState<ReadonlyMap<string, Food> | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<{ entry: DietLogEntry; label: string } | null>(
+    null,
+  );
+  const undo = useUndoWindow();
+  const [undoError, setUndoError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -57,26 +82,70 @@ export function DietLogPanel() {
       }));
   }, [items]);
 
+  async function handleDelete(entry: DietLogEntry, label: string) {
+    if (confirmId !== entry.id) {
+      setConfirmId(entry.id);
+      setError(null);
+      return;
+    }
+    setBusyId(entry.id);
+    setError(null);
+    try {
+      const ok = await deleteDietEntry(entry.id);
+      if (!ok) {
+        setError("没删掉：浏览器没让写本地存储（无痕模式或配额满了）");
+        return;
+      }
+      setConfirmId(null);
+      setSnapshot({ entry, label });
+      undo.start(label);
+      await reload();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleUndo() {
+    if (!snapshot) return;
+    const outcome = await restoreDietEntry(snapshot.entry);
+    if (outcome === "restored") {
+      setSnapshot(null);
+      setUndoError(null);
+      undo.clear();
+      await reload();
+      return;
+    }
+    setUndoError(
+      outcome === "conflict"
+        ? "这条已经被别的标签页写过，没有覆盖它"
+        : "恢复失败：浏览器不让你写本地存储",
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="border border-accent/30 border-l-2 bg-accent/[0.06] px-4 py-3">
-        <p className="text-[11px] leading-relaxed text-ink/80">
-          <b className="text-accent">本阶段饮食日志只读。</b>
-          下面这些条目是示例数据，用来说明「食物库 + 某天吃了多少克」这个数据形状能跑通。
-          真正要能记，还差四件事：
-          <span className="text-muted">
-            食物检索、份量记忆、一餐多条目编辑、当日汇总对目标
-          </span>
-          ——做一半比不做更糟，所以先放着。
-        </p>
-      </div>
+      <FoodPicker onSaved={() => void reload()} />
+
+      {snapshot && undo.pending && (
+        <UndoBanner
+          label={`${snapshot.entry.grams} g ${snapshot.label}`}
+          secondsLeft={undo.secondsLeft}
+          onUndo={handleUndo}
+          onDismiss={() => {
+            setSnapshot(null);
+            undo.clear();
+          }}
+        />
+      )}
+      {undoError && <p className="text-[11px] text-accent">{undoError}</p>}
+      {error && <p className="text-[11px] text-accent">{error}</p>}
 
       {loading ? (
         <p className="py-8 text-center text-[12px] text-muted/60">读取本地日志…</p>
       ) : days.length === 0 ? (
         <EmptyState
           title="还没有任何饮食条目"
-          hint="本阶段没有录入入口。要查食物营养数据请去 /nutrition。"
+          hint="上面选一种食物、填克数就能记下第一条。不知道吃什么可以先去 /nutrition 看看库里有 200 条。"
         />
       ) : (
         days.map((day) => {
@@ -129,11 +198,32 @@ export function DietLogPanel() {
                           {entry.grams} g
                         </span>
                       </div>
-                      {macros && (
-                        <span className="shrink-0 font-mono text-[11px] text-muted">
-                          {macros.kcal} kcal · 蛋白 {macros.proteinG} g
-                        </span>
-                      )}
+                      <div className="flex shrink-0 items-baseline gap-3">
+                        {macros && (
+                          <span className="font-mono text-[11px] text-muted">
+                            {macros.kcal} kcal · 蛋白 {macros.proteinG} g
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleDelete(entry, food ? food.nameZh : "这条记录")
+                          }
+                          disabled={busyId === entry.id}
+                          aria-label={`删除 ${food ? food.nameZh : "这条记录"}`}
+                          className={`text-[10px] transition-colors disabled:opacity-50 ${
+                            confirmId === entry.id
+                              ? "text-accent underline"
+                              : "text-muted/60 hover:text-accent"
+                          }`}
+                        >
+                          {busyId === entry.id
+                            ? "删除中…"
+                            : confirmId === entry.id
+                              ? "确认删除"
+                              : "删除"}
+                        </button>
+                      </div>
                     </div>
                     {food?.data.verified && (
                       <span className="text-[9px] text-muted/50">
@@ -144,7 +234,11 @@ export function DietLogPanel() {
                 ))}
               </ul>
 
-              <div className="flex flex-wrap items-baseline gap-3 border border-line bg-surface/30 px-4 py-2.5">
+              <div
+                data-day-total={day.date}
+                data-total-kcal={dayTotal.kcal}
+                className="flex flex-wrap items-baseline gap-3 border border-line bg-surface/30 px-4 py-2.5"
+              >
                 <span className="text-[11px] font-bold text-ink">当日合计</span>
                 <MacroRow macros={dayTotal} unit={null} dense />
               </div>
@@ -158,7 +252,7 @@ export function DietLogPanel() {
           去食物库查营养数据 →
         </Link>
         <span className="text-[10px] text-muted/60">
-          营养数值来自 USDA FoodData Central；示例摄入量不代表任何建议，非医疗建议。
+          营养数值来自 USDA FoodData Central；删掉一条有 10 秒后悔窗口。示例摄入量不代表任何建议，非医疗建议。
         </span>
       </div>
     </div>

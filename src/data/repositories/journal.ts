@@ -4,6 +4,7 @@ import type {
   Id,
   IsoDate,
   JournalStore,
+  MealSlot,
   WorkoutLog,
   WorkoutSet,
 } from "@/domain";
@@ -17,6 +18,7 @@ import {
   writeStore,
   type WriteOutcome,
 } from "@/data/storage/journal-storage";
+import { getFoodById } from "./nutrition";
 
 /**
  * 日志仓储（写）。与 library 域的三个仓储最大的不同：
@@ -53,6 +55,20 @@ export interface BodyMetricInput {
   bodyFatPct?: number | null;
   waistCm?: number | null;
   note?: string | null;
+}
+
+/**
+ * 记一条饮食的入参。
+ *
+ * 只收外键 + 克数：宏量营养素一律由 `Food` 现算，不接受调用方传进来的数字。
+ * 理由跟训练记录一样——一旦允许传，就会出现"页面算的"和"库里算的"两份真值，
+ * 而它们迟早不一致（100g 鸡胸到底 106 还是 165 kcal，全看哪份先写进去）。
+ */
+export interface DietEntryInput {
+  date: IsoDate;
+  slot: MealSlot;
+  foodId: string;
+  grams: number;
 }
 
 /* ------------------------------------------------------------------ *
@@ -279,6 +295,61 @@ export async function deleteBodyMetric(id: string): Promise<boolean> {
   const store = readStore();
   if (!store.bodyMetrics[id]) return false;
   return persistQuietly({ ...store, bodyMetrics: removeKey(store.bodyMetrics, id) }) === "ok";
+}
+
+/* ------------------------------------------------------------------ *
+ * 饮食条目（M2-2 起可写）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 记一条饮食。
+ *
+ * 校验放在这里而不是只放在表单里：表单能绕过（换了别的入口、以后加了快捷录入），
+ * 而"克数 ≤ 0"和"食物不在库里"会让当天的合计算出一个假数——那种错比报错更难查。
+ */
+export async function createDietEntry(input: DietEntryInput): Promise<DietLogEntry> {
+  if (!input.date) throw new Error("日期不能为空");
+  if (!input.foodId) throw new Error("先选一种食物");
+  if (!Number.isFinite(input.grams) || input.grams <= 0) throw new Error("克数必须是正数");
+  if (input.grams > 5000) throw new Error("一次记 5 kg 以上，先核对一下克数");
+
+  const food = await getFoodById(input.foodId);
+  if (!food) throw new Error("这种食物不在营养库里");
+
+  const entry: DietLogEntry = {
+    id: newId("d"),
+    date: input.date,
+    slot: input.slot,
+    foodId: input.foodId,
+    grams: Math.round(input.grams),
+    createdAt: nowIso(),
+  };
+
+  const store = readStore();
+  persistOrThrow({ ...store, dietEntries: { ...store.dietEntries, [entry.id]: entry } });
+  return entry;
+}
+
+export async function deleteDietEntry(id: string): Promise<boolean> {
+  const store = readStore();
+  if (!store.dietEntries[id]) return false;
+  return persistQuietly({ ...store, dietEntries: removeKey(store.dietEntries, id) }) === "ok";
+}
+
+/** 撤销删除一条饮食；三态语义与 `restoreWorkout` 一致 */
+export async function restoreDietEntry(
+  entry: DietLogEntry,
+): Promise<"restored" | "conflict" | "failed"> {
+  const store = readStore();
+  const existing = store.dietEntries[entry.id];
+  if (existing && dietFingerprint(existing) !== dietFingerprint(entry)) return "conflict";
+  const outcome = persistQuietly({ ...store, dietEntries: { ...store.dietEntries, [entry.id]: entry } });
+  return outcome === "ok" ? "restored" : "failed";
+}
+
+/** 饮食条目的内容指纹；`createdAt` 不进指纹，理由同 `fingerprint()` */
+function dietFingerprint(entry: DietLogEntry): string {
+  return JSON.stringify([entry.id, entry.date, entry.slot, entry.foodId, entry.grams]);
 }
 
 /** 清空全部日志（含示例数据）——设置页/首次提示用 */
