@@ -272,23 +272,94 @@ function fingerprint(log: WorkoutLog): string {
   ]);
 }
 
-export async function createBodyMetric(input: BodyMetricInput): Promise<BodyMetric> {
+/**
+ * 身体指标入参归一化。
+ *
+ * 抽成一个函数是因为 create 与 update 都要校验：两份校验迟早会漂移，
+ * 而「体脂 700%」这种脏数据一旦落库，趋势图的纵轴就被它拉成一条直线。
+ */
+function normalizeBodyMetricInput(input: BodyMetricInput) {
   if (!input.date) throw new Error("测量日期不能为空");
   if (!Number.isFinite(input.weightKg) || input.weightKg <= 0) throw new Error("体重必须是正数");
 
-  const metric: BodyMetric = {
-    id: newId("b"),
+  const bodyFatPct = input.bodyFatPct ?? null;
+  if (bodyFatPct != null && (!Number.isFinite(bodyFatPct) || bodyFatPct <= 0 || bodyFatPct > 70)) {
+    throw new Error("体脂率要在 0–70% 之间；没有设备就别填，猜的数字比空着更糟");
+  }
+
+  const waistCm = input.waistCm ?? null;
+  if (waistCm != null && (!Number.isFinite(waistCm) || waistCm <= 0 || waistCm > 300)) {
+    throw new Error("腰围要在 0–300 cm 之间");
+  }
+
+  return {
     date: input.date,
     weightKg: input.weightKg,
-    bodyFatPct: input.bodyFatPct ?? null,
-    waistCm: input.waistCm ?? null,
+    bodyFatPct,
+    waistCm,
     note: input.note?.trim() ? input.note.trim() : null,
+  };
+}
+
+export async function createBodyMetric(input: BodyMetricInput): Promise<BodyMetric> {
+  const fields = normalizeBodyMetricInput(input);
+
+  const metric: BodyMetric = {
+    id: newId("b"),
+    ...fields,
     createdAt: nowIso(),
+    revision: 1,
   };
 
   const store = readStore();
   persistOrThrow({ ...store, bodyMetrics: { ...store.bodyMetrics, [metric.id]: metric } });
   return metric;
+}
+
+/** 改一次测量；整条覆盖，不做字段级 diff（理由同 `updateWorkout`） */
+export async function updateBodyMetric(
+  id: string,
+  input: BodyMetricInput,
+): Promise<BodyMetric | null> {
+  const store = readStore();
+  const existing = store.bodyMetrics[id];
+  if (!existing) return null;
+
+  const fields = normalizeBodyMetricInput(input);
+  const next: BodyMetric = {
+    ...existing,
+    ...fields,
+    revision: (existing.revision ?? 1) + 1,
+  };
+
+  persistOrThrow({ ...store, bodyMetrics: { ...store.bodyMetrics, [id]: next } });
+  return next;
+}
+
+/** 撤销删除一条测量；三态语义与 `restoreWorkout` 一致 */
+export async function restoreBodyMetric(
+  metric: BodyMetric,
+): Promise<"restored" | "conflict" | "failed"> {
+  const store = readStore();
+  const existing = store.bodyMetrics[metric.id];
+  if (existing && bodyFingerprint(existing) !== bodyFingerprint(metric)) return "conflict";
+  const outcome = persistQuietly({
+    ...store,
+    bodyMetrics: { ...store.bodyMetrics, [metric.id]: metric },
+  });
+  return outcome === "ok" ? "restored" : "failed";
+}
+
+/** 测量的内容指纹；`createdAt`/`revision` 不进指纹，理由同 `fingerprint()` */
+function bodyFingerprint(metric: BodyMetric): string {
+  return JSON.stringify([
+    metric.id,
+    metric.date,
+    metric.weightKg,
+    metric.waistCm ?? null,
+    metric.bodyFatPct ?? null,
+    metric.note ?? null,
+  ]);
 }
 
 export async function deleteBodyMetric(id: string): Promise<boolean> {

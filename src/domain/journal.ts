@@ -65,6 +65,11 @@ export interface BodyMetric {
   waistCm: number | null;
   note: string | null;
   createdAt: IsoDateTime;
+  /**
+   * 版本号（M2-3 补）：新建为 1，每次保存 +1，撤销删除保持原号。
+   * 与 `WorkoutLog.revision` 同一个约定：现在只存不用，M3 接后端时 `(id, revision)` 是版本主键。
+   */
+  revision: number;
 }
 
 /**

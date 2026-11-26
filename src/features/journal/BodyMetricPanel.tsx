@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { createBodyMetric, deleteBodyMetric } from "@/data/repositories";
+import {
+  createBodyMetric,
+  deleteBodyMetric,
+  restoreBodyMetric,
+  updateBodyMetric,
+} from "@/data/repositories";
+import type { BodyMetric } from "@/domain";
 import { isDemoId } from "@/domain";
 import {
   EmptyState,
@@ -14,14 +20,19 @@ import {
   inputClass,
   todayIso,
 } from "./Parts";
+import { UndoBanner } from "./UndoBanner";
+import { useUndoWindow } from "./use-undo";
 import { useBodyMetrics } from "./useJournal";
+import { WeightTrend } from "./WeightTrend";
 
 /**
- * 身体指标：一个表单 + 一张表。
+ * 身体指标：一张趋势图、一个表单、一张表。
  *
  * 只强制两个字段（日期、体重），其余可选：
  *   体脂率在没有专业设备时基本都是错的，腰围才是普通人能量准的第二个指标。
  *   所以体脂空着比瞎填好——页面显示「—」而不是 0。
+ *
+ * M2-3 起可编辑（整条覆盖，不做字段级 diff）与可撤销（删除后 10 秒内存窗口）。
  */
 export function BodyMetricPanel() {
   const { items, loading, reload } = useBodyMetrics();
@@ -30,15 +41,37 @@ export function BodyMetricPanel() {
   const [waistCm, setWaistCm] = useState("");
   const [bodyFatPct, setBodyFatPct] = useState("");
   const [note, setNote] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<BodyMetric | null>(null);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const undo = useUndoWindow();
 
   const latest = items[0] ?? null;
   const first = items[items.length - 1] ?? null;
   const latestWeight = latest?.weightKg ?? null;
   const firstWeight = first?.weightKg ?? null;
   const span = latestWeight != null && firstWeight != null && items.length > 1 ? latestWeight - firstWeight : null;
+
+  function resetForm() {
+    setWeightKg("");
+    setWaistCm("");
+    setBodyFatPct("");
+    setNote("");
+    setEditingId(null);
+  }
+
+  function startEdit(metric: BodyMetric) {
+    setEditingId(metric.id);
+    setDate(metric.date);
+    setWeightKg(String(metric.weightKg));
+    setWaistCm(metric.waistCm == null ? "" : String(metric.waistCm));
+    setBodyFatPct(metric.bodyFatPct == null ? "" : String(metric.bodyFatPct));
+    setNote(metric.note ?? "");
+    setError(null);
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -50,20 +83,30 @@ export function BodyMetricPanel() {
       return;
     }
 
+    const input = {
+      date,
+      weightKg: weight,
+      waistCm: waistCm.trim() ? Number(waistCm) : null,
+      bodyFatPct: bodyFatPct.trim() ? Number(bodyFatPct) : null,
+      note: note.trim() || null,
+    };
+
     setBusy(true);
     try {
-      await createBodyMetric({
-        date,
-        weightKg: weight,
-        waistCm: waistCm.trim() ? Number(waistCm) : null,
-        bodyFatPct: bodyFatPct.trim() ? Number(bodyFatPct) : null,
-        note: note.trim() || null,
-      });
-      setWeightKg("");
-      setWaistCm("");
-      setBodyFatPct("");
-      setNote("");
+      if (editingId) {
+        const next = await updateBodyMetric(editingId, input);
+        if (!next) {
+          setError("这条记录已经不在了（可能在别的标签页被删掉）。");
+          setBusy(false);
+          return;
+        }
+      } else {
+        await createBodyMetric(input);
+        // 新建才清空表单：编辑时清空会让"改完想再调一点"变成重新填
+        resetForm();
+      }
       await reload();
+      if (editingId) resetForm();
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
     } finally {
@@ -71,12 +114,41 @@ export function BodyMetricPanel() {
     }
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(metric: BodyMetric) {
     setBusy(true);
-    await deleteBodyMetric(id);
-    await reload();
-    setPendingDelete(null);
+    setUndoError(null);
+    const ok = await deleteBodyMetric(metric.id);
     setBusy(false);
+    setPendingDelete(null);
+
+    if (!ok) {
+      setUndoError("没删掉：浏览器没让写本地存储（无痕模式、或站点数据被禁用）。");
+      return;
+    }
+
+    setSnapshot(metric);
+    undo.start(`${formatDate(metric.date)} · ${formatWeight(metric.weightKg)}`);
+    if (editingId === metric.id) resetForm();
+    await reload();
+  }
+
+  async function handleUndo() {
+    if (!snapshot) return;
+    const result = await restoreBodyMetric(snapshot);
+    if (result === "restored") {
+      setSnapshot(null);
+      undo.clear();
+      setUndoError(null);
+      await reload();
+      return;
+    }
+    setUndoError(
+      result === "conflict"
+        ? "恢复失败：同一天已经有另一条记录占了这个位置。"
+        : "恢复失败：浏览器没让写本地存储。",
+    );
+    setSnapshot(null);
+    undo.clear();
   }
 
   return (
@@ -92,8 +164,32 @@ export function BodyMetricPanel() {
         ]}
       />
 
+      {snapshot && undo.pending && (
+        <UndoBanner
+          label={`${formatDate(snapshot.date)} · ${formatWeight(snapshot.weightKg)}`}
+          secondsLeft={undo.secondsLeft}
+          onUndo={() => void handleUndo()}
+          onDismiss={() => {
+            setSnapshot(null);
+            undo.clear();
+          }}
+        />
+      )}
+      {undoError && (
+        <p role="alert" className="text-[11px] text-accent">
+          {undoError}
+        </p>
+      )}
+
+      <WeightTrend metrics={items} />
+
       <section className="flex flex-col gap-3">
-        <SectionTitle index="01" label="记一次" en="New entry" />
+        <SectionTitle
+          index="01"
+          label={editingId ? "改这一次" : "记一次"}
+          en={editingId ? "Edit entry" : "New entry"}
+          aside={editingId ? "保存就是覆盖，没有版本历史" : undefined}
+        />
         <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="日期 Date">
             <input
@@ -149,14 +245,24 @@ export function BodyMetricPanel() {
             />
           </Field>
 
-          <div className="flex items-end">
+          <div className="flex items-end gap-2">
             <button
               type="submit"
               disabled={busy}
-              className="w-full border border-accent bg-accent px-4 py-2 text-[12px] font-bold text-[rgb(var(--accent-ink))] transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="flex-1 border border-accent bg-accent px-4 py-2 text-[12px] font-bold text-[rgb(var(--accent-ink))] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              {busy ? "保存中…" : "记下来"}
+              {busy ? "保存中…" : editingId ? "保存修改" : "记下来"}
             </button>
+            {editingId && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={resetForm}
+                className="border border-line px-3 py-2 text-[12px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50"
+              >
+                取消
+              </button>
+            )}
           </div>
         </form>
         {error && (
@@ -189,7 +295,14 @@ export function BodyMetricPanel() {
             </thead>
             <tbody>
               {items.map((m) => (
-                <tr key={m.id} className="border-b border-line/50 align-baseline">
+                <tr
+                  key={m.id}
+                  className={
+                    editingId === m.id
+                      ? "border-b border-line/50 bg-accent/[0.06] align-baseline"
+                      : "border-b border-line/50 align-baseline"
+                  }
+                >
                   <td className="py-2 pr-3 font-mono text-[12px] text-muted/70">{formatDate(m.date)}</td>
                   <td className="py-2 pr-3 font-mono text-[12px] font-bold text-ink">
                     {formatWeight(m.weightKg)}
@@ -214,7 +327,7 @@ export function BodyMetricPanel() {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void handleDelete(m.id)}
+                          onClick={() => void handleDelete(m)}
                           className="text-[11px] text-accent hover:underline disabled:opacity-50"
                         >
                           确认删
@@ -228,13 +341,22 @@ export function BodyMetricPanel() {
                         </button>
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setPendingDelete(m.id)}
-                        className="text-[11px] text-muted/40 hover:text-accent"
-                      >
-                        删
-                      </button>
+                      <span className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(m)}
+                          className="text-[11px] text-muted/50 hover:text-accent"
+                        >
+                          改
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(m.id)}
+                          className="text-[11px] text-muted/40 hover:text-accent"
+                        >
+                          删
+                        </button>
+                      </span>
                     )}
                   </td>
                 </tr>

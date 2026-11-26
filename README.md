@@ -103,7 +103,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | 4.5 | 动作库独立页 + 食物增/减脂适用性 → [docs/05-exercises.md](docs/05-exercises.md) | ✅ |
 | 5 | 健身用餐（USDA 溯源食物库 + 餐食组合 + 详情）→ [docs/06-nutrition.md](docs/06-nutrition.md) | ✅ |
 | 5.5 | 肌肉扩容到 25 块并逐条给出处（StatPearls）→ [docs/03-muscles.md](docs/03-muscles.md) | ✅ |
-| 6 | 健身日志（训练可增删改 + 体重可增删 + 饮食可逐条记与删，删除均可撤销）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
+| 6 | 健身日志（训练可增删改 + 体重可增删改与趋势图 + 饮食可逐条记与删，删除均可撤销）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
 | 7 | 联调验收 + 扩展指引 → [docs/08-acceptance.md](docs/08-acceptance.md) | ✅ |
 | — | **阶段一小结**（决策账本 / 踩坑 / 欠账）→ [docs/09-phase1-retro.md](docs/09-phase1-retro.md) | ✅ |
 | — | **阶段二方向**（12 项软件必要条件 / 难题 / 盲点）→ [docs/10-phase2-plan.md](docs/10-phase2-plan.md) | ✅ |
@@ -121,6 +121,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M2-1 | 训练记录可编辑（新建/编辑共用一张表单）+ 删除后 10 秒撤销 | ✅ |
 | M2-1b | 版本历史地基：`revision` 只存不用（每次保存 +1、撤销保持原号），老数据惰性补 1 | ✅ |
 | M2-2 | 饮食日志可写：`FoodPicker`（搜索 + 最近 6 种 + 份量预设）+ 逐条删除与 10 秒撤销 | ✅ |
+| M2-3 | 身体指标可编辑 + 体重趋势图（手写 SVG，7/30/90 天）+ 删除撤销，`revision` 一并补齐 | ✅ |
 
 ## 日志数据存在哪
 

@@ -113,8 +113,11 @@
   - 实测：`verify` exit 0（**118 单测 / 14 文件**）、`playwright` **18 passed / 34.3 s**、`build` 255 页；e2e 用 `data-total-kcal` 断言当日合计（100g=106、150g=159、与 50g 累加=212）。
   - 红验证：克数不取整 → 单测 1 failed（`expected 127.6 to be 128`）；第一击不进确认态 → e2e 1 failed（`Expected "确认删除" / Received "删除"`）。
   - 偏差：① 施工图只写 `create/delete`，实际**另加了 `restoreDietEntry`**——删除要能撤销，能力不一致本身就是缺陷；② 入参固定在数据层校验（克数 ≤0、>5000g、食物不存在），不只信表单；③ 破坏脚本必须非空且可唯一命中，`restore` 要幂等（踩坑写进 `docs/07 §8.3`）。
-- [ ] **M2-3 身体指标趋势** — 删除/编辑 + `WeightTrend.tsx`（手写 SVG 折线，7/30/90 天切换，无图表库）。
+- [x] **M2-3 身体指标趋势** — 删除/编辑 + `WeightTrend.tsx`（手写 SVG 折线，7/30/90 天切换，无图表库）。
   - 验收：种子 3 条画对；空/单点有兜底文案。
+  - 实测：`verify` exit 0（**132 单测 / 15 文件**，新增 `journal-body.test.ts` 14 条）；`playwright` 新增 `tests/e2e/body.spec.ts` 3 条（3 点 → 记一条变 4 点 / 切 7 天只剩 1 点并给单点提示 / 改数值 + 删 + 撤销）3 passed；`build` 255 页，首屏共享 103 kB 零增幅。
+  - 红验证（`.cache/m2-3-red.mjs break|restore`）：`updateBodyMetric` 不再 +1 → 单测 **4 failed**；趋势窗口过滤失效 → 单测红 + e2e `Expected "1" / Received "3"`；`restore` 后 14 全绿。
+  - 偏差：① `BodyMetric.revision` 按 M2-1b 的承诺一并补上（`withRevision` 改成泛型覆盖两类记录）；② 施工图只写"折线 + 切换"，实际把几何抽成 `weight-trend.data.ts` 纯函数——坐标算错是"看着对其实错"，只有纯函数能单测；③ 新增硬校验：体脂 0–70%、腰围 0–300 cm（700% 的输入能把纵轴拉成平线）；④ 红验证新坑：Playwright `reuseExistingServer` 会复用旧构建 → 改坏代码后 e2e 仍全绿（假绿），红验证前必须杀掉 3100 上的 server。
 - [ ] **M2-4 计划（Routine）与开练** — 新领域实体 `Routine{id,name,items[{exerciseId,targetSets,targetReps,note}]}` + CRUD + `/journal/routines`；"从计划开练"预填 `NewWorkoutForm`；`ROUTES` 增 3 条，`ROUTE_COUNT` 自动跟随。
   - 验收：存 4 动作计划 → 开练预填 → 保存后计划本身不变。
   - 前置：先按 [02-data-model.md](02-data-model.md) 的格式补字段表，再写代码。

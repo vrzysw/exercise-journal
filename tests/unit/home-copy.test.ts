@@ -125,4 +125,12 @@ describe("首页：过期文案不许回来", () => {
     expect(HOME_SRC, "首页没写饮食可以逐条删").toContain("饮食逐条可删");
     expect(DISCLAIMER_SRC, "免责声明没写饮食也可删与撤销").toContain("饮食逐条可删");
   });
+
+  it("体重趋势图能看了，首页不许再把它算进「还不能做什么」", () => {
+    expect(
+      HOME_SRC.includes("体重趋势图。这些排在"),
+      "首页还把体重趋势图算进「还不能做」，但 M2-3 已经画出来了",
+    ).toBe(false);
+    expect(HOME_SRC, "首页「现在能做什么」没提趋势图").toContain("7 / 30 / 90 天");
+  });
 });

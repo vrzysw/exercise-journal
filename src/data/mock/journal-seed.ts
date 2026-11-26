@@ -80,6 +80,7 @@ const bodyMetrics: BodyMetric[] = [
     waistCm: 84,
     note: null,
     createdAt: "2026-11-10T07:20:00+08:00",
+    revision: 1,
   },
   {
     id: "demo-body-2",
@@ -89,6 +90,7 @@ const bodyMetrics: BodyMetric[] = [
     waistCm: 83.5,
     note: "晨起空腹称重",
     createdAt: "2026-11-17T07:15:00+08:00",
+    revision: 1,
   },
   {
     id: "demo-body-3",
@@ -98,6 +100,7 @@ const bodyMetrics: BodyMetric[] = [
     waistCm: 83,
     note: "腰围同一位置、呼气末测量",
     createdAt: "2026-11-24T07:10:00+08:00",
+    revision: 1,
   },
 ];
 

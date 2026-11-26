@@ -21,6 +21,19 @@ const TABS = [
 export function JournalTabs() {
   const pathname = usePathname();
 
+  /**
+   * 右上角那个「+ 记一笔」只在"这一页自己没有录入表单"时出现：
+   * 饮食页有 FoodPicker、身体页有「记一次」表单，再放一个跳转按钮是重复入口。
+   * 训练列表页才是真的缺一个入口，所以到那儿文案也换成「记训练」——点下去到的是训练表单。
+   */
+  const cta =
+    pathname.startsWith(ROUTES.journalDiet) || pathname.startsWith(ROUTES.journalBody)
+      ? null
+      : {
+          href: ROUTES.journalNew,
+          label: pathname.startsWith(ROUTES.journalWorkout) ? "记训练" : "记一笔",
+        };
+
   return (
     <nav aria-label="日志分类" className="flex flex-wrap items-center gap-2">
       {TABS.map((tab) => {
@@ -44,21 +57,23 @@ export function JournalTabs() {
         );
       })}
 
-      <Link
-        href={ROUTES.journalNew}
-        className={cn(
-          // 注意：这里不能写成「基类 text-accent + 激活时再叠 text-[accent-ink]」——
-          // 两个都是同一属性的工具类，谁生效取决于编译后的 CSS 顺序而不是 class 书写顺序，
-          // 实测会导致「橙底 + 橙字」四个字彻底看不见（M1-5 截图复核时抓到）。
-          // 所以两种状态各自写全，不留任何颜色冲突。
-          "ml-auto flex items-center gap-1.5 border px-3 py-1.5 text-[12px] font-bold transition-colors",
-          pathname === ROUTES.journalNew
-            ? "border-accent bg-accent text-[rgb(var(--accent-ink))]"
-            : "border-accent/50 text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))]",
-        )}
-      >
-        <span aria-hidden>+</span> 记一笔
-      </Link>
+      {cta && (
+        <Link
+          href={cta.href}
+          className={cn(
+            // 注意：这里不能写成「基类 text-accent + 激活时再叠 text-[accent-ink]」——
+            // 两个都是同一属性的工具类，谁生效取决于编译后的 CSS 顺序而不是 class 书写顺序，
+            // 实测会导致「橙底 + 橙字」四个字彻底看不见（M1-5 截图复核时抓到）。
+            // 所以两种状态各自写全，不留任何颜色冲突。
+            "ml-auto flex items-center gap-1.5 border px-3 py-1.5 text-[12px] font-bold transition-colors",
+            pathname === ROUTES.journalNew
+              ? "border-accent bg-accent text-[rgb(var(--accent-ink))]"
+              : "border-accent/50 text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))]",
+          )}
+        >
+          <span aria-hidden>+</span> {cta.label}
+        </Link>
+      )}
     </nav>
   );
 }

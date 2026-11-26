@@ -90,6 +90,11 @@ Both esbuild and oxc options were set. oxc options will be used and esbuild opti
 
 ## 7. 验收证据
 
+> **测试钩子约定（M2-2 起）**：给 e2e 用的稳定锚点一律用 `data-*` 属性
+> （`data-atlas`、`data-trend-window`、`data-day-total` …），**不许为了测试给元素加 `id`**。
+> 理由：`id` 是全局命名空间，加一个就得管唯一性；`data-*` 只影响它自己，
+> 而且删掉测试时不会在页面里留下没人用的锚点。属性名用「模块-含义」的 kebab 写法，值只放机器可读的内容。
+
 | 项 | 结果 |
 |---|---|
 | `tests/unit/atlas.test.ts` | **11 条**：八肌群各有部件；四体区映射可点亮；`isPartActive` 的优先级；部件 id 不重且全在 canvas 内；正面在左背面在右不重叠；中文标签齐全；三个组件都没有 `"use client"`；无 `<img>` / 外链 / `data:image`；13 种器械 + 7 类食物都画了；两条对比度 |
