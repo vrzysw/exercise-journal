@@ -118,6 +118,11 @@
   - 实测：`verify` exit 0（**132 单测 / 15 文件**，新增 `journal-body.test.ts` 14 条）；`playwright` 新增 `tests/e2e/body.spec.ts` 3 条（3 点 → 记一条变 4 点 / 切 7 天只剩 1 点并给单点提示 / 改数值 + 删 + 撤销）3 passed；`build` 255 页，首屏共享 103 kB 零增幅。
   - 红验证（`.cache/m2-3-red.mjs break|restore`）：`updateBodyMetric` 不再 +1 → 单测 **4 failed**；趋势窗口过滤失效 → 单测红 + e2e `Expected "1" / Received "3"`；`restore` 后 14 全绿。
   - 偏差：① `BodyMetric.revision` 按 M2-1b 的承诺一并补上（`withRevision` 改成泛型覆盖两类记录）；② 施工图只写"折线 + 切换"，实际把几何抽成 `weight-trend.data.ts` 纯函数——坐标算错是"看着对其实错"，只有纯函数能单测；③ 新增硬校验：体脂 0–70%、腰围 0–300 cm（700% 的输入能把纵轴拉成平线）；④ 红验证新坑：Playwright `reuseExistingServer` 会复用旧构建 → 改坏代码后 e2e 仍全绿（假绿），红验证前必须杀掉 3100 上的 server。
+- [x] **M2-3b M2-3 的 5 条收尾** — 两点提示 / 饮食日期不被重置（核对 + 加锁）/ 首尾差断言 / 时区口径 / 开发守则。
+  - 实测：`verify` exit 0（**133 单测 / 15 文件**）；`playwright` **23 passed**（新增 body 两点连线、diet 「记昨天」两条）；`build` 255 页；`audit:links` 死链 0；`audit:layout` exit 0。
+  - 红验证（`.cache/m2-3b-red.mjs break|restore`）：两点提示条件改成 `count === 99` → 该用例 **1 failed / EXIT=1**，还原后 23 全绿。
+  - 结论：Q7（日期被重置）**实测是误报**——`FoodPicker` 从未重置日期，改为补一条 e2e 锁住它，不写"修了"。
+  - 偏差：Q6（首页能力清单拆条目）并进 M2 收尾；Q5（`revision` 历史列表）留 M3；Q4（体脂/腰围图）不做。
 - [ ] **M2-4 计划（Routine）与开练** — 新领域实体 `Routine{id,name,items[{exerciseId,targetSets,targetReps,note}]}` + CRUD + `/journal/routines`；"从计划开练"预填 `NewWorkoutForm`；`ROUTES` 增 3 条，`ROUTE_COUNT` 自动跟随。
   - 验收：存 4 动作计划 → 开练预填 → 保存后计划本身不变。
   - 前置：先按 [02-data-model.md](02-data-model.md) 的格式补字段表，再写代码。

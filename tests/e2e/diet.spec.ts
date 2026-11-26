@@ -51,6 +51,30 @@ test("再记 50 g：同日合计变成 212 kcal（159 + 53）", async ({ page })
   );
 });
 
+test("记「昨天」那顿饭：保存后日期不被重置回今天", async ({ page }) => {
+  await page.goto("/journal/diet");
+
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const ymd = yesterday.toLocaleDateString("sv-SE");
+
+  const dateInput = page.getByLabel("日期 Date");
+  await dateInput.fill(ymd);
+  await page.getByLabel("搜索食物").fill("鸡胸");
+  await page.getByRole("button", { name: /鸡胸/ }).first().click();
+  await page.getByLabel("克数").fill("100");
+  await page.getByRole("button", { name: "记下这一条" }).click();
+  await expect(page.getByText("已记 100 g 鸡胸", { exact: false })).toBeVisible();
+
+  // 关键：日期还停在昨天 —— 记昨天晚餐的人不该每次都重选
+  await expect(dateInput).toHaveValue(ymd);
+  // 条目落在昨天那一栏，不是今天
+  await expect(page.locator(`[data-day-total="${ymd}"]`)).toHaveAttribute(
+    "data-total-kcal",
+    "106",
+  );
+});
+
 test("删掉一条要两击确认，撤销后原样回来", async ({ page }) => {
   await page.goto("/journal/diet");
   await page.getByLabel("搜索食物").fill("鸡胸");

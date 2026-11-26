@@ -74,6 +74,18 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 改视觉 → 只改 `src/app/globals.css` 的 token；改数据源 → 只改 repositories；
 改信息架构 → 只改 `domain/`；加模块 → 新建一个 `features/` 目录。
 
+### 开发守则（踩过坑才写下来的）
+
+1. **改含中文的 `.ts` / `.tsx` / `.md` 只用 write / edit 工具，不用 pwsh 写文件。**
+   PowerShell 的 `Set-Content -Encoding utf8` 会把中文按 GBK 读进来再写出去，整篇变 `杩?…`；
+   更糟的是 catch 不到（文件照样"写成功"），只有跑 `tsc` / `vitest` 才炸。
+   pwsh 只用来跑命令、查状态。
+2. **红验证（故意搞坏）的破坏代码也必须能编译。** 用 `if (false && …)` 或留 unused 变量，
+   `next build` 会先挂，Playwright 的 webServer 起不来——那验的是编译器，不是行为。
+3. **跑红验证前先杀掉 3100 上的旧服务。** Playwright 配了 `reuseExistingServer`，不清就会复用旧构建，
+   得到"破坏后依然全绿"的假象。
+4. **测试钩子只准用 `data-*`，不许为了测试加 `id`。** 详见 `docs/12-visual-assets.md` §7。
+
 **这三条边界现在由 `eslint.config.mjs` 强制**（`no-restricted-imports`），不是靠自觉：
 
 | 规则 | 违反后的样子 |
@@ -122,6 +134,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M2-1b | 版本历史地基：`revision` 只存不用（每次保存 +1、撤销保持原号），老数据惰性补 1 | ✅ |
 | M2-2 | 饮食日志可写：`FoodPicker`（搜索 + 最近 6 种 + 份量预设）+ 逐条删除与 10 秒撤销 | ✅ |
 | M2-3 | 身体指标可编辑 + 体重趋势图（手写 SVG，7/30/90 天）+ 删除撤销，`revision` 一并补齐 | ✅ |
+| M2-3b | 收尾 5 条：两点连线提示 / 饮食日期加锁 / 首尾差断言 / 时区口径 / 开发守则 | ✅ |
 
 ## 日志数据存在哪
 

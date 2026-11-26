@@ -66,6 +66,11 @@ export function WeightTrend({ metrics }: { metrics: readonly TrendInputOrEmpty[]
           <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
             一天看不出来，三周能看出来。纵轴两端留了余量，所以斜率别当绝对值读。
           </p>
+          {geo?.count === 2 && (
+            <p className="mt-1 text-[11px] leading-relaxed text-accent/80">
+              点太少，这条线只是两点连线，别当趋势读。
+            </p>
+          )}
         </div>
 
         <div role="group" aria-label="时间窗" className="flex items-center gap-1.5">

@@ -17,6 +17,8 @@ test.describe("身体指标", () => {
 
     const trend = page.locator("[data-trend-window='30']");
     await expect(trend).toHaveAttribute("data-trend-count", "3");
+    // 首尾差是这个图唯一的数字结论：种子 78.4 → 77.9 就是 -0.5
+    await expect(trend).toHaveAttribute("data-trend-delta", "-0.5");
     await expect(page.locator("svg[role='img']")).toHaveCount(1);
     // 折线至少有一段（点数 ≥ 2 才画路径）
     await expect(page.locator("svg[role='img'] path[stroke]").first()).toBeVisible();
@@ -72,5 +74,21 @@ test.describe("身体指标", () => {
     await page.getByRole("button", { name: "撤销删除" }).click();
     await expect(page.locator("tbody tr").filter({ hasText: "76.4" })).toHaveCount(1);
     await expect(page.getByRole("status").filter({ hasText: "秒内可撤销" })).toHaveCount(0);
+  });
+
+  test("只剩两点时明说「只是两点连线」，三点时不出现", async ({ page }) => {
+    await page.goto("/journal/body");
+
+    const trend = page.locator("[data-trend-window='30']");
+    await expect(trend).toHaveAttribute("data-trend-count", "3");
+    await expect(page.getByText("只是两点连线")).toHaveCount(0);
+
+    // 删掉最新那条，30 天窗口里只剩两点
+    const newest = page.locator("tbody tr").first();
+    await newest.getByRole("button", { name: "删" }).click();
+    await newest.getByRole("button", { name: "确认删" }).click();
+
+    await expect(trend).toHaveAttribute("data-trend-count", "2");
+    await expect(page.getByText("点太少，这条线只是两点连线")).toBeVisible();
   });
 });
