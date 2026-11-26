@@ -108,6 +108,7 @@ interface JournalStore {
   workouts:     Record<LogId, WorkoutLog>;
   dietEntries:  Record<LogId, DietLogEntry>;
   bodyMetrics:  Record<LogId, BodyMetric>;
+  routines:     Record<LogId, Routine>;
 }
 ```
 
@@ -120,6 +121,39 @@ interface JournalStore {
 留着它是给 M3 接后端留的钩子——那时 `(id, revision)` 就是版本主键，
 没有这一列，旧数据只能一律按 1 处理，分不清"从没改过"和"改过但没记录"。
 旧数据的兼容是惰性的：`coerce()` 读到缺 `revision` 的记录按 1 补齐，不做一次性整体迁移。
+
+### 3.6 Routine / RoutineItem（训练计划，M2-4）
+
+```ts
+interface RoutineItem {
+  exerciseId: ExerciseId;
+  targetSets: number;   // 目标组数
+  targetReps: number;   // 每组次数
+  note: string | null;
+}
+
+interface Routine {
+  id: LogId;
+  name: string;
+  note: string | null;
+  items: RoutineItem[];
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+  revision: number;
+}
+```
+
+三条刻意的设计：
+
+- **计划里没有 `weightKg`**：重量取决于当天状态、器械和热身，写死只会让人照抄或忽略。
+  从计划开练时组次摊成一行一组，**重量留空、必须当场填**（表单提交前专门拦空值。
+  `Number("") === 0` 会把"没填"静默当成"自重"）。
+- **计划是模板，训练是实例**：保存一次训练不会反写计划。一次状态差的训练不该变成新模板。
+- **一个动作一行**（`normalizeRoutineItems` 拒重复 `exerciseId`）：允许重复的话，
+  摊平顺序就变成"猜哪一行先练"，这种猜法没有正确答案。
+
+`routines` 是 M2-4 新增的一栏：老 store 里没有这个键，`coerce()` 读成 `{}`——
+不需要迁移函数，也不需要提升 `version`。
 
 ## 4. 关系图
 

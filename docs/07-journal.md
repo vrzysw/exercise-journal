@@ -18,8 +18,11 @@
 | `/journal/new` | `src/app/journal/new/page.tsx` | 新建训练（表单） |
 | `/journal/body` | `src/app/journal/body/page.tsx` | 身体指标：录入表单 + 历史表 |
 | `/journal/diet` | `src/app/journal/diet/page.tsx` | 饮食日志（可写 + 数据来源标注） |
+| `/journal/routines` | `src/app/journal/routines/page.tsx` | 训练计划列表（改 / 删 / 从这份开始练） |
+| `/journal/routines/new` | `src/app/journal/routines/new/page.tsx` | 新建计划 |
+| `/journal/routines/[id]/edit` | `src/app/journal/routines/[id]/edit/page.tsx` | 改计划（按需渲染） |
 
-二级导航统一由 `src/features/journal/JournalTabs.tsx` 提供（概览 / 训练 / 饮食 / 身体 + 「+ 记一笔」）。
+二级导航统一由 `src/features/journal/JournalTabs.tsx` 提供（概览 / 训练 / 饮食 / 身体 / 计划 + 「+ 记一笔」）。
 四个分类共用一条底部 tab（移动端），但二级页各归各——混一页会变成"什么都放一点"的仪表盘。
 
 ---
@@ -27,7 +30,7 @@
 ## 2. 数据形状与存储
 
 - 存储：`localStorage`，key `exercise.journal.v1`；种子标记 key `exercise.journal.seeded`。
-- 形状：`JournalStore { version, workouts: Record<Id, WorkoutLog>, dietEntries: Record<…>, bodyMetrics: Record<…> }`。
+- 形状：`JournalStore { version, workouts: Record<Id, WorkoutLog>, dietEntries: Record<…>, bodyMetrics: Record<…>, routines: Record<Id, Routine> }`。
   **一律归一化 Record，不存数组**：按 id 更新是一条赋值，数组要 find + map，容易写错。
 - 适配器：`src/data/storage/journal-storage.ts`
   - `readStore()` 解析失败**返回空 store 而不是抛错**（一条坏数据不该让整页白屏）；
@@ -53,7 +56,13 @@ src/features/journal/
   UndoBanner.tsx        "use client" 撤销条（role="status"）
   BodyMetricPanel.tsx   身体指标表单 + 历史表
   DietLogPanel.tsx      饮食日志（可写，逐条删除 + 撤销）
+  FoodPicker.tsx        食物检索 + 份量预设 + 最近用过
+  RoutineForm.tsx       计划表单（新建 / 编辑共用，一个动作一行）
+  RoutinesPanel.tsx     计划列表 + 改 / 删 / 从这份开始练
 ```
+
+> `routines` 这一栏是 M2-4 才有的：老 store 里没有这个键，`coerce()` 读成 `{}`，
+> 不报错、不需要写迁移函数——按条惰性补 `revision` 的老办法在这里同样够用。
 
 页面（`src/app/journal/**`）只做三件事：`metadata`、`PageHeader`、把面板拼起来。
 **没有一行业务逻辑在 page.tsx 里**——改交互只动 features。
@@ -128,6 +137,25 @@ src/features/journal/
   SVG 等比缩放会把 10px 的刻度字缩成 4px，轮廓还在、数字读不出，等于没有刻度。
   横轴在窄屏只标首尾两个日期，且首标左对齐、尾标右对齐——否则最后一个 `11/26` 会被裁成 `11/2`。
 
+### 4.4 训练计划：模板与开练（M2-4）
+
+- **计划是模板，训练是实例，两者不互相反写**：`Routine` 只描述目标（练什么、几组、每组几次），
+  「从这份开始练」摊成组次填进录入表单；保存训练**不会**改回计划。
+  理由：一次状态差的训练（少做两组）不该被记成新模板。
+- **计划里不存重量**：重量取决于当天状态、器械和热身，写死一个数字只会让人照抄或忽略。
+  这是 `RoutineItem` 没有 `weightKg` 字段的原因，不是漏了。
+- **摊平几何在 `routineToSetDrafts()`**：按行序 × `targetSets` 展开，`reps` 取 `targetReps`，
+  产出 `{ exerciseId, reps }` 两项——重量留空，表单提交前必须由人填。
+- **「一个动作一行」由数据层守**（`normalizeRoutineItems`）：重复的 `exerciseId` 直接拒。
+  允许重复的话，摊平顺序就变成"猜哪一行先练"，而这种猜法没有正确答案。
+  同一动作要不同组次？那是两份计划或者一次临时改动，不该塞进一行两次。
+- **重量不许留空的校验放在 submit**：`Number("") === 0` 会把"没填"当成"自重"静默写进记录，
+  所以空字符串单独拦一次，报错指名第几组。
+- **删除同样给 10 秒撤销**（复用 `useUndoWindow` + `restoreRoutine` 三态），
+  与训练/饮食/身体指标一致：本地存储删掉就是删掉，不留后悔药才是真正的坑。
+- **开练不新开路由**：`ROUTES.workoutFromRoutine(id)` = `/journal/new?routine=<id>`。
+  新开一个 `/journal/from/<id>` 会让"返回"和浏览器历史都变成两条路径，收益却只有一个参数。
+
 ## 5. 饮食日志：从只读到可写（M2-2）
 
 上一版这一页是只读的，理由写在页面上：一条可用的饮食记录 = 食物检索 + 份量记忆 +
@@ -174,7 +202,9 @@ M2-2 把这四件事补上了，于是同一段话在这里正式改口：
 6. **不跨设备**：localStorage 按浏览器存，换浏览器/清缓存即丢；页面上已明说。
 7. **SSR 首屏是骨架**：localStorage 只有浏览器有，日志面板全部是 `"use client"` + 挂载后读取，
    因此首次渲染会有一次 `读取本地日志…` 的短暂空窗。将来接真后端应改成 Server Component 取数。
-8. **dev 冷编译会拉长这个空窗**：`next dev` 首次访问某路由要现编译，此时水合慢半拍，
+8. **计划里没有重量，也没有进阶逻辑**（M2-4）：只存目标组次，不存重量、不算"下周该加多少"。
+   周期化（每周自动 +2.5 kg 之类）是训练方法论，不是一个表单字段能承担的。
+9. **dev 冷编译会拉长这个空窗**：`next dev` 首次访问某路由要现编译，此时水合慢半拍，
    截图/自动化里 3 秒内可能看到空列表——生产构建无此现象。
 
 ## 8. 验收证据
@@ -273,3 +303,17 @@ M2-3 报告里提了 13 条疑问，本轮落地其中 5 条，其余按结论�
 | `npm run verify` | exit 0，**133 单测 / 15 文件** |
 | `npx playwright test` | **23 passed / 39.9 s**（新增 body 第 4 条「两点连线」与 diet 第 4 条「日期不被重置」） |
 | 红验证（`.cache/m2-3b-red.mjs break`） | 把 `{geo?.count === 2 && (` 改成 `=== 99` → 两点提示用例 **1 failed / EXIT=1**；`restore` 后 23 全绿 |
+
+### 8.6 M2-4（训练计划）的验收读数
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**144 单测 / 16 文件**（新增 `tests/unit/journal-routine.test.ts` 10 条 + `home-copy` 1 条） |
+| `npx playwright test` | **25 passed**（新增 `tests/e2e/routine.spec.ts` 2 条：写计划→开练→重量留空被拦→填完保存→计划未被反写 / 改计划+删除+撤销） |
+| `npm run build` | exit 0，`First Load JS shared by all 103 kB`（零增幅，新增的只是本地状态组件） |
+| `npm run audit:links` | 无死链、控制台错误 0 |
+| `npm run audit:layout` | 12 路由 × 3 视口无横向溢出 |
+| 红验证（`.cache/m2-4-red.mjs break`） | ① 摊平组次只摊 1 行 → 单测 `expected … to have a length of 7 but got 2`，e2e `Expected: 7 / Received: 2` ② 改计划版本号不 +1 → 单测 `expected 1 to be 2`；`restore` 后 10 全绿 |
+| 截图复核 | `.shots/m2-4/routine-new-{1440,390}-fold.png`、`routine-list-{1440,390}-{fold,full}.png`、`routine-start-{1440,390}-{fold,full}.png` |
+| e2e 定位坑 | `getByLabel("次数")` 同时命中每组的「次数」和只读的「总容量」输入（值 `0 kg`）→ 必须 `{ exact: true }`；容量 3120 kg 显示时折成「3.1 吨」，断言要按展示文案 |
+| 一个刻意的取舍 | 从计划开练时**组次行不带 label/placeholder**（只有 `aria-label="删除第 N 组"`），所以 e2e 靠 `getByLabel("重量 kg").nth(i)` 定位；给每行加可见 label 会把这个表单灌成表格，得不偿失 |

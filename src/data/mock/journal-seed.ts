@@ -136,6 +136,8 @@ export const JOURNAL_SEED: JournalStore = {
   workouts: Object.fromEntries(workouts.map((w) => [w.id, w])),
   bodyMetrics: Object.fromEntries(bodyMetrics.map((b) => [b.id, b])),
   dietEntries: Object.fromEntries(dietEntries.map((d) => [d.id, d])),
+  // M2-4 起 store 里有 routines；示例数据不带计划——「我的计划」应该是用户自己写的
+  routines: {},
 };
 
 /** 种子 id 前缀由 domain 定义（DEMO_ID_PREFIX / isDemoId），这里只负责用它生成 id */

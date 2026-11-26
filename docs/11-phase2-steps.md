@@ -123,9 +123,13 @@
   - 红验证（`.cache/m2-3b-red.mjs break|restore`）：两点提示条件改成 `count === 99` → 该用例 **1 failed / EXIT=1**，还原后 23 全绿。
   - 结论：Q7（日期被重置）**实测是误报**——`FoodPicker` 从未重置日期，改为补一条 e2e 锁住它，不写"修了"。
   - 偏差：Q6（首页能力清单拆条目）并进 M2 收尾；Q5（`revision` 历史列表）留 M3；Q4（体脂/腰围图）不做。
-- [ ] **M2-4 计划（Routine）与开练** — 新领域实体 `Routine{id,name,items[{exerciseId,targetSets,targetReps,note}]}` + CRUD + `/journal/routines`；"从计划开练"预填 `NewWorkoutForm`；`ROUTES` 增 3 条，`ROUTE_COUNT` 自动跟随。
-  - 验收：存 4 动作计划 → 开练预填 → 保存后计划本身不变。
-  - 前置：先按 [02-data-model.md](02-data-model.md) 的格式补字段表，再写代码。
+- [x] **M2-4 计划（Routine）与开练** — 新领域实体 `Routine{id,name,items[{exerciseId,targetSets,targetReps,note}]}` + CRUD + `/journal/routines`；"从计划开练"预填 `NewWorkoutForm`；`ROUTES` 增 3 条。
+  - 实测：`verify` exit 0（**144 单测 / 16 文件**，新增 `journal-routine.test.ts` 10 条 + `home-copy` 1 条）；`playwright` **25 passed**（新增 `routine.spec.ts` 2 条）；`build` exit 0，`First Load JS shared by all 103 kB` 零增幅；`audit:links` 无死链/控制台 0；`audit:layout` 12 路由 × 3 视口 ok。
+  - 红验证（`.cache/m2-4-red.mjs break|restore`）：① 摊平组次只摊 1 行 → 单测 `length of 7 but got 2`、e2e `Expected: 7 / Received: 2` ② 改计划版本号不 +1 → `expected 1 to be 2`；还原后 10 全绿。
+  - 偏差 ①「`NewWorkoutForm` 预填」这个说法在 M2-1 就已经不存在了（组件已合并成 `WorkoutForm`），预填加在它上面，用 `routineId` 入参而不是新组件。
+  - 偏差 ②`ROUTE_COUNT` 在 M1-6 已删除（首页统计改成 `HOME_STATS` + 单测对账），本条自动跟随不成立 → 由 `home-copy.test.ts` 新增一条断言替代：首页不许再把「把训练排成周期性计划」算进「还不能做」。
+  - 偏差 ③ 计划里**不存重量**（施工图写的是 `{exerciseId,targetSets,targetReps,note}`，本就没重量；这里写明它是刻意的，不是漏字段），从计划开练后重量必须当场填，空着点保存会被指名拦下。
+  - 偏差 ④ 顺带补了「计划删除也给 10 秒撤销」（施工图只要求 CRUD）：本地存储删掉就是删掉，没有后悔药才是真的坑，与训练/饮食/身体一致。
 - [ ] **M2-5 导出 / 导入 / 迁移** — `journal.json`（含 `version`）+ 三个 CSV（训练/组次/体重）；导入做 schema 校验 + 版本分发；`JOURNAL_STORAGE_KEY` 升 `v2`，旧 key 读一次即迁移并留 7 天备份。
   - 验收：**往返测试**（导出→清空→导入→逐条比对含 id 与时间戳）；坏 JSON 提示而非白屏。
 - [ ] **M2-6 今日状态与提醒（.ics）** — 首页 journal 卡显示"上次训练 X 天前 / 本周 n 次"（由 store 派生）；训练详情"加入日历"生成 `.ics`（客户端 Blob），不做 Web Push。

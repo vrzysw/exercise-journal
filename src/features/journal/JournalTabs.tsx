@@ -10,6 +10,7 @@ const TABS = [
   { href: ROUTES.journalWorkout, label: "训练", en: "Workout" },
   { href: ROUTES.journalDiet, label: "饮食", en: "Diet" },
   { href: ROUTES.journalBody, label: "身体", en: "Body" },
+  { href: ROUTES.journalRoutines, label: "计划", en: "Routine" },
 ] as const;
 
 /**
@@ -27,7 +28,9 @@ export function JournalTabs() {
    * 训练列表页才是真的缺一个入口，所以到那儿文案也换成「记训练」——点下去到的是训练表单。
    */
   const cta =
-    pathname.startsWith(ROUTES.journalDiet) || pathname.startsWith(ROUTES.journalBody)
+    pathname.startsWith(ROUTES.journalDiet) ||
+    pathname.startsWith(ROUTES.journalBody) ||
+    pathname.startsWith(ROUTES.journalRoutines)
       ? null
       : {
           href: ROUTES.journalNew,

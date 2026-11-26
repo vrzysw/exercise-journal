@@ -68,6 +68,7 @@ const sampleStore: JournalStore = {
   },
   dietEntries: {},
   bodyMetrics: {},
+  routines: {},
 };
 
 beforeEach(() => {

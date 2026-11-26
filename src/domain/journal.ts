@@ -73,6 +73,37 @@ export interface BodyMetric {
 }
 
 /**
+ * 计划里的一行：练哪个动作、几组、每组几次。
+ *
+ * 只存「目标」，不存重量：重量取决于当天状态和器械，预先写死等于逼用户
+ * 在开练前先做一次决策。目标组次是计划该管的事，重量留给当场那一次记录。
+ */
+export interface RoutineItem {
+  exerciseId: ExerciseId;
+  targetSets: number;
+  targetReps: number;
+  note: string | null;
+}
+
+/**
+ * 训练计划（M2-4）：一份可复用的组次模板。
+ *
+ * 它和 `WorkoutLog` 的关系是「模板 → 一次实例」：开练时按 items 摊平成
+ * 组次草稿，但**保存后计划本身不变**——改今天的记录不该反写计划，
+ * 否则一次状态差的训练会永久污染模板。
+ */
+export interface Routine {
+  id: LogId;
+  name: string;
+  note: string | null;
+  items: RoutineItem[];
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+  /** 与训练记录同一约定：新建为 1，每次保存 +1，撤销删除保持原号。 */
+  revision: number;
+}
+
+/**
  * 归一化存储形状：一律 Record<Id, Entity>，不存数组。
  * 理由：按 id 更新是一条赋值；数组要 find + map，改成列表页排序时更容易写错。
  */
@@ -81,6 +112,7 @@ export interface JournalStore {
   workouts: Record<LogId, WorkoutLog>;
   dietEntries: Record<LogId, DietLogEntry>;
   bodyMetrics: Record<LogId, BodyMetric>;
+  routines: Record<LogId, Routine>;
 }
 
 export const EMPTY_JOURNAL_STORE: JournalStore = {
@@ -88,6 +120,7 @@ export const EMPTY_JOURNAL_STORE: JournalStore = {
   workouts: {},
   dietEntries: {},
   bodyMetrics: {},
+  routines: {},
 };
 
 /**

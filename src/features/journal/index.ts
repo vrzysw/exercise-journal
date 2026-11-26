@@ -7,4 +7,6 @@ export { UndoBanner } from "./UndoBanner";
 export { BodyMetricPanel } from "./BodyMetricPanel";
 export { DietLogPanel } from "./DietLogPanel";
 export { FoodPicker } from "./FoodPicker";
+export { RoutineForm } from "./RoutineForm";
+export { RoutinesPanel } from "./RoutinesPanel";
 export { StorageNotice } from "./StorageNotice";

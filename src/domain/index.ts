@@ -69,6 +69,8 @@ export type {
   DietLogEntry,
   JournalStore,
   LogId,
+  Routine,
+  RoutineItem,
   WorkoutLog,
   WorkoutSet,
 } from "./journal";

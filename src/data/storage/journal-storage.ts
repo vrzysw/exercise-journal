@@ -36,11 +36,14 @@ function coerce(value: unknown): JournalStore {
   const raw = value as Partial<JournalStore>;
   const workouts = raw.workouts && typeof raw.workouts === "object" ? raw.workouts : {};
   const bodyMetrics = raw.bodyMetrics && typeof raw.bodyMetrics === "object" ? raw.bodyMetrics : {};
+  const routines = raw.routines && typeof raw.routines === "object" ? raw.routines : {};
   return {
     version: typeof raw.version === "number" ? raw.version : 1,
     workouts: withRevision(workouts),
     dietEntries: raw.dietEntries && typeof raw.dietEntries === "object" ? raw.dietEntries : {},
     bodyMetrics: withRevision(bodyMetrics),
+    // M2-4 之前没有 routines 这一栏：老 store 读进来是 {}，不报错、不需要迁移
+    routines: withRevision(routines),
   };
 }
 

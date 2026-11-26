@@ -133,4 +133,12 @@ describe("首页：过期文案不许回来", () => {
     ).toBe(false);
     expect(HOME_SRC, "首页「现在能做什么」没提趋势图").toContain("7 / 30 / 90 天");
   });
+
+  it("训练计划能写了，首页不许再把它算进「还不能做什么」", () => {
+    expect(
+      HOME_SRC.includes("把训练排成周期性计划"),
+      "首页还把训练计划算进「还不能做」，但 M2-4 已经能写了",
+    ).toBe(false);
+    expect(HOME_SRC, "首页「现在能做什么」没提训练计划").toContain("从这份开始练");
+  });
 });

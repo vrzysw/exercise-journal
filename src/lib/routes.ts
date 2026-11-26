@@ -27,8 +27,13 @@ export const ROUTES = {
   journalDiet: "/journal/diet",
   journalBody: "/journal/body",
   journalNew: "/journal/new",
+  journalRoutines: "/journal/routines",
+  routineNew: "/journal/routines/new",
+  routineEdit: (id: string) => `/journal/routines/${id}/edit`,
   workoutLog: (id: string) => `/journal/workout/${id}`,
   workoutEdit: (id: string) => `/journal/workout/${id}/edit`,
+  /** 从计划开练：走普通录入页，带 ?routine= 预填（不新开一条路由，返回键行为才一致） */
+  workoutFromRoutine: (id: string) => `/journal/new?routine=${id}`,
   disclaimer: "/disclaimer",
 } as const;
 

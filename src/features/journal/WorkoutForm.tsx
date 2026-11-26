@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { ROUTES } from "@/lib/routes";
 import {
   createWorkout,
+  getRoutineById,
   getWorkoutById,
   listExercises,
+  routineToSetDrafts,
   updateWorkout,
 } from "@/data/repositories";
 import { MOVEMENT_PATTERN_LABELS, type Exercise, type MovementPattern } from "@/domain";
@@ -43,7 +45,16 @@ const blankSet = (exerciseId: string): DraftSet => ({
  * 修改模式不做"逐组 diff"：整组列表整体提交。理由是组次本来就是一个整体
  * （删掉第 2 组之后，第 3 组就变成第 2 组），逐条 diff 的中间态没有意义。
  */
-export function WorkoutForm({ mode, id }: { mode: "create" | "edit"; id?: string }) {
+export function WorkoutForm({
+  mode,
+  id,
+  routineId,
+}: {
+  mode: "create" | "edit";
+  id?: string;
+  /** 从计划开练：带上计划 id，表单按它的目标组次预填 */
+  routineId?: string;
+}) {
   const router = useRouter();
   const [exercises, setExercises] = useState<readonly Exercise[]>([]);
   const [date, setDate] = useState(todayIso());
@@ -55,6 +66,8 @@ export function WorkoutForm({ mode, id }: { mode: "create" | "edit"; id?: string
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(mode === "edit");
   const [missing, setMissing] = useState(false);
+  const [routineName, setRoutineName] = useState<string | null>(null);
+  const [routineMissing, setRoutineMissing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -65,6 +78,36 @@ export function WorkoutForm({ mode, id }: { mode: "create" | "edit"; id?: string
       alive = false;
     };
   }, []);
+
+  /**
+   * 从计划开练：把目标组次摊平成一行一组的草稿。
+   *
+   * 重量故意留空——计划里没有重量（见 `RoutineItem` 注释），
+   * 这里替用户猜一个数字，等于把"猜的"写进统计。
+   */
+  useEffect(() => {
+    if (mode !== "create" || !routineId) return;
+    let alive = true;
+    void getRoutineById(routineId).then((routine) => {
+      if (!alive) return;
+      if (!routine) {
+        setRoutineMissing(true);
+        return;
+      }
+      setRoutineName(routine.name);
+      setSessionName((prev) => prev || routine.name);
+      const drafts = routineToSetDrafts(routine).map((d) => ({
+        exerciseId: d.exerciseId,
+        reps: String(d.reps),
+        weightKg: "",
+        rpe: "",
+      }));
+      if (drafts.length > 0) setSets(drafts);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mode, routineId]);
 
   // 修改模式：把已有记录灌进表单。依赖里带 id，换记录时重新灌。
   useEffect(() => {
@@ -157,6 +200,9 @@ export function WorkoutForm({ mode, id }: { mode: "create" | "edit"; id?: string
       const weight = Number(s.weightKg);
       if (!s.exerciseId) return setError(`第 ${i + 1} 组没选动作。`);
       if (!Number.isFinite(reps) || reps <= 0) return setError(`第 ${i + 1} 组的次数要是正数。`);
+      if (s.weightKg.trim() === "") {
+        return setError(`第 ${i + 1} 组还没填重量——自重动作填 0，别留空。`);
+      }
       if (!Number.isFinite(weight) || weight < 0) {
         return setError(`第 ${i + 1} 组的重量不能是负数（自重填 0）。`);
       }
@@ -218,6 +264,24 @@ export function WorkoutForm({ mode, id }: { mode: "create" | "edit"; id?: string
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      {routineName && (
+        <div className="border border-accent/40 border-l-2 bg-accent/[0.06] px-4 py-3">
+          <p className="text-[12px] text-ink">
+            从计划「{routineName}」开练：目标组次已经摊成下面一行一组，**重量留给你当场填**。
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+            保存后这条记录属于今天这一次；计划本身不会被改——一次状态差的训练不该反写模板。
+          </p>
+        </div>
+      )}
+      {routineMissing && (
+        <div className="border border-line border-l-2 border-l-accent px-4 py-3">
+          <p className="text-[12px] text-ink">这份计划不在了</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+            可能刚被删掉，或者链接里的 id 不对。下面就是普通录入表单，照常记这一次即可。
+          </p>
+        </div>
+      )}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="日期 Date">
           <input

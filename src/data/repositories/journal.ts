@@ -1,10 +1,13 @@
 import type {
   BodyMetric,
   DietLogEntry,
+  ExerciseId,
   Id,
   IsoDate,
   JournalStore,
   MealSlot,
+  Routine,
+  RoutineItem,
   WorkoutLog,
   WorkoutSet,
 } from "@/domain";
@@ -19,6 +22,7 @@ import {
   type WriteOutcome,
 } from "@/data/storage/journal-storage";
 import { getFoodById } from "./nutrition";
+import { getExerciseById } from "./exercises";
 
 /**
  * 日志仓储（写）。与 library 域的三个仓储最大的不同：
@@ -69,6 +73,19 @@ export interface DietEntryInput {
   slot: MealSlot;
   foodId: string;
   grams: number;
+}
+
+/**
+ * 存一份计划的入参。
+ *
+ * `items` 只收「练什么 + 几组 + 几次」：重量不进计划（见 `RoutineItem` 的注释）。
+ * 校验放在数据层而不是表单里，理由与训练记录一致——页面可以有多个入口，
+ * 数据层只有一个，坏数据只能从这里进库。
+ */
+export interface RoutineInput {
+  name: string;
+  note?: string | null;
+  items: readonly { exerciseId: string; targetSets: number; targetReps: number; note?: string | null }[];
 }
 
 /* ------------------------------------------------------------------ *
@@ -430,11 +447,158 @@ export async function clearJournal(): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ *
+ * 训练计划（M2-4）
+ * ------------------------------------------------------------------ */
+
+async function normalizeRoutineItems(
+  items: RoutineInput["items"],
+): Promise<readonly RoutineItem[]> {
+  if (items.length === 0) throw new Error("计划里至少要有一个动作");
+  if (items.length > 12) throw new Error("一份计划最多 12 个动作，多了当场也练不完");
+
+  const seen = new Set<string>();
+  const out: RoutineItem[] = [];
+  for (const [i, item] of items.entries()) {
+    const label = `第 ${i + 1} 个动作`;
+    if (!item.exerciseId) throw new Error(`${label}没选`);
+    if (seen.has(item.exerciseId)) {
+      throw new Error(`${label}重复了——同一个动作在一份计划里只写一行，组数写在那一行里`);
+    }
+    seen.add(item.exerciseId);
+
+    if (!Number.isFinite(item.targetSets) || item.targetSets < 1) {
+      throw new Error(`${label}的目标组数要是正数`);
+    }
+    if (item.targetSets > 12) throw new Error(`${label}的目标组数超过 12 组了，先核对一下`);
+    if (!Number.isFinite(item.targetReps) || item.targetReps < 1) {
+      throw new Error(`${label}的目标次数要是正数`);
+    }
+    if (item.targetReps > 100) throw new Error(`${label}的目标次数超过 100 次了，先核对一下`);
+
+    const exercise = await getExerciseById(item.exerciseId);
+    if (!exercise) throw new Error(`${label}不在动作库里`);
+
+    out.push({
+      exerciseId: item.exerciseId as ExerciseId,
+      targetSets: Math.round(item.targetSets),
+      targetReps: Math.round(item.targetReps),
+      note: item.note?.trim() ? item.note.trim() : null,
+    });
+  }
+  return out;
+}
+
+export async function listRoutines(): Promise<readonly Routine[]> {
+  const store = readStore();
+  return Object.values(store.routines).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function getRoutineById(id: string): Promise<Routine | null> {
+  return readStore().routines[id] ?? null;
+}
+
+export async function createRoutine(input: RoutineInput): Promise<Routine> {
+  const name = input.name.trim();
+  if (!name) throw new Error("计划得有个名字，比如「周一 · 上肢推」");
+  if (name.length > 40) throw new Error("计划名超过 40 个字了，短一点更好认");
+
+  const items = await normalizeRoutineItems(input.items);
+  const store = readStore();
+  const now = nowIso();
+  const routine: Routine = {
+    id: newId("r"),
+    name,
+    note: input.note?.trim() ? input.note.trim() : null,
+    items: [...items],
+    createdAt: now,
+    updatedAt: now,
+    revision: 1,
+  };
+  persistOrThrow({ ...store, routines: { ...store.routines, [routine.id]: routine } });
+  return routine;
+}
+
+export async function updateRoutine(id: string, input: RoutineInput): Promise<Routine | null> {
+  const store = readStore();
+  const existing = store.routines[id];
+  if (!existing) return null;
+
+  const name = input.name.trim();
+  if (!name) throw new Error("计划得有个名字，比如「周一 · 上肢推」");
+  const items = await normalizeRoutineItems(input.items);
+
+  const next: Routine = {
+    ...existing,
+    name,
+    note: input.note?.trim() ? input.note.trim() : null,
+    items: [...items],
+    updatedAt: nowIso(),
+    revision: (existing.revision ?? 1) + 1,
+  };
+  persistOrThrow({ ...store, routines: { ...store.routines, [id]: next } });
+  return next;
+}
+
+export async function deleteRoutine(id: string): Promise<boolean> {
+  const store = readStore();
+  if (!store.routines[id]) return false;
+  const next = { ...store.routines };
+  delete next[id];
+  return persistQuietly({ ...store, routines: next }) === "ok";
+}
+
+/** 撤销删除：失败/冲突的处理与训练记录一致 */
+export async function restoreRoutine(
+  routine: Routine,
+): Promise<"restored" | "conflict" | "failed"> {
+  const store = readStore();
+  const existing = store.routines[routine.id];
+  if (existing && routineFingerprint(existing) !== routineFingerprint(routine)) {
+    return "conflict";
+  }
+  const outcome = persistQuietly({
+    ...store,
+    routines: { ...store.routines, [routine.id]: routine },
+  });
+  return outcome === "ok" ? "restored" : "failed";
+}
+
+/** 只比内容：`updatedAt` / `revision` 不进指纹（同一毫秒内的两次保存不算冲突） */
+function routineFingerprint(routine: Routine): string {
+  return JSON.stringify([
+    routine.id,
+    routine.name,
+    routine.note ?? null,
+    routine.items.map((i) => [i.exerciseId, i.targetSets, i.targetReps, i.note ?? null]),
+  ]);
+}
+
+/* ------------------------------------------------------------------ *
  * 派生（不落库）
  * ------------------------------------------------------------------ */
 
-export interface WorkoutTotals {
-  /** 动作种类数（同一个动作做多组只算一次） */
+/**
+ * 把计划摊平成组次草稿（开练预填用）。
+ *
+ * 只摊「动作 + 次数」：重量留空（`weightKg` 不在草稿里），因为计划里本来就没有重量。
+ * 顺序严格按 items 与 targetSets 展开，用户改起来和练的顺序一致。
+ */
+export interface RoutineSetDraft {
+  exerciseId: ExerciseId;
+  reps: number;
+}
+
+export function routineToSetDrafts(routine: Routine): readonly RoutineSetDraft[] {
+  const drafts: RoutineSetDraft[] = [];
+  for (const item of routine.items) {
+    for (let i = 0; i < item.targetSets; i += 1) {
+      drafts.push({ exerciseId: item.exerciseId, reps: item.targetReps });
+    }
+  }
+  return drafts;
+}
+
+export interface WorkoutTotals {  /** 动作种类数（同一个动作做多组只算一次） */
   exerciseCount: number;
   setCount: number;
   /** 总容量 = Σ 次数 × 重量；自重动作按 0 计，所以别拿它比"努力程度" */
