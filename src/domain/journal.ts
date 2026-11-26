@@ -32,6 +32,15 @@ export interface WorkoutLog {
   note: string | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
+  /**
+   * 内容版本号，从 1 开始，每次保存 +1；撤销删除恢复的是原版本号。
+   *
+   * 现在只存不用——没有"查看历史"界面。留着它是为了不把路堵死：
+   * 等 M3 接真后端时，`(id, revision)` 就是天然的版本主键，
+   * 那时再想补版本历史，缺了这列就只能对旧数据一律按 1 处理，
+   * 分不清"从没改过"和"改过但没记录"。
+   */
+  revision: number;
 }
 
 /** 饮食记录：只存 foodId + 克数 + 餐次，宏量营养素由 Food 派生 */

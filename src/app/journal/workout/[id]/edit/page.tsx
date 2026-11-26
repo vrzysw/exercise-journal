@@ -26,6 +26,13 @@ export default async function EditWorkoutPage({ params }: { params: Promise<{ id
         description="整组列表一起保存。删掉中间某一组时，后面的组会顺延编号——组次本来就是一个整体。"
       />
 
+      <Link
+        href={ROUTES.workoutLog(id)}
+        className="w-fit text-[11px] text-muted transition-colors hover:text-accent"
+      >
+        ← 回到这条记录
+      </Link>
+
       <JournalTabs />
       <WorkoutForm mode="edit" id={id} />
 

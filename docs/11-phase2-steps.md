@@ -96,6 +96,12 @@
 
 ### M2 记录闭环（从"能记"到"好用"）
 
+- [x] **M2-1b 版本历史地基（施工图外插入步）** — 用户问「为什么没有版本历史、要不要为它准备」：给 `WorkoutLog` 加 `revision`（只存不用）、指纹去掉 `updatedAt`、编辑页补「← 回到这条记录」。
+  - 验收：`revision` 1→2→3 单调；撤销保持原版本号；老数据缺字段读作 1；仅时间戳不同不判冲突。
+  - 实测：`npm run verify` exit 0（**104 单测 / 13 文件**）；`npx playwright test` 15 passed / 31.9 s；`build` exit 0，首屏共享 103 kB（零增幅）。
+  - 红验证：`.cache/m2-1b-red.mjs break` → `revision` 恒为 1 时 **3 failed**、指纹含 `updatedAt` 时 **1 failed**（`expected 'conflict' to be 'restored'`）；`restore` 后 104 全绿。
+  - 偏差：① 只做数据地基，不做「查看历史」界面（用户已确认「做准备」而非「现在就做」）；② 老数据用惰性补齐而不是一次性迁移；③ 红验证脚本第一版全局 replace 误伤 `createWorkout`，改成只替换 `updateWorkout` 之后的片段并断言命中 1 次。
+
 - [x] **M2-1 编辑与撤销** — `WorkoutForm`（`mode: "create" | "edit"`，`patch` + `sets` 整组替换，不做逐条 diff）；删除二次确认 + 10 秒撤销（内存快照）。
   - 验收：改后列表/详情一致；删后 10 秒内可复原；e2e 覆盖。
   - 实测：`npm run verify` exit 0（**99 单测 / 13 文件**，新增 `tests/unit/journal-edit.test.ts` 6 条）；`npx playwright test` **15 passed / 32.1 s**（新增 `tests/e2e/journal-edit.spec.ts` 3 条）；`build` exit 0（255 页）；`audit:links` 死链 0 / 控制台错 0；`audit:layout` 12 路由 × 3 视口全过。截图 `.shots/m2-1/` 四张。
@@ -186,4 +192,5 @@
 | 2026-11-25 | M1-5 | 视觉资产全部自绘内联 SVG（MuscleMap 8 肌群/4 体区、EquipmentGlyph 13 形态、FoodGlyph 7 分类），首屏 JS **零增幅**；因 vitest 5 用 oxc 且 `tsconfig` 是 `jsx: preserve`，单测只测纯 `.ts` 几何数据、渲染交给 e2e；顺手补 M1-4 遗留的「生重/熟重」口径并加不变量单测 |
 | 2026-11-25 | M1-5 复核 | 三档截图人工复核抓到 `/journal/new`「+ 记一笔」橙底橙字（Tailwind 同属性类冲突，谁赢看 CSS 顺序）→ 改成分状态写全 + 新增 `tests/e2e/contrast.spec.ts` 3 条按 computed style 量对比度；M1-5 的 150px 肌群图在 1440 屏只有指甲盖大，M1-6 一并放大 |
 | 2026-11-25 | M1-6 | 施工图外插入步（用户追加）：首页统计与 hero/三栏、免责声明、docs/02–07 与 README 共 8 处过期数字纠偏；首页统计改成 `HOME_STATS` 写死 + `home-copy.test.ts` 12 条对账（保住 `○` 静态生成）；截图流程固化 `scripts/shoot.mjs` → `npm run shots`；删除已无引用的 `ROUTE_COUNT` |
-| 2026-11-25 | M2-1 | 新建/编辑合成一个 `WorkoutForm`（`mode` 区分），不做逐组 diff；撤销 10 秒窗口只在内存（刷新即失效，刻意不做回收站）；`restoreWorkout` 三态 + `fingerprint()` 判冲突（不用 `updatedAt`，同毫秒会漏判）；删除先落盘再改界面；首页与免责声明的"编辑已有记录"过期说法一并改掉 |
+| 2026-11-25 | M2-1 | 新建/编辑合成一个 `WorkoutForm`（`mode` 区分），不做逐组 diff；撤销 10 秒窗口只在内存（刷新即失效，刻意不做回收站）；`restoreWorkout` 三态 + `fingerprint()` 判冲突；删除先落盘再改界面；首页与免责声明的"编辑已有记录"过期说法一并改掉 |
+| 2026-11-26 | M2-1b | 用户追问版本历史 → 只做地基不做界面：`WorkoutLog.revision` 从 1 起每次保存 +1、撤销保持原号；指纹改为只比内容（不含 `updatedAt`/`revision`，原注释说"不比 updatedAt"但代码带着，属注释与实现不一致）；老数据惰性补 1 不做整体迁移 |

@@ -31,6 +31,7 @@ const workouts: WorkoutLog[] = [
     note: "第三组深蹲开始出现膝盖内扣，下次降到 82.5 kg 先把动作站稳。",
     createdAt: "2026-11-21T12:40:00+08:00",
     updatedAt: "2026-11-21T13:45:00+08:00",
+    revision: 1,
   },
   {
     id: "demo-workout-2",
@@ -48,6 +49,7 @@ const workouts: WorkoutLog[] = [
     note: null,
     createdAt: "2026-11-19T20:05:00+08:00",
     updatedAt: "2026-11-19T20:55:00+08:00",
+    revision: 1,
   },
   {
     id: "demo-workout-3",
@@ -65,6 +67,7 @@ const workouts: WorkoutLog[] = [
     note: "引体还是做不满 8 次，先用弹力带辅助。",
     createdAt: "2026-11-17T19:30:00+08:00",
     updatedAt: "2026-11-17T20:25:00+08:00",
+    revision: 1,
   },
 ];
 

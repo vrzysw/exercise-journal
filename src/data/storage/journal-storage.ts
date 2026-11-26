@@ -23,16 +23,32 @@ function storage(): Storage | null {
   }
 }
 
-/** 把任意形状的对象收紧成 JournalStore，缺字段用空对象补齐 */
+/**
+ * 把任意形状的对象收紧成 JournalStore，缺字段用空对象补齐。
+ *
+ * 训练记录额外补 `revision`：M2-1 之前写下的数据没有这个字段，
+ * 读进来时补 1。不做一次性的"整体重写迁移"是故意的——
+ * 迁移函数一旦失败，整份日志就没了；按条补齐是惰性的、可重复的，
+ * 代价只是"第一次保存时版本号从 1 变 2"，与人无害。
+ */
 function coerce(value: unknown): JournalStore {
   if (!value || typeof value !== "object") return EMPTY_JOURNAL_STORE;
   const raw = value as Partial<JournalStore>;
+  const workouts = raw.workouts && typeof raw.workouts === "object" ? raw.workouts : {};
   return {
     version: typeof raw.version === "number" ? raw.version : 1,
-    workouts: raw.workouts && typeof raw.workouts === "object" ? raw.workouts : {},
+    workouts: withRevision(workouts),
     dietEntries: raw.dietEntries && typeof raw.dietEntries === "object" ? raw.dietEntries : {},
     bodyMetrics: raw.bodyMetrics && typeof raw.bodyMetrics === "object" ? raw.bodyMetrics : {},
   };
+}
+
+function withRevision(workouts: JournalStore["workouts"]): JournalStore["workouts"] {
+  const next: JournalStore["workouts"] = {};
+  for (const [id, log] of Object.entries(workouts)) {
+    next[id] = { ...log, revision: typeof log.revision === "number" ? log.revision : 1 };
+  }
+  return next;
 }
 
 /**

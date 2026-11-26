@@ -63,6 +63,7 @@ const sampleStore: JournalStore = {
       note: null,
       createdAt: "2026-11-24T08:00:00.000Z",
       updatedAt: "2026-11-24T08:00:00.000Z",
+      revision: 1,
     },
   },
   dietEntries: {},

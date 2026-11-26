@@ -96,8 +96,19 @@ src/features/journal/
   | `"restored"` | 同 id 不存在，或存在且内容一致 | 记录回来，详情页原地恢复 |
   | `"conflict"` | 同 id 已存在但内容不同（别的标签页改过） | 不覆盖，提示"这条已经被改过，撤销没做" |
   | `"failed"` | 浏览器不让写（配额/无痕） | 提示"撤销没成功"，记录仍不在 |
-- 内容比对不用 `updatedAt`：create 与 update 可能落在同一毫秒，时间戳相等会漏判冲突，
-  于是用 `fingerprint()` 显式列出字段压成 JSON 再比。
+- 内容比对用 `fingerprint()` 显式列出字段压成 JSON，**`updatedAt` 与 `revision` 都不进指纹**：
+  指纹只回答"内容一样吗"。反例是真实会发生的——两个标签页打开同一条记录，一个什么都没改就点了保存，
+  时间戳变了、内容没变；若指纹含时间戳，撤销会被误判成冲突，用户明明只改了纸张上的折角却被拒绝恢复。
+  （这一版之前注释写着"不比 updatedAt"，代码里却带着它，属于注释与实现不一致，M2-1b 一并改正。）
+
+### 4.2 `revision`：版本历史的地基（M2-1b）
+
+- `WorkoutLog.revision` 从 1 起，每次保存 +1；**撤销恢复的是原版本号**，不因为"又写了一次"而 +1。
+- 现在**只存不用**：没有"查看历史"界面，页面上照旧写「本版没有版本历史，保存就是覆盖」。
+- 为什么现在就要有：M3 接真后端时 `(id, revision)` 是天然的版本主键；
+  那时才补这一列，旧数据只能一律按 1 处理，分不清"从没改过"和"改过但没记录"。
+- 旧数据补齐是**惰性**的：`coerce()` 读到没有 `revision` 的记录就按 1 处理，
+  不做一次性整体重写（迁移函数一旦失败，整份日志就没了；按条补齐可重复、可中断）。
 
 ## 5. 为什么饮食日志只读（M2-2 起改口）
 
@@ -140,7 +151,7 @@ src/features/journal/
 
 | 项目 | 结果 |
 |---|---|
-| `npm run verify`（lint + tsc + check:data + 单测） | exit 0，**99 单测 / 13 文件**（新增 `tests/unit/journal-edit.test.ts` 6 条） |
+| `npm run verify`（lint + tsc + check:data + 单测） | exit 0，**100 单测 / 13 文件**（新增 `tests/unit/journal-edit.test.ts` 6 条 + `home-copy` 1 条） |
 | `npx playwright test` | **15 passed / 32.1 s**（新增 `tests/e2e/journal-edit.spec.ts` 3 条：改记录 / 撤销 / 放弃撤销） |
 | `npm run build` | exit 0，255 静态页；`/journal/workout/[id]/edit` 按需渲染（不预生成） |
 | `npm run audit:links` | 死链 0、控制台错误 0 |
@@ -150,3 +161,18 @@ src/features/journal/
 
 红验证踩到的坑：第一次把撤销改成 `return "conflict";` 时，`outcome` 变成未使用变量 → `next build` 直接编译失败，
 Playwright 的 webServer 起不来，测试"红"了但不是因为行为错。**故意搞坏也要能编译**，否则验证的是编译器不是行为。
+
+### 8.2 M2-1b（版本地基 + 两处小修）的验收读数
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**104 单测 / 13 文件**（`journal-edit.test.ts` 6 → 10 条） |
+| `npx playwright test` | **15 passed / 31.9 s**（编辑页新增「← 回到这条记录」，原用例不受影响） |
+| `npm run build` | exit 0，255 静态页，首屏共享 103 kB（零增幅） |
+| 红验证（`.cache/m2-1b-red.mjs break`） | ① `revision` 每次重置成 1 → **3 failed**（`expected 1 to be 2`）② 指纹把 `updatedAt` 算回去 → **1 failed**（`expected 'conflict' to be 'restored'`）；`restore` 后 104 全绿 |
+| 新增用例 | 新建为 1 / 改两次到 3；撤销保持原版本号；缺 `revision` 的老数据读作 1 且能正常编辑；内容相同仅时间戳不同不算冲突 |
+
+红验证第二次踩坑：`revision: 1,` 在 `createWorkout` 里也有一份，脚本一开始用全局 replace，
+`restore` 时把 `createWorkout` 写成了 `(existing.revision ?? 1) + 1`（那里根本没有 `existing`），
+一还原就 9 failed。改成**只在 `updateWorkout` 之后的片段里替换**、并断言片段命中恰好 1 次，才对称。
+同一课：搞坏脚本本身也要先自证。

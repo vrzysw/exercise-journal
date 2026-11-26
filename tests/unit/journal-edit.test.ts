@@ -7,6 +7,7 @@ import {
   restoreWorkout,
   updateWorkout,
 } from "@/data/repositories/journal";
+import { JOURNAL_STORAGE_KEY } from "@/data/storage/journal-storage";
 
 /**
  * M2-1：编辑与「10 秒撤销」的数据层回归。
@@ -129,5 +130,73 @@ describe("撤销删除：把整条记录原样放回", () => {
 
     expect(await restoreWorkout(created)).toBe("failed");
     expect(await getWorkoutById(created.id)).toBeNull();
+  });
+});
+
+/**
+ * 版本历史的地基：`revision` 只存不用，但它的语义现在就要钉住，
+ * 等 M3 接后端时（id, revision）才能当版本主键用。
+ */
+describe("版本号 revision：现在只存不用，但语义不许漂", () => {
+  it("新建是 1，改一次变 2，再改一次变 3", async () => {
+    const created = await createWorkout(input);
+    expect(created.revision).toBe(1);
+
+    const once = await updateWorkout(created.id, { ...input, sessionName: "第一次改" });
+    expect(once?.revision).toBe(2);
+
+    const twice = await updateWorkout(created.id, { ...input, sessionName: "第二次改" });
+    expect(twice?.revision).toBe(3);
+  });
+
+  it("撤销删除恢复的是原版本号，不因为「又写了一次」而 +1", async () => {
+    const created = await createWorkout(input);
+    await updateWorkout(created.id, { ...input, sessionName: "改过" });
+    const edited = await getWorkoutById(created.id);
+    expect(edited?.revision).toBe(2);
+
+    await deleteWorkout(created.id);
+    expect(await restoreWorkout(edited!)).toBe("restored");
+    expect((await getWorkoutById(created.id))?.revision).toBe(2);
+  });
+
+  it("M2-1 之前写下的数据没有这个字段，读进来算 1（惰性补齐，不做整体迁移）", async () => {
+    const legacy = {
+      version: 1,
+      workouts: {
+        "w-legacy": {
+          id: "w-legacy",
+          date: "2026-11-01",
+          sessionName: "老数据",
+          sets: [{ exerciseId: "x-back-squat", reps: 5, weightKg: 60 }],
+          durationMin: 30,
+          note: null,
+          createdAt: "2026-11-01T10:00:00+08:00",
+          updatedAt: "2026-11-01T10:00:00+08:00",
+        },
+      },
+      dietEntries: {},
+      bodyMetrics: {},
+    };
+    fake.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(legacy));
+
+    const back = await getWorkoutById("w-legacy");
+    expect(back?.revision).toBe(1);
+
+    // 老数据也能正常编辑，不会因为版本号缺失算出 NaN
+    const next = await updateWorkout("w-legacy", { ...input, sessionName: "老数据也能改" });
+    expect(next?.revision).toBe(2);
+  });
+});
+
+describe("冲突判定只看内容，不看时间戳", () => {
+  it("另一个标签页只点了保存、内容没变：不算冲突，撤回归它", async () => {
+    const created = await createWorkout(input);
+
+    // 记录还在，但"别处又保存了一次"，只有 updatedAt 不同
+    const sameContent = { ...created, updatedAt: "2030-01-01T00:00:00+08:00" };
+
+    expect(await restoreWorkout(sameContent)).toBe("restored");
+    expect((await getWorkoutById(created.id))?.sessionName).toBe(input.sessionName);
   });
 });

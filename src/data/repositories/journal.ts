@@ -174,6 +174,7 @@ export async function createWorkout(input: WorkoutInput): Promise<WorkoutLog> {
     note: input.note?.trim() ? input.note.trim() : null,
     createdAt: nowIso(),
     updatedAt: nowIso(),
+    revision: 1,
   };
 
   const store = readStore();
@@ -199,6 +200,7 @@ export async function updateWorkout(id: string, input: WorkoutInput): Promise<Wo
     durationMin: input.durationMin,
     note: input.note?.trim() ? input.note.trim() : null,
     updatedAt: nowIso(),
+    revision: (existing.revision ?? 1) + 1,
   };
 
   persistOrThrow({ ...store, workouts: { ...store.workouts, [id]: next } });
@@ -235,9 +237,12 @@ export async function restoreWorkout(log: WorkoutLog): Promise<"restored" | "con
 /**
  * 记录指纹：把一条训练日志压成可比对的字符串。
  *
- * 为什么不比 updatedAt：create 与 update 可能落在同一毫秒里，
- * 那时两个值相等，冲突就漏判了。显式列字段还顺带免疫了
- * "对象键顺序不同导致 JSON.stringify 不相等"这个经典坑。
+ * 只比"内容"，不比"什么时候写的"：`updatedAt` 刻意排除在外。
+ * 反例是真实会发生的——两个标签页打开同一条记录，一个什么都没改就点了保存，
+ * 时间戳变了、内容没变；如果指纹含时间戳，撤销就会被误判成冲突，
+ * 用户明明只改了纸张上的折角，却被拒绝恢复。
+ *
+ * `revision` 同理不进指纹：版本号是"改了几次"的计数，不是内容本身。
  */
 function fingerprint(log: WorkoutLog): string {
   return JSON.stringify([
@@ -247,7 +252,6 @@ function fingerprint(log: WorkoutLog): string {
     log.durationMin,
     log.note,
     log.createdAt,
-    log.updatedAt,
     log.sets.map((s) => [s.exerciseId, s.reps, s.weightKg, s.rpe ?? null]),
   ]);
 }

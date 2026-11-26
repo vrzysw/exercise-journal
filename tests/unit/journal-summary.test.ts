@@ -12,6 +12,7 @@ function makeLog(sets: WorkoutLog["sets"]): WorkoutLog {
     note: null,
     createdAt: "2026-11-24T00:00:00.000Z",
     updatedAt: "2026-11-24T00:00:00.000Z",
+    revision: 1,
   };
 }
 
