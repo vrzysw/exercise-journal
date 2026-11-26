@@ -85,6 +85,11 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 3. **跑红验证前先杀掉 3100 上的旧服务。** Playwright 配了 `reuseExistingServer`，不清就会复用旧构建，
    得到"破坏后依然全绿"的假象。
 4. **测试钩子只准用 `data-*`，不许为了测试加 `id`。** 详见 `docs/12-visual-assets.md` §7。
+5. **Playwright 里「页面刚打开就点/塞文件」要等 hydration。** SSR 出来的 DOM 在 React 接管前
+   没有事件处理，`click()` / `setInputFiles()` 会被静默丢弃——单人跑常过、整轮跑偶发红。
+   做法是让组件挂一个 `data-hydrated` 标记，测试先等它，别用 `waitForTimeout` 蒙。
+6. **杀 3100 要按端口杀，不要按命令行匹配。** Playwright 起的服务是 `next start` + `PORT=3100` 环境变量，
+   命令行里没有 `-p 3100`：`Get-NetTCPConnection -LocalPort 3100 -State Listen` 才靠得住。
 
 **这三条边界现在由 `eslint.config.mjs` 强制**（`no-restricted-imports`），不是靠自觉：
 
@@ -115,7 +120,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | 4.5 | 动作库独立页 + 食物增/减脂适用性 → [docs/05-exercises.md](docs/05-exercises.md) | ✅ |
 | 5 | 健身用餐（USDA 溯源食物库 + 餐食组合 + 详情）→ [docs/06-nutrition.md](docs/06-nutrition.md) | ✅ |
 | 5.5 | 肌肉扩容到 25 块并逐条给出处（StatPearls）→ [docs/03-muscles.md](docs/03-muscles.md) | ✅ |
-| 6 | 健身日志（训练可增删改 + 体重可增删改与趋势图 + 饮食可逐条记与删，删除均可撤销）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
+| 6 | 健身日志（训练可增删改 + 体重可增删改与趋势图 + 饮食可逐条记与删，删除均可撤销 + 计划模板与开练 + 导出/导入）→ [docs/07-journal.md](docs/07-journal.md) | ✅ |
 | 7 | 联调验收 + 扩展指引 → [docs/08-acceptance.md](docs/08-acceptance.md) | ✅ |
 | — | **阶段一小结**（决策账本 / 踩坑 / 欠账）→ [docs/09-phase1-retro.md](docs/09-phase1-retro.md) | ✅ |
 | — | **阶段二方向**（12 项软件必要条件 / 难题 / 盲点）→ [docs/10-phase2-plan.md](docs/10-phase2-plan.md) | ✅ |
@@ -136,12 +141,15 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M2-3 | 身体指标可编辑 + 体重趋势图（手写 SVG，7/30/90 天）+ 删除撤销，`revision` 一并补齐 | ✅ |
 | M2-3b | 收尾 5 条：两点连线提示 / 饮食日期加锁 / 首尾差断言 / 时区口径 / 开发守则 | ✅ |
 | M2-4 | 训练计划：写模板 → 「从这份开始练」摊成一行一组（重量当场填），计划删除也给 10 秒撤销 | ✅ |
+| M2-5 | 数据逃生通道：`journal.json`（含版本号，能导回来）+ 三个 CSV；存储 key v1 → v2 真迁移并留 7 天备份 | ✅ |
 
 ## 日志数据存在哪
 
-`localStorage`，key `exercise.journal.v1`（+ 种子标记 `exercise.journal.seeded`）。
+`localStorage`，key `exercise.journal.v2`（+ 种子标记 `exercise.journal.seeded`）。
+从 v1 升上来时会在**第一次读取**做一次迁移：先备份原文到 `exercise.journal.v1.backup`（保留 7 天），
+再搬进 v2 并删掉旧 key；解析不了就只留备份、不搬（`/journal/data` 会提示还剩几天）。
 首次访问会播 **9 条**示例记录（3 条训练 + 3 条身体指标 + 3 条饮食，id 都以 `demo-` 开头，页面顶部有提示条和一键清空）。
-**换浏览器或清缓存即丢**——这是原型的取舍，不是 bug。接后端时只改
+**换浏览器或清缓存即丢**——所以 `/journal/data` 提供了导出：`journal.json` 可以再导回来，三个 CSV 是给人看的。
 `src/data/storage/journal-storage.ts` 与 `src/data/repositories/journal.ts` 两处，页面不动。
 
 ## 解剖数据从哪来

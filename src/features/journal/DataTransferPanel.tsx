@@ -1,0 +1,314 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  clearJournal,
+  exportJournalCsv,
+  exportJournalText,
+  getLegacyBackupInfo,
+  importJournalText,
+  previewJournalImport,
+  type ImportSummary,
+  type JournalImportPreview,
+} from "@/data/repositories/journal";
+import { SectionTitle, formatDate } from "./Parts";
+
+/**
+ * 数据与备份（M2-5）：把 localStorage 里的日志带走、带回来。
+ *
+ * 为什么这个页比"加个下载按钮"复杂：
+ *   · 导出容易，**导入才是危险的那一半**——它会覆盖用户现有的全部记录，
+ *     所以必须"先解析 → 让用户看清条数 → 再两步确认 → 才写"；
+ *   · 本地存储没有回收站：清空、导入都是不可逆操作，界面上不许有"一键爽"的按钮。
+ */
+
+const download = (text: string, filename: string, type: string) => {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  // 立刻 revoke 在部分浏览器会把下载掐断，给一拍再回收
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+const countLine = (counts: { workouts: number; dietEntries: number; bodyMetrics: number; routines: number }) =>
+  `训练 ${counts.workouts} 条 · 饮食 ${counts.dietEntries} 条 · 体重 ${counts.bodyMetrics} 条 · 计划 ${counts.routines} 份`;
+
+export function DataTransferPanel() {
+  const [busy, setBusy] = useState<null | "json" | "workouts" | "sets" | "body" | "import" | "clear">(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const [preview, setPreview] = useState<JournalImportPreview | null>(null);
+  const [pendingText, setPendingText] = useState<string | null>(null);
+  const [armed, setArmed] = useState(false); // 导入的两步确认
+  const [clearArmed, setClearArmed] = useState(false);
+
+  const [backup, setBackup] = useState<{ exists: boolean; at: string | null; expiresAt: string | null } | null>(null);
+  // 挂载完成标记：SSR 出来的 <input type=file> 在 hydration 之前没有 React 的事件处理，
+  // 那时塞文件进去会静默丢掉。e2e 靠这个 data-* 等组件真的"活过来"再操作。
+  const [hydrated, setHydrated] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void getLegacyBackupInfo().then((info) => {
+      if (alive) setBackup(info);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const runExport = async (kind: "json" | "workouts" | "sets" | "body") => {
+    setBusy(kind);
+    setError(null);
+    setNote(null);
+    try {
+      if (kind === "json") {
+        const text = await exportJournalText();
+        download(text, `exercise-journal-${today()}.json`, "application/json");
+        setNote("导出了 journal.json（含版本号与各表条数）。");
+      } else {
+        const text = await exportJournalCsv(kind);
+        const stem = kind === "workouts" ? "workouts" : kind === "sets" ? "sets" : "body";
+        download(text, `exercise-${stem}-${today()}.csv`, "text/csv;charset=utf-8");
+        setNote(
+          kind === "workouts"
+            ? "导出了训练总表 CSV（一行一次训练，含总容量）。"
+            : kind === "sets"
+              ? "导出了组次明细 CSV（一行一组，方便自己做透视）。"
+              : "导出了体重 CSV。",
+        );
+      }
+    } catch {
+      setError("导出没成功：浏览器不让读本地存储（无痕模式或站点数据被禁用）。");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onPickFile = async (file: File | null | undefined) => {
+    setError(null);
+    setNote(null);
+    setArmed(false);
+    setPreview(null);
+    setPendingText(null);
+    if (!file) return;
+    const text = await file.text();
+    const result = await previewJournalImport(text);
+    setPreview(result);
+    if (result.ok) setPendingText(text);
+  };
+
+  const doImport = async () => {
+    if (!pendingText) return;
+    if (!armed) {
+      setArmed(true);
+      return;
+    }
+    setBusy("import");
+    setError(null);
+    const result: ImportSummary = await importJournalText(pendingText);
+    setBusy(null);
+    setArmed(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setNote(
+      `导入完成：${countLine(result.counts)}（来自 v${result.fromVersion}）。${
+        result.skipped.length > 0 ? `跳过 ${result.skipped.length} 类不完整条目，见下方说明。` : "没有跳过任何条目。"
+      }`,
+    );
+    setPreview(null);
+    setPendingText(null);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const doClear = async () => {
+    if (!clearArmed) {
+      setClearArmed(true);
+      return;
+    }
+    setBusy("clear");
+    await clearJournal();
+    setBusy(null);
+    setClearArmed(false);
+    setNote("已清空本机日志（示例数据不会自动回来，刷新后仍是空的）。");
+  };
+
+  return (
+    <div className="mt-8" data-hydrated={hydrated ? "true" : "false"}>
+      <div className="border border-line p-5">
+        <SectionTitle index="01" label="导出" en="Export" aside="JSON 可再导入；CSV 是给人看的" />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void runExport("json")}
+            disabled={busy !== null}
+            className="border border-accent bg-accent px-3 py-1.5 text-[12px] font-bold text-[rgb(var(--accent-ink))] disabled:opacity-60"
+          >
+            {busy === "json" ? "打包中…" : "下载 journal.json"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runExport("workouts")}
+            disabled={busy !== null}
+            className="border border-line px-3 py-1.5 text-[12px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-60"
+          >
+            训练 CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => void runExport("sets")}
+            disabled={busy !== null}
+            className="border border-line px-3 py-1.5 text-[12px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-60"
+          >
+            组次 CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => void runExport("body")}
+            disabled={busy !== null}
+            className="border border-line px-3 py-1.5 text-[12px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-60"
+          >
+            体重 CSV
+          </button>
+        </div>
+        <p className="mt-3 text-[12px] leading-relaxed text-muted/80">
+          CSV 前面带了 BOM、字段含逗号时加了引号，Excel 直接打开不乱码也不串列。JSON 是「能导回来的那一份」。
+        </p>
+      </div>
+
+      <div className="mt-6 border border-line p-5">
+        <SectionTitle index="02" label="导入" en="Import" aside="会替换当前全部记录" />
+        {/* 原生 file input 在深色底上会露出浏览器的浅色控件，所以把它藏起来、用 label 当按钮。
+            e2e 仍然按 `input[type=file]` 定位（`sr-only` 不影响 setInputFiles）。 */}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label
+            className="cursor-pointer border border-accent/50 px-3 py-1.5 text-[12px] text-accent transition-colors hover:border-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))]"
+            data-import-pick
+          >
+            选一个备份文件…
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => void onPickFile(e.target.files?.[0])}
+              className="sr-only"
+            />
+          </label>
+          <span className="text-[11px] text-muted">只认本站导出的 .json（`format: exercise.journal`）</span>
+        </div>
+
+        {preview && !preview.ok && (
+          <p
+            role="alert"
+            data-import-error
+            className="mt-3 border-l-2 border-[rgb(var(--danger))] bg-[rgb(var(--danger))]/10 px-3 py-2 text-[12px] leading-relaxed text-[rgb(var(--danger))]"
+          >
+            {preview.error}
+          </p>
+        )}
+
+        {preview && preview.ok && (
+          <div className="mt-4 border border-line-strong/60 p-4">
+            <p className="text-[12px] text-text">
+              读到：<span className="font-mono">{countLine(preview.counts)}</span>
+              <span className="ml-2 text-muted/80">（文件版本 v{preview.fromVersion}）</span>
+            </p>
+            {preview.skipped.length > 0 ? (
+              <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-[rgb(var(--warn))]">
+                {preview.skipped.map((line) => (
+                  <li key={line}>跳过：{line}</li>
+                ))}
+                <li className="text-muted/80">缺字段的条目不会写进来；想救回来就把文件改对再导一次。</li>
+              </ul>
+            ) : (
+              <p className="mt-2 text-[12px] text-muted/80">没有跳过任何条目。</p>
+            )}
+            <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted">
+              <strong className="text-text">导入会替换这台浏览器里现在的全部日志</strong>
+              （训练 / 饮食 / 体重 / 计划），不是合并。想保留现在的数据，先导出一份。
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void doImport()}
+                disabled={busy !== null}
+                className={`border px-3 py-1.5 text-[12px] font-bold transition-colors disabled:opacity-60 ${
+                  armed
+                    ? "border-[rgb(var(--danger))] bg-[rgb(var(--danger))]/15 text-[rgb(var(--danger))]"
+                    : "border-accent bg-accent text-[rgb(var(--accent-ink))]"
+                }`}
+              >
+                {busy === "import" ? "导入中…" : armed ? "确认替换（这一步真的会覆盖）" : "导入这份备份"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreview(null);
+                  setPendingText(null);
+                  setArmed(false);
+                  if (fileRef.current) fileRef.current.value = "";
+                }}
+                className="text-[12px] text-muted transition-colors hover:text-accent"
+              >
+                换个文件
+              </button>
+            </div>
+          </div>
+        )}
+
+        {backup?.exists && (
+          <p className="mt-4 text-[12px] leading-relaxed text-muted/80">
+            旧格式（v1）备份还在浏览器里{backup.at ? `（写于 ${formatDate(backup.at.slice(0, 10))}` : ""}
+            {backup.expiresAt ? `，${formatDate(backup.expiresAt.slice(0, 10))} 自动删除）` : "）"}。
+            它只是迁移前的原文，不会被再次读取。
+          </p>
+        )}
+      </div>
+
+      <div className="mt-6 border border-line p-5">
+        <SectionTitle index="03" label="清空" en="Clear" aside="没有回收站" />
+        <p className="mt-3 text-[12px] leading-relaxed text-muted">
+          清空只影响这台浏览器里的日志，知识库（肌肉 / 器械 / 动作 / 食物）是随代码发布的，不受影响。
+        </p>
+        <button
+          type="button"
+          onClick={() => void doClear()}
+          disabled={busy !== null}
+          className={`mt-3 border px-3 py-1.5 text-[12px] transition-colors disabled:opacity-60 ${
+            clearArmed
+              ? "border-[rgb(var(--danger))] bg-[rgb(var(--danger))]/15 text-[rgb(var(--danger))]"
+              : "border-line text-muted hover:border-[rgb(var(--danger))]/60 hover:text-[rgb(var(--danger))]"
+          }`}
+        >
+          {busy === "clear" ? "清空中…" : clearArmed ? "确认清空（不可撤销）" : "清空全部日志"}
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 border-l-2 border-[rgb(var(--danger))] bg-[rgb(var(--danger))]/10 px-3 py-2 text-[12px] leading-relaxed text-[rgb(var(--danger))]">
+          {error}
+        </p>
+      )}
+      {note && (
+        <p role="status" className="mt-4 border-l-2 border-accent/60 px-3 py-2 text-[12px] leading-relaxed text-muted">
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}

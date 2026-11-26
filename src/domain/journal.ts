@@ -108,6 +108,7 @@ export interface Routine {
  * 理由：按 id 更新是一条赋值；数组要 find + map，改成列表页排序时更容易写错。
  */
 export interface JournalStore {
+  /** 存储形状版本。M2-5 升到 2（v1 只有 workouts/dietEntries/bodyMetrics，没有 routines）。 */
   version: number;
   workouts: Record<LogId, WorkoutLog>;
   dietEntries: Record<LogId, DietLogEntry>;
@@ -115,8 +116,11 @@ export interface JournalStore {
   routines: Record<LogId, Routine>;
 }
 
+/** 当前写入的形状版本；导入时也以它为准判断"要不要迁移"。 */
+export const JOURNAL_STORE_VERSION = 2;
+
 export const EMPTY_JOURNAL_STORE: JournalStore = {
-  version: 1,
+  version: JOURNAL_STORE_VERSION,
   workouts: {},
   dietEntries: {},
   bodyMetrics: {},

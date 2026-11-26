@@ -131,8 +131,15 @@
   - 偏差 ③ 计划里**不存重量**（施工图写的是 `{exerciseId,targetSets,targetReps,note}`，本就没重量；这里写明它是刻意的，不是漏字段），从计划开练后重量必须当场填，空着点保存会被指名拦下。
   - 偏差 ④ 顺带补了「计划删除也给 10 秒撤销」（施工图只要求 CRUD）：本地存储删掉就是删掉，没有后悔药才是真的坑，与训练/饮食/身体一致。
   - 偏差 ⑤ 补一条守门（`8f64620`）：`tests/e2e/contrast.spec.ts` 从 3 条增到 4 条，把 `/journal/routines` 的「+ 新建计划」与 `/journal/routines/new` 的「存下这份计划」两个实心按钮也纳入「字色 ≠ 底色且对比度 ≥3:1」（M1-5 的橙底橙字就是这类按钮，新增页面必须一并进网）。
-- [ ] **M2-5 导出 / 导入 / 迁移** — `journal.json`（含 `version`）+ 三个 CSV（训练/组次/体重）；导入做 schema 校验 + 版本分发；`JOURNAL_STORAGE_KEY` 升 `v2`，旧 key 读一次即迁移并留 7 天备份。
-  - 验收：**往返测试**（导出→清空→导入→逐条比对含 id 与时间戳）；坏 JSON 提示而非白屏。
+- [x] **M2-5 导出 / 导入 / 迁移** — `journal.json`（含 `version`）+ 三个 CSV（训练/组次/体重）；导入做 schema 校验 + 版本分发；`JOURNAL_STORAGE_KEY` 升 `v2`，旧 key 读一次即迁移并留 7 天备份。
+  - 实测：`verify` exit 0（**166 单测 / 17 文件**，新增 `journal-transfer.test.ts` 16 条 + `journal-storage` 迁移 6 条 + `home-copy` 1 条）；`playwright` **28 passed**（新增 `data-transfer.spec.ts` 2 条 + `contrast.spec.ts` 1 条）；`build` exit 0（`First Load JS shared by all 103 kB` 零增幅）；`audit:links` 无死链/控制台 0；`audit:layout` 12 路由 × 3 视口 ok。
+  - 验收：**往返测试**成立（导出 → 两步清空 → 导回 → 详情里 `60 kg` 与组次逐条一致）；坏 JSON 走 `[data-import-error]` 提示，不清数据、不白屏。
+  - 红验证（`.cache/m2-5-red.mjs break|restore`）：① 版本闸门放水 `> JOURNAL_STORE_VERSION + 1` → v3 备份被接受，单测 `expected true to be false` ② 迁移后不删旧 key → `expected '{"version":1,…' to be null`；还原后 166 全绿。
+  - 偏差 ①「`JOURNAL_STORAGE_KEY` 升 v2」旧文写的是「自动丢弃旧数据」，实际做成了**真迁移**：先备份再解析、坏 JSON 只进备份、搬完删旧 key、备份留 7 天。理由：M1-4 之后本地已经有真实记录，弃掉等于数据丢失。
+  - 偏差 ② 施工图只要 JSON，实际加了三个 CSV（训练总表 / 组次明细 / 体重），**只出不进**：CSV 不参与导回，避免「改表格再导回」这种半真半假的路径。
+  - 偏差 ③ 施工图的「导入做 schema 校验」实现成**逐条跳过 + 汇总原因**（`takeAll()`），不是整份拒绝：能救的救回来，救不了的在预览里列出来。
+  - 偏差 ④ 新增两个设计 token `--danger` / `--warn`（`globals.css`）：原 token 表里没有危险色，直接用不存在的 `--danger` 会得到透明字；顺带把 `/journal/data` 的按钮纳入 `contrast.spec.ts` 第 5 条。
+  - 偏差 ⑤ e2e 抓到一个**hydration 竞态**：`page.goto()` 后 SSR 的 `<input type=file>` 已可交互，但 React 还没接管，`setInputFiles` 的事件被静默丢弃（单人跑必过、整轮跑偶发红）。修法是面板挂 `data-hydrated` 标记，测试先等它，而不是加 `waitForTimeout`。
 - [ ] **M2-6 今日状态与提醒（.ics）** — 首页 journal 卡显示"上次训练 X 天前 / 本周 n 次"（由 store 派生）；训练详情"加入日历"生成 `.ics`（客户端 Blob），不做 Web Push。
   - 验收：改记录后首页派生数字立即变；`.ics` 可被系统日历导入。
 

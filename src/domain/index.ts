@@ -74,4 +74,4 @@ export type {
   WorkoutLog,
   WorkoutSet,
 } from "./journal";
-export { DEMO_ID_PREFIX, EMPTY_JOURNAL_STORE, isDemoId } from "./journal";
+export { DEMO_ID_PREFIX, EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, isDemoId } from "./journal";

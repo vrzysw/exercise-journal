@@ -14,6 +14,7 @@ import type {
 import { EMPTY_JOURNAL_STORE } from "@/domain";
 import { JOURNAL_SEED } from "@/data/mock/journal-seed";
 import {
+  backupInfo,
   clearStore,
   isSeeded,
   markSeeded,
@@ -21,6 +22,12 @@ import {
   writeStore,
   type WriteOutcome,
 } from "@/data/storage/journal-storage";
+import {
+  parseJournalFile,
+  serializeJournal,
+  toCsv,
+  type CsvKind,
+} from "@/data/storage/journal-transfer";
 import { getFoodById } from "./nutrition";
 import { getExerciseById } from "./exercises";
 
@@ -444,6 +451,98 @@ function dietFingerprint(entry: DietLogEntry): string {
 export async function clearJournal(): Promise<void> {
   clearStore();
   markSeeded();
+}
+
+/* ------------------------------------------------------------------ *
+ * 导出 / 导入（M2-5）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 导入的结果：分两层——"文件解析出来的东西"和"有没有真的写进浏览器"。
+ * 分开的理由：解析成功但配额满了，用户需要知道"文件没问题，是这台浏览器存不下"。
+ */
+export type ImportSummary =
+  | {
+      ok: true;
+      fromVersion: number;
+      counts: { workouts: number; dietEntries: number; bodyMetrics: number; routines: number };
+      skipped: readonly string[];
+      wrote: WriteOutcome;
+    }
+  | { ok: false; error: string };
+
+/** 预览导入结果（只解析、不写库）；用于"先让用户看清要覆盖成什么"那一步 */
+export type JournalImportPreview =
+  | {
+      ok: true;
+      fromVersion: number;
+      counts: { workouts: number; dietEntries: number; bodyMetrics: number; routines: number };
+      skipped: readonly string[];
+    }
+  | { ok: false; error: string };
+
+export async function previewJournalImport(text: string): Promise<JournalImportPreview> {
+  const parsed = parseJournalFile(text);
+  if (!parsed.ok) return parsed;
+  return {
+    ok: true,
+    fromVersion: parsed.fromVersion,
+    counts: parsed.counts,
+    skipped: parsed.skipped,
+  };
+}
+
+/** 旧格式（v1）备份还在不在、什么时候自动删（7 天窗口） */
+export async function getLegacyBackupInfo(): Promise<{
+  exists: boolean;
+  at: string | null;
+  expiresAt: string | null;
+}> {
+  return backupInfo();
+}
+
+/** 导出整份日志（JSON 文本，含 version 与条数） */
+export async function exportJournalText(exportedAt?: string): Promise<string> {
+  return serializeJournal(readStore(), exportedAt);
+}
+
+/** 导出三个 CSV 中的一个 */
+export async function exportJournalCsv(kind: CsvKind): Promise<string> {
+  return toCsv(kind, readStore());
+}
+
+/**
+ * 导入：先解析校验，再整体替换本地日志。
+ *
+ * 三个刻意的动作：
+ *   · **替换而不是合并**：没有账号和同步时钟时，任何"自动合并"都可能把数据搞乱；
+ *   · **写成功才 markSeeded**：否则示例数据会在下次访问时被重新播回来，跟导入的数据混在一起；
+ *   · 解析失败**一个字节都不写**：宁可让用户看着旧数据，也不留半份导入。
+ */
+export async function importJournalText(text: string): Promise<ImportSummary> {
+  const parsed = parseJournalFile(text);
+  if (!parsed.ok) return parsed;
+
+  const wrote = persistQuietly(parsed.store);
+  if (wrote === "ok") {
+    markSeeded();
+  } else {
+    return {
+      ok: false,
+      error:
+        wrote === "unavailable"
+          ? "这个浏览器不让本站保存数据（无痕模式、或站点数据被禁用），导入没写进去。"
+          : "浏览器本地存储满了，导入没写进去。先删掉一些旧记录或用浏览器设置清一下本站数据，再试一次。",
+    };
+  }
+
+  return {
+    ok: true,
+    fromVersion: parsed.fromVersion,
+    counts: parsed.counts,
+    skipped: parsed.skipped,
+    wrote,
+  };
 }
 
 /* ------------------------------------------------------------------ *

@@ -1,4 +1,4 @@
-import { EMPTY_JOURNAL_STORE, type JournalStore } from "@/domain";
+import { EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, type JournalStore } from "@/domain";
 
 /**
  * 日志域的持久化适配器（目前是 localStorage）。
@@ -8,10 +8,27 @@ import { EMPTY_JOURNAL_STORE, type JournalStore } from "@/domain";
  *   这里只负责"把这些字节放到哪儿"。将来换 IndexedDB 或 Supabase，
  *   改这一个文件，repository 的签名一个字不用动。
  *
- * key 带版本号：结构一旦改形状，旧数据不该被硬解析成新结构，
- * 换 key 等于自动丢弃旧数据，比写迁移函数便宜得多（原型阶段这是正确取舍）。
+ * key 带版本号：结构一旦改形状，旧数据不该被硬解析成新结构。
+ *
+ * M2-5 起`v1 → v2`不再"换 key 等于丢数据"，而是**读一次就搬**：
+ *   · 旧 key 里的内容读出来 → 按当前形状收紧 → 写进 v2；
+ *   · 旧内容原样留一份到 `…v1.backup`，并记下备份时间，**7 天后自动清掉**；
+ *   · 搬完删掉旧 key，避免下次又搬一遍。
+ * 为什么留 7 天而不是立刻删：迁移是代码，代码会错；用户改主意想回退时，
+ * 一周内还能从浏览器里把原文捞回来。留一辈子的代价是"两份数据谁是真的"永远说不清。
  */
-export const JOURNAL_STORAGE_KEY = "exercise.journal.v1";
+export const JOURNAL_STORAGE_KEY = "exercise.journal.v2";
+
+/** M2-5 之前的 key，只用于迁移读取 */
+export const LEGACY_STORAGE_KEY = "exercise.journal.v1";
+
+/** 迁移时留的原文备份（7 天后自动清） */
+export const BACKUP_STORAGE_KEY = "exercise.journal.v1.backup";
+
+/** 备份写入时间（ISO），用来判断 7 天到了没有 */
+const BACKUP_AT_KEY = "exercise.journal.v1.backupAt";
+
+const BACKUP_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function storage(): Storage | null {
   if (typeof window === "undefined") return null;
@@ -38,7 +55,8 @@ function coerce(value: unknown): JournalStore {
   const bodyMetrics = raw.bodyMetrics && typeof raw.bodyMetrics === "object" ? raw.bodyMetrics : {};
   const routines = raw.routines && typeof raw.routines === "object" ? raw.routines : {};
   return {
-    version: typeof raw.version === "number" ? raw.version : 1,
+    // 读到的永远是"当前形状"：v1 的旧 key 已在迁移时被收紧并写成 v2
+    version: JOURNAL_STORE_VERSION,
     workouts: withRevision(workouts),
     dietEntries: raw.dietEntries && typeof raw.dietEntries === "object" ? raw.dietEntries : {},
     bodyMetrics: withRevision(bodyMetrics),
@@ -62,6 +80,84 @@ function withRevision<T extends { revision?: number }>(items: Record<string, T>)
 }
 
 /**
+ * 把 `v1` 的旧 key 搬进 `v2`。
+ *
+ * 三条纪律：
+ *   · **幂等**：旧 key 搬完就删，第二次进来什么都不做；
+ *   · **原文照留**：搬之前把旧字符串原样存到备份 key，坏 JSON 也不丢（迁移代码会错，人会想回退）；
+ *   · **不许抛**：迁移失败的最坏结果是"读到空库"，不能把首页带崩。
+ */
+function migrateLegacy(ls: Storage): void {
+  pruneBackup(ls);
+  let legacy: string | null = null;
+  try {
+    legacy = ls.getItem(LEGACY_STORAGE_KEY);
+  } catch {
+    return;
+  }
+  if (!legacy) return;
+
+  // 先留原文再看内容：迁移代码比备份代码更容易错，顺序反了就等于"先弄坏再备份"
+  try {
+    ls.setItem(BACKUP_STORAGE_KEY, legacy);
+    ls.setItem(BACKUP_AT_KEY, new Date().toISOString());
+  } catch {
+    // 备份都写不进去（配额满）：不搬，原文留在旧 key 里等人处理
+    return;
+  }
+
+  try {
+    const current = ls.getItem(JOURNAL_STORAGE_KEY);
+    // 已有 v2 时不覆盖它：那是用户后来写的新数据，旧 key 只是历史残留
+    if (!current) {
+      const store = coerce(JSON.parse(legacy));
+      ls.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(store));
+    }
+  } catch {
+    // 旧内容是坏 JSON：原文已在备份里，只是不搬
+  }
+
+  try {
+    ls.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // 删不掉不影响读取，下次再试
+  }
+}
+
+/** 备份到期就清掉（7 天），省得浏览器里永远躺着两份"谁是真的" */
+function pruneBackup(ls: Storage): void {
+  try {
+    const at = ls.getItem(BACKUP_AT_KEY);
+    if (!at) return;
+    const ms = Date.parse(at);
+    if (!Number.isFinite(ms) || Date.now() - ms < BACKUP_TTL_MS) return;
+    ls.removeItem(BACKUP_STORAGE_KEY);
+    ls.removeItem(BACKUP_AT_KEY);
+  } catch {
+    // 清不掉就下回再清
+  }
+}
+
+/** 旧格式备份的状态（给"数据与备份"页显示，让人知道回退窗口还有多久） */
+export function backupInfo(): { exists: boolean; at: string | null; expiresAt: string | null } {
+  const ls = storage();
+  if (!ls) return { exists: false, at: null, expiresAt: null };
+  try {
+    const text = ls.getItem(BACKUP_STORAGE_KEY);
+    const at = ls.getItem(BACKUP_AT_KEY);
+    if (!text) return { exists: false, at: null, expiresAt: null };
+    const ms = at ? Date.parse(at) : NaN;
+    return {
+      exists: true,
+      at,
+      expiresAt: Number.isFinite(ms) ? new Date(ms + BACKUP_TTL_MS).toISOString() : null,
+    };
+  } catch {
+    return { exists: false, at: null, expiresAt: null };
+  }
+}
+
+/**
  * 读取整份 store。
  * 解析失败时**返回空 store 而不是抛错**：一条坏数据不该让整个日志页白屏，
  * 用户下一次写入就会把坏数据覆盖掉——这是原型阶段最省事也最不吓人的处理。
@@ -69,6 +165,7 @@ function withRevision<T extends { revision?: number }>(items: Record<string, T>)
 export function readStore(): JournalStore {
   const ls = storage();
   if (!ls) return EMPTY_JOURNAL_STORE;
+  migrateLegacy(ls);
   const raw = ls.getItem(JOURNAL_STORAGE_KEY);
   if (!raw) return EMPTY_JOURNAL_STORE;
   try {

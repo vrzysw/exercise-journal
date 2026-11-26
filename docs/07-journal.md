@@ -29,12 +29,14 @@
 
 ## 2. 数据形状与存储
 
-- 存储：`localStorage`，key `exercise.journal.v1`；种子标记 key `exercise.journal.seeded`。
+- 存储：`localStorage`，key `exercise.journal.v2`（M2-5 起；v1 的 key `exercise.journal.v1` 只作为迁移来源被读一次）；种子标记 key `exercise.journal.seeded`。
+  - 迁移：`migrateLegacy()` 在 `readStore()` 里跑一次 —— **先写备份（`exercise.journal.v1.backup`）再解析**，顺序反了等于「先弄坏再备份」；已有 v2 不覆盖，坏 JSON 只进备份不搬，搬完删旧 key。
+  - 备份保留 7 天（`BACKUP_TTL_MS`），`backupInfo()` 把 `{ exists, at, expiresAt }` 交给界面提示。
 - 形状：`JournalStore { version, workouts: Record<Id, WorkoutLog>, dietEntries: Record<…>, bodyMetrics: Record<…>, routines: Record<Id, Routine> }`。
   **一律归一化 Record，不存数组**：按 id 更新是一条赋值，数组要 find + map，容易写错。
 - 适配器：`src/data/storage/journal-storage.ts`
   - `readStore()` 解析失败**返回空 store 而不是抛错**（一条坏数据不该让整页白屏）；
-  - key 带版本号：结构要改就换 key，自动丢弃旧数据，原型阶段比写迁移函数便宜；
+  - key 带版本号：结构要改就换 key（M2-5：v1 → v2，带的是一次迁移而不是丢弃）；
   - 隐私模式下 `localStorage` 访问可能抛错，全部 `try/catch` 兜住。
 - 种子：`src/data/mock/journal-seed.ts` 提供 3 条训练 / 3 条体重 / 3 条饮食（id 前缀 `demo-`）。
   `ensureSeeded()` 只播一次并写 `seeded=1`——**用户把示例删光是他的自由，不该被塞回来**。
@@ -155,6 +157,25 @@ src/features/journal/
   与训练/饮食/身体指标一致：本地存储删掉就是删掉，不留后悔药才是真正的坑。
 - **开练不新开路由**：`ROUTES.workoutFromRoutine(id)` = `/journal/new?routine=<id>`。
   新开一个 `/journal/from/<id>` 会让"返回"和浏览器历史都变成两条路径，收益却只有一个参数。
+
+### 4.5 导出 / 导入 / 迁移（M2-5）
+
+本地存储只有一个「清站点数据就没了」的下场，所以 M2-5 补的是**逃生通道**，不是新功能：
+
+- **格式**：`journal.json` = `{ format: "exercise.journal", version: 2, exportedAt, counts, store }`，
+  2 空格缩进 —— 人可以直接 diff，出问题时能肉眼看。
+- **纯函数在 `src/data/storage/journal-transfer.ts`**：`serializeJournal()` / `parseJournalFile()` / `toCsv()`。
+  这一层不碰 `localStorage` 也不碰 DOM，所以 16 条单测可以直接喂字符串，不需要假浏览器。
+- **导入是「先解析、后写入」**：`parseJournalFile()` 返回 `{ ok: true, store, skipped }` 或 `{ ok: false, error }`，
+  解析失败**一字节都不写**——坏文件不该把你现有的记录一起带走。
+  逐条校验会跳过坏条目并说明原因（`takeAll()` 聚合成「训练记录 1 条（缺 sessionName）」），
+  而不是整份拒绝：能救的救回来，救不了的列出来。
+- **版本分发**：`version > JOURNAL_STORE_VERSION` 直接拒绝并提示先升级（「本版只认到 v2」），
+  宁可拒绝也不丢字段地硬导；`v1` 文件缺 `routines` 就补成 `{}`，因为那是新增的可选栏。
+- **CSV 是只读的另一半**：`toCsv("workouts" | "sets" | "body")`，前置 BOM + CRLF + RFC 4180 转义，
+  Excel 直接开不乱码；三个 CSV 都不参与导回，避免「改个表格再导回来」这种半真半假的路径。
+- **CSV 字段取舍**：`BodyMetric` 没有 `updatedAt`，所以体重 CSV 用 `createdAt, revision`；
+  `volumeKg` 取整（与界面 `formatVolume` 口径一致）。
 
 ## 5. 饮食日志：从只读到可写（M2-2）
 
@@ -317,3 +338,17 @@ M2-3 报告里提了 13 条疑问，本轮落地其中 5 条，其余按结论�
 | 截图复核 | `.shots/m2-4/routine-new-{1440,390}-fold.png`、`routine-list-{1440,390}-{fold,full}.png`、`routine-start-{1440,390}-{fold,full}.png` |
 | e2e 定位坑 | `getByLabel("次数")` 同时命中每组的「次数」和只读的「总容量」输入（值 `0 kg`）→ 必须 `{ exact: true }`；容量 3120 kg 显示时折成「3.1 吨」，断言要按展示文案 |
 | 一个刻意的取舍 | 从计划开练时**组次行不带 label/placeholder**（只有 `aria-label="删除第 N 组"`），所以 e2e 靠 `getByLabel("重量 kg").nth(i)` 定位；给每行加可见 label 会把这个表单灌成表格，得不偿失 |
+
+### 8.7 M2-5（导出 / 导入 / 迁移）的验收读数
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**166 单测 / 17 文件**（新增 `tests/unit/journal-transfer.test.ts` 16 条 + `journal-storage` 的 v1→v2 迁移 6 条 + `home-copy` 1 条） |
+| `npx playwright test` | **28 passed**（新增 `tests/e2e/data-transfer.spec.ts` 2 条：导出→清空→导入→逐条比对 / 坏文件说清楚坏在哪且不清数据） |
+| `npm run build` | exit 0，`First Load JS shared by all 103 kB`（零增幅：`journal-transfer.ts` 只被面板按需引用） |
+| `npm run audit:links` | 无死链、控制台错误 0 |
+| `npm run audit:layout` | 12 路由 × 3 视口无横向溢出 |
+| 红验证（`.cache/m2-5-red.mjs break`） | ① 版本闸门放水（`> JOURNAL_STORE_VERSION + 1`）→ 单测 `expected true to be false`（v3 备份被接受） ② 迁移后不删旧 key → 单测 `expected '{"version":1,…' to be null`；`restore` 后 166 全绿 |
+| 截图复核 | `.shots/m2-5/data-{1440,390}-{fold,full}.png` |
+| e2e 最大的坑（hydration 竞态） | 整轮跑时第②条偶发 `[data-import-error]` not found，单人跑却必过：`page.goto()` 之后 SSR 的 `<input type=file>` 已能拿到，但 **React 还没 hydration，`setInputFiles` 触发的事件被静默丢弃**。修法不是加 `waitForTimeout`，而是让面板挂一个 `data-hydrated` 标记，e2e 先等它 —— 同样的问题对「页面刚打开就点按钮」也成立，所以第①条也一起等了 |
+| 另一个坑（又踩一次） | 用 pwsh `Get-Content -Raw` + `Set-Content -Encoding utf8` 批量改两个测试文件里的 `exercise.journal.v1` → 中文按 GBK 读出再写回，`vitest` 报 `Unterminated string literal`。`git checkout --` 撤销后改用 `edit` 工具逐处改。**含中文的文件只用 write/edit** 这条纪律已经写进 README，这次是自己犯规 |

@@ -28,6 +28,7 @@ export const ROUTES = {
   journalBody: "/journal/body",
   journalNew: "/journal/new",
   journalRoutines: "/journal/routines",
+  journalData: "/journal/data",
   routineNew: "/journal/routines/new",
   routineEdit: (id: string) => `/journal/routines/${id}/edit`,
   workoutLog: (id: string) => `/journal/workout/${id}`,

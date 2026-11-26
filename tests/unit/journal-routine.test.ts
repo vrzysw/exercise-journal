@@ -168,9 +168,9 @@ describe("updateRoutine / deleteRoutine / restoreRoutine", () => {
 
     if (!routine) throw new Error("unreachable");
     const edited = { ...routine, name: "别处改过的名字" };
-    const store = JSON.parse(fake.getItem("exercise.journal.v1") ?? "{}");
+    const store = JSON.parse(fake.getItem("exercise.journal.v2") ?? "{}");
     store.routines[routine.id] = edited;
-    fake.setItem("exercise.journal.v1", JSON.stringify(store));
+    fake.setItem("exercise.journal.v2", JSON.stringify(store));
 
     expect(await restoreRoutine(routine)).toBe("conflict");
     expect((await getRoutineById(routine.id))?.name).toBe("别处改过的名字");

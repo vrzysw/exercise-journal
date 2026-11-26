@@ -9,4 +9,5 @@ export { DietLogPanel } from "./DietLogPanel";
 export { FoodPicker } from "./FoodPicker";
 export { RoutineForm } from "./RoutineForm";
 export { RoutinesPanel } from "./RoutinesPanel";
+export { DataTransferPanel } from "./DataTransferPanel";
 export { StorageNotice } from "./StorageNotice";

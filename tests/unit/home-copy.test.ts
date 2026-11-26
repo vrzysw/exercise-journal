@@ -141,4 +141,16 @@ describe("首页：过期文案不许回来", () => {
     ).toBe(false);
     expect(HOME_SRC, "首页「现在能做什么」没提训练计划").toContain("从这份开始练");
   });
+
+  it("数据能导出导回了，首页与免责声明不许再说「还没有导出备份」", () => {
+    expect(
+      HOME_SRC.includes("导出备份"),
+      "首页还把「导出备份」算进「还不能做」，但 M2-5 已经能导出了",
+    ).toBe(false);
+    expect(HOME_SRC, "首页「现在能做什么」没提导出").toContain("导出成 JSON");
+
+    const disclaimer = readFileSync("src/app/disclaimer/page.tsx", "utf8");
+    expect(disclaimer, "免责声明还说没有导出备份").not.toContain("还没有：账号与云同步、导出备份");
+    expect(disclaimer, "免责声明没写导出/导入已支持").toContain("能再导回来");
+  });
 });

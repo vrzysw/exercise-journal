@@ -77,6 +77,11 @@ Both esbuild and oxc options were set. oxc options will be used and esbuild opti
 
 好处是改配色时这条测试会跟着动，不用手动同步一份色值表。
 
+**不要凭空写一个不存在的 token**（M2-5 踩过的坑）：`text-[rgb(var(--danger))]` 在 token 没定义时
+不会报错，浏览器把颜色解析成无效值 → 字变成透明/继承色，等于「字消失」。所以 M2-5 加
+`--danger: 255 107 107`（错误块、危险按钮）与 `--warn: 255 196 87`（提醒）时，是**先加 token 再用**，
+并且把 `/journal/data` 上的两个新按钮一起纳入 `tests/e2e/contrast.spec.ts` 的守门（第 4 条）。
+
 ## 6. 接在哪儿
 
 | 位置 | 用法 |

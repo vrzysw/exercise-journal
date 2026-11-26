@@ -83,4 +83,22 @@ test.describe("实心按钮/激活态：字必须看得见", () => {
     expect(b.color, `「存下这份计划」文字色与底色相同（${b.color} / ${b.background}）`).not.toBe(b.background);
     expect(b.ratio, `「存下这份计划」对比度只有 ${b.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
   });
+
+  test("数据页：M2-5 新加的 --danger 徽标与按钮，字必须看得见（token 写错会变透明字）", async ({ page }) => {
+    await page.goto("/journal/data");
+    await expect(page.locator('[data-hydrated="true"]')).toBeVisible();
+
+    const exportJson = page.getByRole("button", { name: /下载 journal\.json/ }).first();
+    await expect(exportJson).toBeVisible();
+    const c = await measure(exportJson);
+    expect(c.color, `「下载 journal.json」文字色与底色相同（${c.color} / ${c.background}）`).not.toBe(c.background);
+    expect(c.ratio, `「下载 journal.json」对比度只有 ${c.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+
+    const clear = page.getByRole("button", { name: /清空全部日志/ }).first();
+    await expect(clear).toBeVisible();
+    const d = await measure(clear);
+    expect(d.color, `「清空全部日志」文字色与底色相同（${d.color} / ${d.background}）`).not.toBe(d.background);
+    // 清空是危险动作：它用 --danger 描边/文字，底色仍是 surface，所以 4.5:1 的正文线也扛得住
+    expect(d.ratio, `「清空全部日志」对比度只有 ${d.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  });
 });

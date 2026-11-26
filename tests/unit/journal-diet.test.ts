@@ -139,11 +139,11 @@ describe("删除与撤销", () => {
     await deleteDietEntry(entry.id);
 
     const theirs = { ...entry, grams: 250 };
-    const store = JSON.parse(fake.getItem("exercise.journal.v1") as string) as {
+    const store = JSON.parse(fake.getItem("exercise.journal.v2") as string) as {
       dietEntries: Record<string, unknown>;
     };
     store.dietEntries[entry.id] = theirs;
-    fake.setItem("exercise.journal.v1", JSON.stringify(store));
+    fake.setItem("exercise.journal.v2", JSON.stringify(store));
 
     expect(await restoreDietEntry(entry)).toBe("conflict");
     const back = await listDietEntries();
