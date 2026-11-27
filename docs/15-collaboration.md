@@ -77,26 +77,66 @@ Supabase 控制台 → 左侧最下面齿轮 **Project Settings** → 左侧栏 
 | 邮件一直不来，而且填的是 `@example.com` | `example.com` 是**保留域名**（RFC 2606），世界上没有任何收件箱在它后面——RLS 自检账号（`rls-a@example.com`）只用来验证权限，**不能用来登录** | 换真实邮箱，或按 §4.3 配 SMTP |
 | 链接点开回 `/login?error=…` | 换会话失败，把 `error=` 后面的原文贴我 | 我看 error 码定位 |
 
-### 4.3 要让**任意邮箱**都能收到登录链接：配自己的 SMTP
+### 4.3 照做清单：让任意邮箱都能收到登录链接（配自己的 SMTP）
 
-内置邮件服务只够自测（只到团队成员、每小时约 2 封）。要让测试账号、以后真实用户都能收，
-得挂一个自己的发信服务。两条路，**都在 Supabase 控制台里填，密钥不经过对话**：
+> 内置邮件服务只够自测（只到团队成员、每小时约 2 封、且静默丢弃）。
+> 要真正能登录，得挂一个自己的发信服务。**推荐先配 QQ 邮箱**（国内送达率最高），Gmail 作为备选。
+> 全程在 Supabase 控制台里填，**授权码/密码不进对话、不进 `.env.local`、不截图**。
 
-**A. Gmail（本地自测最快）**
+#### 第 0 步：先确认地址本身没写错（这一步最容易翻车）
 
-1. Google 账号开两步验证 → 生成「应用专用密码」（16 位，只显示一次）；
-2. Supabase → Project Settings → Authentication → **SMTP Settings**；
-3. 填：Host `smtp.gmail.com`、Port `465`（SSL）、Username 你的 Gmail 全址、
-   Password 那 16 位、Sender email 同一个 Gmail、Sender name 随便；
-4. Save 后回 `/login` 重发。
+- [ ] 域名是 `qq.com` 而不是 `qq,com`（**逗号**会被 Supabase 判成非法地址，返回 400）
+- [ ] `@` 两边都完整：`1502673072@qq.com`，不是 `1502673072qq.com`
+- [ ] 用手机或网页版邮箱**自己先发一封给自己**能收到——证明这个邮箱真的能用
 
-**B. Resend（以后要上线用它）**
+> 2026-11-27 的两次失败就出在这一步：一次写成了 `qq,com`（逗号），一次少了 `@`。
+> 两次请求都发出去了，但没有任何收件箱能收到——这不是 SMTP 的锅。
 
-1. resend.com 注册 → 生成 API key（**只填进 Supabase 的 SMTP 密码框**）；
-2. Supabase → SMTP Settings：Host `smtp.resend.com`、Port `465`、Username `resend`、
-   Password = API key、Sender email 用你在 Resend 验证过的域名（免费版没验证域名时只能发到自己的地址）。
+#### 第 1 步：拿 QQ 邮箱的 SMTP 授权码
 
-配好后两条都生效：`mailer_autoconfirm` 仍为 false（必须点链接才登录），限速也变成你自己服务的额度。
+- [ ] 电脑浏览器登录 QQ 邮箱 → 右上 **设置** → **账户**
+- [ ] 找到「POP3/IMAP/SMTP/Exchange/CardDAV/CalDAV 服务」→ 开启 **POP3/SMTP 服务**
+- [ ] 按提示验证（短信/密保），拿到一串 **16 位授权码**（只显示一次；丢了就重新生成）
+- [ ] 把授权码先存在自己电脑的记事本里（不要发给我，也不要放进仓库）
+
+#### 第 2 步：填进 Supabase
+
+- [ ] Supabase 控制台 → 左下齿轮 **Project Settings** → 左侧 **Authentication** → **SMTP Settings**（有的版本在 Authentication → Emails → SMTP）
+- [ ] 打开「Enable custom SMTP」
+- [ ] 逐项填：
+
+  | 字段 | 值 |
+  |---|---|
+  | Host | `smtp.qq.com` |
+  | Port | `465` |
+  | Username | 你的 QQ 邮箱全址（`…@qq.com`） |
+  | Password | 上一步那 16 位授权码 |
+  | Sender email | 同一个 QQ 邮箱 |
+  | Sender name | `EXERCISE`（随意） |
+
+- [ ] 点 **Save**（有的版本还要点一次「Send test email」——建议先发给自己确认）
+
+#### 第 3 步：自证（三样读数，缺一不算过）
+
+- [ ] `npm run dev` → 打开 `http://localhost:3000/login` → 填**同一个 QQ 邮箱** → 点「发登录链接」
+- [ ] 页面显示「邮件已发出，去收件箱点那个链接」→ 记下这分钟
+- [ ] 控制台 **Logs → Auth Logs** 里那一分钟有 `POST /auth/v1/otp → 200`（没有 4xx）
+- [ ] 收件箱收到发件人为你 QQ 邮箱（不再是 `noreply@mail.app.supabase.io`）的链接
+- [ ] 点开链接 → 落在 `/journal`，右上出现登录态
+
+#### 备选 A：Gmail（QQ 授权码拿不到时用）
+
+- [ ] Google 账号开两步验证 → 生成「应用专用密码」（16 位）
+- [ ] Supabase 同一页：Host `smtp.gmail.com`、Port `465`、Username 你的 Gmail 全址、Password 那 16 位、Sender 同一个 Gmail
+- [ ] Save → 回到第 3 步自证
+
+#### 备选 B：Resend（以后真上线用它）
+
+- [ ] resend.com 注册 → 生成 API key（**只填进 Supabase 的 SMTP 密码框**）
+- [ ] Host `smtp.resend.com`、Port `465`、Username `resend`、Password = API key、Sender 用验证过的域名
+
+> 无论配哪条：`mailer_autoconfirm` 保持 false（必须点链接才登录），限速变成你自己服务的额度。
+> 配好之前不影响开发——本机模式照常能用，M3-3 的适配器接线也不需要邮箱。
 
 ## 5. 这条约定以后怎么落地
 - 每个里程碑的 7 段式报告里，凡涉及人操作的部分都指向本文件的对应小节；
