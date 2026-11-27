@@ -67,12 +67,39 @@ select count(*) as workouts_after_check from public.workouts;
 
 
 -- ───────────────────────────────────────────────────────────────────────────
--- 备用写法：如果你那版 SQL Editor 每个语句跑在不同会话里，
--- current_setting('app.a') 会是空 → 那就把 uuid 直接写死（只改这两行）。
+-- 备用写法：如果 current_setting('app.a') 返回空（SQL Editor 每条语句换了会话），
+-- 就绕开它会话变量，把 uuid 直接写进 claims JSON 里。
 --
--- select set_config('app.a', '<A的uuid>', false), set_config('app.b', '<B的uuid>', false);
+-- ⚠️ 两个常见抄错（都试过）：
+--   1. 不要写成 auth.uid('74628a5e-…') —— auth.uid() **不接受参数**，
+--      Postgres 会报 `42601 trailing junk after numeric literal`；
+--   2. uuid 必须带引号，并且是写进 claims 的 "sub" 里，不是写进 auth.uid()。
 --
--- A 的 uuid（上一轮自检截图里出现过）：
+-- begin;
+--   set local role authenticated;
+--   select set_config('request.jwt.claims',
+--     '{"sub":"74628a5e-f7d4-41fe-aba4-fb77a8d2453a","role":"authenticated"}', true);
+--   select auth.uid() as i_am_a;
+--   insert into public.workouts (owner_id, id, date, session_name, revision)
+--   values (auth.uid(), 'w-rls-b-sees', '2026-11-27', 'RLS b_sees 自检', 1);
+--   reset role;
+--
+--   set local role authenticated;
+--   select set_config('request.jwt.claims',
+--     '{"sub":"<把这一处换成B的uuid>","role":"authenticated"}', true);
+--   select count(*) as b_sees from public.workouts where id = 'w-rls-b-sees';   -- 期望 0
+--   update public.workouts set session_name = 'B 想改' where id = 'w-rls-b-sees'; -- 期望 UPDATE 0
+--   delete from public.workouts where id = 'w-rls-b-sees';                        -- 期望 DELETE 0
+--   reset role;
+--
+--   set local role authenticated;
+--   select set_config('request.jwt.claims',
+--     '{"sub":"74628a5e-f7d4-41fe-aba4-fb77a8d2453a","role":"authenticated"}', true);
+--   select count(*) as a_still_there from public.workouts where id = 'w-rls-b-sees'; -- 期望 1
+--   reset role;
+-- rollback;
+--
+-- A 的 uuid 已经填好（上一轮自检截图里出现过）：
 --   74628a5e-f7d4-41fe-aba4-fb77a8d2453a
--- B 的 uuid 从 Authentication → Users → ⋯ → Copy user UUID 取。
+-- B 的 uuid：Authentication → Users → 目标账号右侧 ⋯ → Copy user UUID。
 -- ───────────────────────────────────────────────────────────────────────────
