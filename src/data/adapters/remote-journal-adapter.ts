@@ -243,7 +243,63 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     return "restored";
   }
 
-  return {
+  // 下面四个是「自引用」的替身：对象字面量里的方法用 `this` 的话，
+  // 解构调用（`const { updateWorkout } = adapter`）就会丢 this。用闭包函数最稳。
+  async function fetchWorkout(id: string): Promise<WorkoutLog | null> {
+    const uid = await ownerId();
+    const { data, error } = await client
+      .from("workouts")
+      .select(WORKOUT_COLUMNS)
+      .eq("owner_id", uid)
+      .eq("id", id)
+      .maybeSingle();
+    if (error) await fail("读训练记录失败", error);
+    return data ? toWorkout(data as Row) : null;
+  }
+
+  async function fetchBodyMetrics(): Promise<BodyMetric[]> {
+    const uid = await ownerId();
+    const { data, error } = await client
+      .from("body_metrics")
+      .select(BODY_COLUMNS)
+      .eq("owner_id", uid)
+      .order("date", { ascending: false });
+    if (error) await fail("读身体指标失败", error);
+    return ((data ?? []) as Row[]).map(toBodyMetric);
+  }
+
+  async function fetchRoutine(id: string): Promise<Routine | null> {
+    const uid = await ownerId();
+    const { data, error } = await client
+      .from("routines")
+      .select(ROUTINE_COLUMNS)
+      .eq("owner_id", uid)
+      .eq("id", id)
+      .maybeSingle();
+    if (error) await fail("读训练计划失败", error);
+    return data ? toRoutine(data as Row) : null;
+  }
+
+  async function fetchDietEntries(): Promise<DietLogEntry[]> {
+    const uid = await ownerId();
+    const { data, error } = await client
+      .from("diet_entries")
+      .select(DIET_COLUMNS)
+      .eq("owner_id", uid)
+      .order("date", { ascending: false });
+    if (error) await fail("读饮食条目失败", error);
+    return ((data ?? []) as Row[]).map(toDietEntry);
+  }
+
+  async function clearAll(): Promise<void> {
+    const uid = await ownerId();
+    for (const table of ["workouts", "body_metrics", "diet_entries", "routines"] as const) {
+      const { error } = await client.from(table).delete().eq("owner_id", uid);
+      if (error) await fail(`清空 ${table} 失败`, error);
+    }
+  }
+
+  const adapter: JournalAdapter = {
     // ── 初始化 ────────────────────────────────────────────────────────────
     /** 云端没有演示数据：不往用户账号里塞假记录。 */
     async ensureSeeded() {
@@ -335,7 +391,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async updateWorkout(id: string, input: WorkoutInput) {
       const uid = await ownerId();
-      const existing = await this.getWorkoutById(id);
+      const existing = await fetchWorkout(id);
       if (!existing) return null;
 
       const next: WorkoutLog = {
@@ -378,7 +434,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async restoreWorkout(log: WorkoutLog) {
       const uid = await ownerId();
-      const existing = await this.getWorkoutById(log.id);
+      const existing = await fetchWorkout(log.id);
       if (existing && workoutFingerprint(existing) !== workoutFingerprint(log)) return "conflict";
       return upsertWorkout(uid, log);
     },
@@ -424,7 +480,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async updateBodyMetric(id: string, input: BodyMetricInput) {
       const uid = await ownerId();
-      const existing = (await this.listBodyMetrics()).find((metric) => metric.id === id);
+      const existing = (await fetchBodyMetrics()).find((metric) => metric.id === id);
       if (!existing) return null;
       const next: BodyMetric = {
         ...existing,
@@ -463,7 +519,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async restoreBodyMetric(metric: BodyMetric) {
       const uid = await ownerId();
-      const existing = (await this.listBodyMetrics()).find((item) => item.id === metric.id);
+      const existing = (await fetchBodyMetrics()).find((item) => item.id === metric.id);
       if (existing && bodyFingerprint(existing) !== bodyFingerprint(metric)) return "conflict";
       const { error } = await client.from("body_metrics").upsert(
         {
@@ -484,14 +540,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     // ── 饮食条目 ──────────────────────────────────────────────────────────
     async listDietEntries() {
-      const uid = await ownerId();
-      const { data, error } = await client
-        .from("diet_entries")
-        .select(DIET_COLUMNS)
-        .eq("owner_id", uid)
-        .order("date", { ascending: false });
-      if (error) await fail("读饮食条目失败", error);
-      return ((data ?? []) as Row[]).map(toDietEntry);
+      return fetchDietEntries();
     },
 
     async createDietEntry(input: DietEntryInput) {
@@ -524,7 +573,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async restoreDietEntry(entry: DietLogEntry) {
       const uid = await ownerId();
-      const existing = (await this.listDietEntries()).find((item) => item.id === entry.id);
+      const existing = (await adapter.listDietEntries()).find((item) => item.id === entry.id);
       if (existing && dietFingerprint(existing) !== dietFingerprint(entry)) return "conflict";
       const { error } = await client.from("diet_entries").upsert(
         {
@@ -589,7 +638,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async updateRoutine(id: string, input: RoutineInput) {
       const uid = await ownerId();
-      const existing = await this.getRoutineById(id);
+      const existing = await fetchRoutine(id);
       if (!existing) return null;
       const next: Routine = {
         ...existing,
@@ -625,7 +674,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async restoreRoutine(routine: Routine) {
       const uid = await ownerId();
-      const existing = await this.getRoutineById(routine.id);
+      const existing = await fetchRoutine(routine.id);
       if (existing && routineFingerprint(existing) !== routineFingerprint(routine)) return "conflict";
       const { error } = await client.from("routines").upsert(
         {
@@ -665,7 +714,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       const uid = await ownerId();
       const store = parsed.store;
 
-      await this.clearJournal();
+      await clearAll();
 
       const failures: string[] = [];
       for (const log of Object.values(store.workouts)) {
@@ -725,11 +774,11 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     },
 
     async exportJournalText(exportedAt?: string) {
-      return serializeJournal(await this.getJournalStore(), exportedAt);
+      return serializeJournal(await adapter.getJournalStore(), exportedAt);
     },
 
     async exportJournalCsv(kind: CsvKind) {
-      return toCsv(kind, await this.getJournalStore());
+      return toCsv(kind, await adapter.getJournalStore());
     },
 
     /** 云端没有 v1 本地备份这回事。 */
@@ -737,6 +786,8 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       return { exists: false, at: null, expiresAt: null };
     },
   };
+
+  return adapter;
 
   async function saveRoutineItems(uid: string, routine: Routine): Promise<void> {
     const { error: clearError } = await client.from("routine_items").delete().eq("owner_id", uid).eq("routine_id", routine.id);

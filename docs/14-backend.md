@@ -181,12 +181,24 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 
 `ensureSeeded()` 在云端是**空实现**：不往用户账号里塞演示数据（本地的 9 条示例记录只属于本机模式）。
 
-## 8. M3-4 要做的
+## 8. M3-4 进度
 
-1. 登录成功后真的调 `useRemoteJournal(client)`、退出时 `useLocalJournal()`（当前只有函数，还没挂到界面上）；
-2. 首次登录「把本机这 N 条带到云端吗」的确认框（复用 M2-5 的导出格式，不新写格式）；
-3. 账号菜单：当前邮箱 / 退出登录 / 切回本机模式；
-4. 离线写穿队列与 LWW（施工图 M3-4 的内容）。
+已完成（本轮）：
+
+1. **登录开关挂到界面**：`src/features/account/journal-mode-store.ts`（模块级 store + `useSyncExternalStore`）
+   在页头账号位挂载时调一次 `initJournalMode()` —— 有会话就 `useRemoteJournal(client)`，没有就 `useLocalJournal()`；
+2. **账号位**：本机模式显示「登录（可选）」，云端模式显示邮箱 + 退出（`AccountMenu`，桌面在导航右侧、移动端在「免责」左边）；
+3. 适配器里的 `this` 自引用全部改成闭包函数 / 具名 `adapter`（解构调用不再丢 `this`）；
+4. 单测 `tests/unit/journal-mode.test.ts` 3 条（文案：云端带邮箱、拿不到邮箱不说 null、本机不冒充云端）。
+
+还没做：首次登录的「把本机 N 条带到云端吗」卡片（`migrateLocalJournal()` 已经写好、只差界面）、
+e2e 假会话（`storageState` 或拦截 `/auth/v1/**`）。
+
+> **反直觉的一条经验**：第一次实现是把 `<JournalModeProvider>` 套在根布局上，结果 e2e 里
+> 同一个 `data-*` 钩子同时匹配到新旧两棵树（`strict mode violation: resolved to 2 elements`），
+> 4 条 e2e 红。改成「模块级 store + `useSyncExternalStore`、不做任何包裹」后 31 条全绿。
+> 根因：在根布局外包一层客户端组件 = 把整棵树塞进客户端边界，客户端导航时旧树残留。
+
 
 ## 9. 验收读数
 

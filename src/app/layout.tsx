@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/shell/SiteHeader";
@@ -25,9 +25,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="zh-CN">
       <body className="min-h-dvh bg-bg text-ink antialiased">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-page px-5 pb-28 pt-9 md:pb-16">{children}</main>
-        <SiteFooter />
-        <MobileTabBar />
+          <main className="mx-auto w-full max-w-page px-5 pb-28 pt-9 md:pb-16">{children}</main>
+          <SiteFooter />
+          <MobileTabBar />
       </body>
     </html>
   );

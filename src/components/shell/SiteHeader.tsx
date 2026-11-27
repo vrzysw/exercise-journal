@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MODULES, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
+import { AccountMenu } from "@/features/account/AccountMenu";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -41,20 +42,26 @@ export function SiteHeader() {
               />
             </Link>
           ))}
-          <Link
-            href={ROUTES.disclaimer}
-            className="ml-2 border border-line px-3 py-2 text-[12px] text-muted transition-colors duration-150 hover:border-muted hover:text-ink"
-          >
-            免责声明
-          </Link>
+          <div className="ml-2 flex items-center gap-2">
+            <AccountMenu />
+            <Link
+              href={ROUTES.disclaimer}
+              className="border border-line px-3 py-2 text-[12px] text-muted transition-colors duration-150 hover:border-muted hover:text-ink"
+            >
+              免责声明
+            </Link>
+          </div>
         </nav>
 
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          <AccountMenu />
         <Link
           href={ROUTES.disclaimer}
-          className="ml-auto border border-line px-2.5 py-1.5 text-[11px] text-muted md:hidden"
+          className="border border-line px-2.5 py-1.5 text-[11px] text-muted md:hidden"
         >
           免责
         </Link>
+        </div>
       </div>
     </header>
   );

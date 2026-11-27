@@ -1,0 +1,123 @@
+import { useSyncExternalStore } from "react";
+
+import { isRemoteJournal } from "@/data/adapters";
+
+import type { JournalMode } from "./journal-mode";
+
+/**
+ * 「日志数据存在哪」的界面状态（M3-4）。
+ *
+ * 为什么不用 React Context：M3-4 第一次实现把 Provider 套在根布局上，
+ * 把整棵树包进了一个客户端边界 —— e2e 里同一个 `data-*` 钩子会同时匹配到
+ * 「上一页」和「当前页」两个节点（客户端导航时旧树没被替换掉）。
+ * 这里改用**模块级小 store** + `useSyncExternalStore`：不产生任何包裹层，界面照旧。
+ */
+export interface JournalModeState {
+  ready: boolean;
+  mode: JournalMode;
+  email: string | null;
+  problem: string | null;
+}
+
+const INITIAL: JournalModeState = { ready: false, mode: "local", email: null, problem: null };
+
+let state: JournalModeState = INITIAL;
+const listeners = new Set<() => void>();
+let started = false;
+
+function set(next: Partial<JournalModeState>): void {
+  state = { ...state, ...next };
+  for (const listener of listeners) listener();
+}
+
+export function getJournalModeState(): JournalModeState {
+  return state;
+}
+
+export function subscribeJournalMode(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** 只在客户端跑一次：读会话，决定用哪个适配器。 */
+export async function initJournalMode(): Promise<void> {
+  if (started) return;
+  started = true;
+
+  try {
+    const [{ getBrowserSupabase }, adapters] = await Promise.all([
+      import("@/lib/supabase/client"),
+      import("@/data/adapters"),
+    ]);
+    const client = getBrowserSupabase();
+
+    if (!client) {
+      adapters.useLocalJournal();
+      set({ ready: true, mode: "local", email: null });
+      return;
+    }
+
+    const { data, error } = await client.auth.getUser();
+    if (error || !data.user) {
+      adapters.useLocalJournal();
+      set({ ready: true, mode: "local", email: null });
+      return;
+    }
+
+    adapters.useRemoteJournal(client);
+    set({ ready: true, mode: "remote", email: data.user.email ?? null });
+  } catch (cause: unknown) {
+    set({ ready: true, problem: cause instanceof Error ? cause.message : String(cause) });
+  }
+}
+
+export async function signOutJournalMode(): Promise<void> {
+  const [{ getBrowserSupabase }, adapters] = await Promise.all([
+    import("@/lib/supabase/client"),
+    import("@/data/adapters"),
+  ]);
+  const client = getBrowserSupabase();
+  if (client) await client.auth.signOut();
+  adapters.useLocalJournal();
+  set({ mode: "local", email: null });
+}
+
+/** 登录后把本机记录搬上云：返回条数，给界面写「已带入 N 条」。 */
+export async function migrateLocalJournal(): Promise<{
+  workouts: number;
+  dietEntries: number;
+  bodyMetrics: number;
+  routines: number;
+}> {
+  const [{ getJournalStore }, adapters, { serializeJournal }] = await Promise.all([
+    import("@/data/repositories/journal.local"),
+    import("@/data/adapters"),
+    import("@/data/storage/journal-transfer"),
+  ]);
+  const local = await getJournalStore();
+  const counts = {
+    workouts: Object.keys(local.workouts).length,
+    dietEntries: Object.keys(local.dietEntries).length,
+    bodyMetrics: Object.keys(local.bodyMetrics).length,
+    routines: Object.keys(local.routines).length,
+  };
+  const summary = await adapters.getJournalAdapter().importJournalText(serializeJournal(local));
+  if (!summary.ok) throw new Error(summary.error);
+  return counts;
+}
+
+export function useJournalMode(): JournalModeState & {
+  isRemote: boolean;
+  signOut: typeof signOutJournalMode;
+  migrate: typeof migrateLocalJournal;
+} {
+  const snapshot = useSyncExternalStore(subscribeJournalMode, getJournalModeState, getJournalModeState);
+  return {
+    ...snapshot,
+    isRemote: snapshot.mode === "remote" || isRemoteJournal(),
+    signOut: signOutJournalMode,
+    migrate: migrateLocalJournal,
+  };
+}
