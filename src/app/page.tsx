@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ModuleCard } from "@/components/home/ModuleCard";
+import { JournalStatusLine } from "@/components/home/JournalStatusLine";
 import { HOME_STATS } from "@/lib/home-stats";
 import { DAILY_MODULES, LIBRARY_MODULES, ROUTES } from "@/lib/routes";
 
@@ -55,7 +56,12 @@ export default function HomePage() {
 
         <div className="mt-3">
           {DAILY_MODULES.map((module) => (
-            <ModuleCard key={module.id} module={module} featured />
+            <ModuleCard
+              key={module.id}
+              module={module}
+              featured
+              footnote={<JournalStatusLine />}
+            />
           ))}
         </div>
       </section>
@@ -65,11 +71,11 @@ export default function HomePage() {
         {[
           {
             title: "现在能做什么",
-            body: "查 60 块肌肉（含 35 块逐条可回查的扩展）、40 台器械、120 个动作、200 条 USDA 食物与 20 组餐食；记训练、饮食、身体指标，刷新不丢；训练与身体指标可以改、饮食逐条可删，删掉后都有 10 秒撤销；体重趋势图能按 7 / 30 / 90 天看；训练计划可以写成模板，点「从这份开始练」直接摊成一组一行；数据能导出成 JSON（可再导回来）和三个 CSV。",
+            body: "查 60 块肌肉（含 35 块逐条可回查的扩展）、40 台器械、120 个动作、200 条 USDA 食物与 20 组餐食；记训练、饮食、身体指标，刷新不丢；训练与身体指标可以改、饮食逐条可删，删掉后都有 10 秒撤销；体重趋势图能按 7 / 30 / 90 天看；训练计划可以写成模板，点「从这份开始练」直接摊成一组一行；数据能导出成 JSON（可再导回来）和三个 CSV；首页日志卡会说「上次训练在几天前」，详情页能把这一次训练导成 .ics 交给系统日历。",
           },
           {
             title: "现在还不能做什么",
-            body: "登录与云同步、装成 App、食物库里按营养素反查、今日状态与 .ics 日程。这些排在阶段二后半段。",
+            body: "登录与云同步、装成 App、食物库里按营养素反查。这些排在阶段二后半段。",
           },
           {
             title: "为什么这样搭",

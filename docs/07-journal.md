@@ -177,6 +177,28 @@ src/features/journal/
 - **CSV 字段取舍**：`BodyMetric` 没有 `updatedAt`，所以体重 CSV 用 `createdAt, revision`；
   `volumeKg` 取整（与界面 `formatVolume` 口径一致）。
 
+### 4.6 今日状态与 `.ics`（M2-6）
+
+两件事都不新增存储，都是**从已有记录现算 / 现拼**：
+
+- **今日状态（`src/features/journal/status.ts`）**：`deriveJournalStatus(logs, today)` 返回
+  `lastDate / daysSince / weekCount / weekVolumeKg / totalCount`，`describeJournalStatus()` 再翻成人话
+  （「今天已经练过 · 本周 1 次」「上次训练在 5 天前 · 本周 0 次」）。
+  - 刻意**不存** `lastTrainedAt`：删记录、撤销、导入覆盖任何一条路径都能让它和真实数据对不上；
+    派生永远是对的，缓存的字段会撒谎。
+  - 「本周」从周一起算（ISO 周），`mondayOf()` 用 UTC 日历算术；`dow === 0`（周日）要回退 6 天，
+    不是 0 —— 这条有专门的单测，红验证也打在这。
+  - 未来日期不计入本周（`dn <= todayDn`），但计入历史总数。
+- **首页那一行（`src/components/home/JournalStatusLine.tsx`）**：客户端 island，`useEffect` 里
+  **`readStore()` 而不是 `listWorkouts()`** —— 后者会 `ensureSeeded()`，让首页产生写副作用。
+  根节点 `data-journal-status="loading" | "ready"`，e2e 靠它等 hydration 完成。
+- **`.ics`（`src/features/journal/ics.ts`）**：`buildWorkoutIcs({ id, date, sessionName, durationMin, lines })`。
+  - **全天事件**：记录里只有日期没有时刻，不替用户编一个 19:00；`DTEND` 是次日（iCalendar 的 end 不含当日）。
+  - `durationMin` 为 `null` 时**不写「训练时长」那行**，不编数字。
+  - 手写序列化，不引库；`foldIcsLine()` 按 75 **字节**折行（中文一个字 3 字节，最容易踩），
+    用 `TextEncoder`/`TextDecoder` 而不是 `Buffer` —— 这个模块会被客户端组件 import。
+  - 导出的是「这一次训练」这一个事件，**不是备份**：备份走 `/journal/data` 的 `journal.json`。
+
 ## 5. 饮食日志：从只读到可写（M2-2）
 
 上一版这一页是只读的，理由写在页面上：一条可用的饮食记录 = 食物检索 + 份量记忆 +
@@ -352,3 +374,17 @@ M2-3 报告里提了 13 条疑问，本轮落地其中 5 条，其余按结论�
 | 截图复核 | `.shots/m2-5/data-{1440,390}-{fold,full}.png` |
 | e2e 最大的坑（hydration 竞态） | 整轮跑时第②条偶发 `[data-import-error]` not found，单人跑却必过：`page.goto()` 之后 SSR 的 `<input type=file>` 已能拿到，但 **React 还没 hydration，`setInputFiles` 触发的事件被静默丢弃**。修法不是加 `waitForTimeout`，而是让面板挂一个 `data-hydrated` 标记，e2e 先等它 —— 同样的问题对「页面刚打开就点按钮」也成立，所以第①条也一起等了 |
 | 另一个坑（又踩一次） | 用 pwsh `Get-Content -Raw` + `Set-Content -Encoding utf8` 批量改两个测试文件里的 `exercise.journal.v1` → 中文按 GBK 读出再写回，`vitest` 报 `Unterminated string literal`。`git checkout --` 撤销后改用 `edit` 工具逐处改。**含中文的文件只用 write/edit** 这条纪律已经写进 README，这次是自己犯规 |
+
+### 8.8 M2-6（今日状态 + .ics）的验收读数
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**190 单测 / 19 文件**（新增 `tests/unit/journal-status.test.ts` 9 条 + `tests/unit/ics.test.ts` 13 条 + `home-copy` 1 条） |
+| `npx playwright test` | **31 passed / 48.0 s**（新增 `tests/e2e/status-ics.spec.ts` 2 条：首页状态从「还没有记录」到「今天已经练过 · 本周 1 次」 / 详情页下载 .ics 并逐条断言其内容） |
+| `npm run build` | exit 0，`First Load JS shared by all 103 kB`（零增幅：状态行是客户端 island，ics 只在点按钮时才用到） |
+| `npm run audit:links` | 无死链、控制台错误 0 |
+| `npm run audit:layout` | 12 路由 × 3 视口无横向溢出 |
+| 红验证（`.cache/m2-6-red.mjs break`） | ① `mondayOf` 周日不回退 6 天 ② 本周窗口只算今天 ③ `DTEND` 不推次日 → 单测 **6 failed**（`expected '2026-11-29' to be '2026-11-23'`、`expected [ … ] to contain 'DTEND;VALUE=DATE:20261125'` 等）；`restore` 自检通过后 22 全绿 |
+| 截图复核 | `.shots/m2-6/journal-card-{empty,ready}-{1440,390}.png`（首页日志卡的状态行）、`detail-ics-{1440,390}-fold.png`、`home-*-{390,1440}-*.png` |
+| 截图踩的坑 | 状态行在首页第 4 张 featured 卡里，三档 fold 截图都截不到 → 单独截元素；`element.screenshot()` 卡在「等元素稳定」（卡片有 hover 过渡），改成 `scrollIntoView` + `boundingBox` + `page.screenshot({ clip })`；`a[href="/journal"]` 会先命中顶部导航（390 下隐藏）→ 用 `[data-journal-status]` 的祖先 `a` |
+| e2e 的坑 | .ics 会被按 75 字节折行，直接 `toContain("非医疗建议")` 会失败——断言前先按 RFC 5545 展开（`raw.replace(/\r\n[ \t]/g, "")`），折行本身另做「每物理行 ≤75 字节」的断言 |

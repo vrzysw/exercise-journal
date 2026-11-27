@@ -153,4 +153,16 @@ describe("首页：过期文案不许回来", () => {
     expect(disclaimer, "免责声明还说没有导出备份").not.toContain("还没有：账号与云同步、导出备份");
     expect(disclaimer, "免责声明没写导出/导入已支持").toContain("能再导回来");
   });
+
+  it("今日状态与 .ics 能看了，首页不许再把它算进「还不能做什么」", () => {
+    expect(
+      HOME_SRC.includes("今日状态与 .ics 日程"),
+      "首页还把今日状态/.ics 算进「还不能做」，但 M2-6 已经做了",
+    ).toBe(false);
+    expect(HOME_SRC, "首页「现在能做什么」没提日志卡状态").toContain("上次训练在几天前");
+    expect(HOME_SRC, "首页「现在能做什么」没提 .ics 导出").toContain(".ics");
+
+    const disclaimer = readFileSync("src/app/disclaimer/page.tsx", "utf8");
+    expect(disclaimer, "免责声明没写单次训练可导出 .ics").toContain(".ics");
+  });
 });

@@ -140,8 +140,16 @@
   - 偏差 ③ 施工图的「导入做 schema 校验」实现成**逐条跳过 + 汇总原因**（`takeAll()`），不是整份拒绝：能救的救回来，救不了的在预览里列出来。
   - 偏差 ④ 新增两个设计 token `--danger` / `--warn`（`globals.css`）：原 token 表里没有危险色，直接用不存在的 `--danger` 会得到透明字；顺带把 `/journal/data` 的按钮纳入 `contrast.spec.ts` 第 5 条。
   - 偏差 ⑤ e2e 抓到一个**hydration 竞态**：`page.goto()` 后 SSR 的 `<input type=file>` 已可交互，但 React 还没接管，`setInputFiles` 的事件被静默丢弃（单人跑必过、整轮跑偶发红）。修法是面板挂 `data-hydrated` 标记，测试先等它，而不是加 `waitForTimeout`。
-- [ ] **M2-6 今日状态与提醒（.ics）** — 首页 journal 卡显示"上次训练 X 天前 / 本周 n 次"（由 store 派生）；训练详情"加入日历"生成 `.ics`（客户端 Blob），不做 Web Push。
+- [x] **M2-6 今日状态与提醒（.ics）** — 首页 journal 卡显示"上次训练 X 天前 / 本周 n 次"（由 store 派生）；训练详情"加入日历"生成 `.ics`（客户端 Blob），不做 Web Push。
   - 验收：改记录后首页派生数字立即变；`.ics` 可被系统日历导入。
+  - 实测：`verify` exit 0（**190 单测 / 19 文件**，新增 `journal-status.test.ts` 9 条 + `ics.test.ts` 13 条 + `home-copy` 1 条）；`playwright` **31 passed / 48.0 s**（新增 `status-ics.spec.ts` 2 条）；`build` exit 0（`First Load JS shared by all 103 kB` 零增幅）；`audit:links` 无死链/控制台 0；`audit:layout` 12 路由 × 3 视口 ok。
+  - 验收证据：首页日志卡从「还没有记录，先记一笔」变成「今天已经练过 · 本周 1 次」（截图 `.shots/m2-6/journal-card-{empty,ready}-*.png`）；e2e 把下载到的 `.ics` 读回来逐条断言（`VERSION:2.0` / `DTSTART;VALUE=DATE` / `SUMMARY` / `60 kg` / `非医疗建议` / 末尾 CRLF）。
+  - 红验证（`.cache/m2-6-red.mjs break|restore`）：① `mondayOf` 周日不回退 6 天 ② 本周窗口只算今天 ③ `DTEND` 不推次日 → 单测 **6 failed**；`restore` 自检通过后 22 全绿。
+  - 偏差 ①「不做 Web Push」照办，但 `.ics` 用的是**全天事件**（记录里只有日期没有时刻，不替用户编 19:00），`DTEND` 推次日符合 iCalendar「end 不含当日」。
+  - 偏差 ② 状态行读的是 `readStore()` 而不是 `listWorkouts()`：后者会 `ensureSeeded()`，让首页产生写副作用（一个只读卡片不该改数据）。
+  - 偏差 ③ `durationMin` 允许 `null`（记录里本来就可空），为空时 `.ics` 不写时长那行 —— 不编数字。
+  - 偏差 ④ `foldIcsLine()` 用 `TextEncoder` 而非 `Buffer`：这个模块被客户端组件 import，`Buffer` 在浏览器里不存在。
+  - 偏差 ⑤ 首页状态是客户端 island（`data-journal-status`），静态页保住 `○`，代价是首屏有一次「正在读本机记录…」；e2e 靠这个属性等 hydration。
 
 ### M3 身份与同步（软件形态的硬门槛）
 

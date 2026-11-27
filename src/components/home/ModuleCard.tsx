@@ -1,10 +1,13 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { ModuleMeta } from "@/lib/routes";
 
 interface ModuleCardProps {
   module: ModuleMeta;
   /** 每日高频入口：跨整行、加橙边、加"每日"标 */
   featured?: boolean;
+  /** 卡片里的补充信息（首页日志卡用它挂"上次训练 X 天前"这类实时状态） */
+  footnote?: ReactNode;
 }
 
 /**
@@ -28,7 +31,7 @@ function StatusTag({ module }: { module: ModuleMeta }) {
   );
 }
 
-export function ModuleCard({ module, featured = false }: ModuleCardProps) {
+export function ModuleCard({ module, featured = false, footnote }: ModuleCardProps) {
   if (featured) {
     return (
       <Link
@@ -50,6 +53,7 @@ export function ModuleCard({ module, featured = false }: ModuleCardProps) {
             <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-muted">
               {module.blurb}
             </p>
+            {footnote}
           </div>
         </div>
 

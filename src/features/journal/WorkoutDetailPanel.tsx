@@ -14,6 +14,7 @@ import {
 } from "@/data/repositories";
 import { MOVEMENT_PATTERN_LABELS, type Exercise, type WorkoutLog } from "@/domain";
 import { EmptyState, formatDate, formatVolume, SectionTitle } from "./Parts";
+import { buildWorkoutIcs } from "./ics";
 import { UndoBanner } from "./UndoBanner";
 import { useUndoWindow } from "./use-undo";
 
@@ -49,6 +50,35 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
       alive = false;
     };
   }, [id]);
+
+  /**
+   * 生成 .ics 交给系统日历。
+   * 只导出「这一次训练」这一条事件：日历是给人看的提醒，不是备份——
+   * 备份走 /journal/data 的 journal.json，两者不要混。
+   */
+  function handleAddToCalendar() {
+    if (!log) return;
+    const lines = log.sets.map((s, i) => {
+      const exercise = index?.get(s.exerciseId) ?? null;
+      const name = exercise?.nameZh ?? s.exerciseId;
+      const weight = s.weightKg > 0 ? `${s.weightKg} kg` : "自重";
+      return `${i + 1}. ${name} ${weight} × ${s.reps}`;
+    });
+    const ics = buildWorkoutIcs({
+      id: log.id,
+      date: log.date,
+      sessionName: log.sessionName,
+      durationMin: log.durationMin,
+      lines,
+    });
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `训练-${log.date}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   async function handleDelete() {
     if (!log) return;
@@ -155,6 +185,14 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <button
+            type="button"
+            onClick={handleAddToCalendar}
+            data-ics-download
+            className="border border-line px-2.5 py-1 text-muted transition-colors hover:border-accent/60 hover:text-accent"
+          >
+            加入日历
+          </button>
           <Link
             href={ROUTES.workoutEdit(log.id)}
             className="border border-line px-2.5 py-1 text-muted transition-colors hover:border-accent/60 hover:text-accent"
