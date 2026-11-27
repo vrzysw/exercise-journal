@@ -29,6 +29,10 @@ export const ROUTES = {
   journalNew: "/journal/new",
   journalRoutines: "/journal/routines",
   journalData: "/journal/data",
+  /** 登录页：邮箱魔法链接（M3-3）。没登录也能用，这里只是"要不要把记录放到云端"的入口 */
+  login: "/login",
+  /** Supabase 魔法链接的落点，只做换会话然后跳回去 */
+  authCallback: "/auth/callback",
   routineNew: "/journal/routines/new",
   routineEdit: (id: string) => `/journal/routines/${id}/edit`,
   workoutLog: (id: string) => `/journal/workout/${id}`,

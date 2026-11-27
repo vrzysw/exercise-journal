@@ -128,6 +128,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **视觉资产**（为什么全站没有图片文件却有图标：三个自绘 SVG 组件）→ [docs/12-visual-assets.md](docs/12-visual-assets.md) | ✅ |
 | — | **日志适配器层**（为什么日志仓储外面有一层壳、接 Supabase 时怎么换）→ [docs/13-journal-adapter.md](docs/13-journal-adapter.md) | ✅ |
 | — | **后端表结构与 RLS**（7 张表怎么建、双账号怎么验、密钥怎么放）→ [docs/14-backend.md](docs/14-backend.md) | ✅ |
+| — | **需要人来做的事 + 协作约定**（只有账号持有者能点的操作、怎么回报结果、密钥纪律）→ [docs/15-collaboration.md](docs/15-collaboration.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |

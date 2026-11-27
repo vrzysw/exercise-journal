@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
  * 被整串贴进了对话。事后我们确认它没有进仓库，但「这次没进」不等于「下次不会进」。
  * 所以把这条纪律变成断言：
  *
- *   1. `src/` 里任何一行都不许出现 secret / service_role 字样（前端代码永远不需要它）；
+ *   1. `src/` 里不许出现真的密钥字面值、也不许去读 service_role 变量
+ *      （只允许在注释里提到"这件事"——禁词式的守卫会逼人把注释写含糊）；
  *   2. `.env.example` 只有变量名、没有值（它是会提交的）；
  *   3. 文档里必须留着这次事故的记录（删掉记录等于让下一个人重犯）。
  *
@@ -29,20 +30,45 @@ function walk(dir: string): string[] {
 }
 
 const SRC_FILES = walk(path.join(ROOT, "src"));
-const FORBIDDEN = [/sb_secret_/, /service_role/i, /SERVICE_ROLE_KEY/];
 
-describe("密钥卫生：src/ 里不许出现 secret / service_role", () => {
+/**
+ * 只拦「真东西」，不拦「提到这件事」。
+ *
+ * 第一版把 `/service_role/i` 当成禁词，结果 `src/lib/supabase/env.ts` 里那句
+ * 「SUPABASE_SERVICE_ROLE_KEY 永远不许出现在这里」的注释把守卫自己绊倒了（M3-3 当场抓到）。
+ * 禁词式的守卫最后只有两个结局：要么逼着大家把注释写含糊，要么被 `// eslint-disable` 绕过。
+ * 所以改成拦三类**可真出事**的东西：
+ *   1. 新版 secret key 的字面值（`sb_secret_…`）；
+ *   2. JWT 形态的密钥（anon / service 两把都是这个形状）；
+ *   3. 真正去**读** service_role 环境变量的代码（前端永远不需要）。
+ */
+const SECRET_VALUE_PATTERNS = [
+  /sb_secret_[A-Za-z0-9_-]{8,}/,
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./,
+];
+const SERVICE_ROLE_READ =
+  /process\.env\.SUPABASE_SERVICE_ROLE_KEY|process\.env\[\s*["']SUPABASE_SERVICE_ROLE_KEY/;
+
+describe("密钥卫生：src/ 里不许出现真的密钥", () => {
   it("扫到的源码文件数量是像样的（防止 walk 写错、扫了 0 个文件还全绿）", () => {
     expect(SRC_FILES.length).toBeGreaterThan(40);
   });
 
-  it("没有任何一个源文件提到 secret key 或 service_role", () => {
+  it("没有任何源文件里躺着 secret key 或 JWT 字面值", () => {
     const offenders = SRC_FILES.filter((file) => {
       const text = readFileSync(file, "utf8");
-      return FORBIDDEN.some((pattern) => pattern.test(text));
+      return SECRET_VALUE_PATTERNS.some((pattern) => pattern.test(text));
     }).map((file) => path.relative(ROOT, file));
 
-    expect(offenders, `这些文件里出现了密钥字样：${offenders.join(", ")}`).toEqual([]);
+    expect(offenders, `这些文件里出现了密钥字面值：${offenders.join(", ")}`).toEqual([]);
+  });
+
+  it("没有任何源文件去读 service_role 环境变量（前端拿到它就是灾难）", () => {
+    const offenders = SRC_FILES.filter((file) =>
+      SERVICE_ROLE_READ.test(readFileSync(file, "utf8")),
+    ).map((file) => path.relative(ROOT, file));
+
+    expect(offenders, `这些文件读了 service_role：${offenders.join(", ")}`).toEqual([]);
   });
 });
 
