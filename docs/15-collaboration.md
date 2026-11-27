@@ -74,6 +74,7 @@ Supabase 控制台 → 左侧最下面齿轮 **Project Settings** → 左侧栏 
 | 页面立刻显示「还没配置 Supabase」 | `.env.local` 没读到（改完要重启 dev） | 重启 `npm run dev` |
 | `redirect_uri not allowed` | 4.1 没配或配错 | 回 4.1 重配 |
 | 邮件一直不来 | 内置 SMTP 的两条硬限制：①**只发给组织成员（Team）的邮箱**，控制台里 Authentication → Users 建的账号不算成员 ②每小时约 2 封 | 用**项目所有者邮箱**重试一次；或按 §4.3 配自己的 SMTP |
+| 邮件一直不来，而且填的是 `@example.com` | `example.com` 是**保留域名**（RFC 2606），世界上没有任何收件箱在它后面——RLS 自检账号（`rls-a@example.com`）只用来验证权限，**不能用来登录** | 换真实邮箱，或按 §4.3 配 SMTP |
 | 链接点开回 `/login?error=…` | 换会话失败，把 `error=` 后面的原文贴我 | 我看 error 码定位 |
 
 ### 4.3 要让**任意邮箱**都能收到登录链接：配自己的 SMTP
