@@ -186,8 +186,10 @@ curl -s -w '\nHTTP %{http_code}\n' -H "apikey: <publishable>" \
 | 匿名身份（不带 JWT） | `42501 permission denied for table workouts` ✅ 被 revoke 挡住（HINT 建议 grant 给 anon，**不能照做**） |
 | 收尾清理 | `after_cleanup` = 0 ✅ |
 | REST 探针（只用 publishable key） | `/auth/v1/health` → `200`（GoTrue v2.199.0）；`/rest/v1/workouts?select=id&limit=1` → `401 … 42501 permission denied`；`/rest/v1/` 根路径 → `401 Secret API key required`（新版体系正常） |
-| 待补 | `b_sees = 0`（B 看不到 A 的记录）——需要在 A 有一条记录的前提下跑一遍，见第 4 节的「完整性自检」 |
+| 双账号隔离（`supabase/selfcheck/rls-two-user.sql` 六段） | B 查 A 的记录 `b_sees` = **0**；B 试改 **0 行**；B 试删 **0 行**；回到 A 那条仍在（`a_still_there` = **1**、名字未被改成「B 想改」）；收尾删除成功、无残留 ✅ |
+| 结论 | RLS 真库验证**完整**（结构 7×4 + 越权拦 + 匿名拦 + 双账号隔离 + 清理） |
 
 > 说明：用户截图里那条越权 insert 的报错，在「claims 没生效、`auth.uid()` 为 NULL」时也会出现，
 > 所以它**不能**替代 `b_sees = 0`；两者都要有才算 RLS 验证完整。
+> 双账号那六段是用户按脚本跑完后口头确认「读数与预期一致」（本轮未留截图，脚本已在仓库里可复跑）。
 

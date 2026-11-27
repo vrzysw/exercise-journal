@@ -173,7 +173,7 @@
   - 遗留：**真库尚未验证**——`.env.local` 里三个值仍是占位符（见报告第 5 段），用户需先填真值再跑迁移与双账号自检。
   - 真库进展（同日补充）：`.env.local` 已填真值（URL + publishable key，service_role 故意留空）；用户在自己的项目里跑通迁移（`Success. No rows returned`）；截图核对 `rls_enabled` 7 表全 `true`、`policy_count` 7 表全 `4`、`a_sees = 1`、`a_own = 1`、越权 insert 被 `42501 new row violates row-level security policy` 拦住、匿名身份被 `42501 permission denied` 拦住、`after_cleanup = 0`。
   - 本机真库探针（只用 publishable key，`curl.exe`）：`/auth/v1/health` → `200`（GoTrue v2.199.0）；`/rest/v1/workouts?select=id&limit=1` 与 `/profiles` → `401 … 42501 permission denied`（证明 key 有效、anon 已被 revoke 挡住）；`/rest/v1/` 根路径 `401 Secret API key required` 是新版 key 体系的正常现象。
-  - **仍未完成**：`b_sees = 0`（B 看不到 A 的记录）——那条越权 insert 的报错在 claims 未生效时同样会出现，**不能替代**它。补测脚本：`supabase/selfcheck/rls-two-user.sql`（A 写入 → B 看不见/改不动/删不掉 → A 仍能看到 → 整段 rollback，不留痕）。
+  - 双账号隔离（已完成）：按 `supabase/selfcheck/rls-two-user.sql` 六段跑完，`b_sees = 0`、B 试改 0 行、B 试删 0 行、回到 A 那条仍在（`a_still_there = 1`、名字未被改），收尾删除无残留 → RLS 真库验证完整。
   - 安全事件：建项目时 `sb_secret_…` 被整串贴进对话（绕过 RLS 的管理员钥匙）。处置：仓库任何文件都不写它（`.env.local` 该变量留空、`src/` 零引用），用户已在 Dashboard 删除该 secret key；新增 `tests/unit/secrets.test.ts`（6 条）把这条纪律变成断言——`src/` 出现 secret/service_role 字样、`.env.example` 填了值、文档删掉事故记录，任一发生即红。红验证：新建 `src/data/__secret-probe.ts` 写 `sb_secret_…` → 1 failed（`这些文件里出现了密钥字样：src\data\__secret-probe.ts`），删除后 6 全绿。
 - [ ] **M3-3 邮箱魔法链接登录** — `@supabase/ssr` + `/login` + middleware 刷新会话；**不强制登录**，登录后才提示"把本机记录同步上去"。
   - 验收：登录后 journal 数据来自云端；登出回落本机会话数据且不丢。
