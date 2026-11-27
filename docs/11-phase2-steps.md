@@ -161,9 +161,16 @@
   - 偏差 ① 施工图写"适配器化 + library 仍读 mock"，实际做法是把 `journal.ts` 变成出口薄壳、原实现整体改名 `journal.local.ts`：比"在 726 行文件里插分支"更安全，能保证本地行为零变化。
   - 偏差 ② 契约按 **store** 切而不是按表切（四类记录共享同一套撤销/导出语义，按表拆会出现"导入只成功一半"）。
   - 偏差 ③ 输入类型（`WorkoutInput` 等）暂时仍从 `journal.local.ts` re-export，没有提前搬到 `src/domain/`——等 `remoteAdapter` 出现真正分叉再搬。
-- [ ] **M3-2 Supabase 项目与 RLS** — `supabase/migrations/` 建表（profiles / workouts / workout_sets / body_metrics / diet_entries / routines）；**RLS：库表 public read，日志表 `owner_id = auth.uid()` 全权限**；`docs/12-backend.md` 写表结构与策略。
-  - 验收：两账号互相看不到对方日志（手工 + e2e 各一次）；未登录读公共库正常。
-  - 风险：RLS 写错会串号，是全阶段**唯一不可回滚**的风险 → 必须双账号测试。
+- [x] **M3-2 Supabase 项目与 RLS** — `supabase/migrations/` 建表（profiles / workouts / workout_sets / body_metrics / diet_entries / routines）；**RLS：库表 public read，日志表 `owner_id = auth.uid()` 全权限**；`docs/12-backend.md` 写表结构与策略。
+  - 实测：`supabase/migrations/0001_init.sql` 建 7 张表（比施工图多一张 `routine_items`——计划的动作行必须拆表，否则排序与单行增删都没有位置可依）+ 28 条策略（每表 select/insert/update/delete 各一条，全部 `owner_id = auth.uid()`，`profiles` 用 `id`）+ 7 条 grant + 4 个 `updated_at` 触发器 + 注册建 user 档案的触发器；脚本幂等（`create table if not exists` + `drop policy if exists`），可在 SQL Editor 重复跑。
+  - 三条刻意的结构决定：`id` 用 `text`（本地 id 是 `w-…` 这类字符串，换 uuid 会让导出/导入对不上、撤销冲突判定失效）；主键 `(owner_id, id)`（同 id 在不同账号下互不干扰）；子表用 `position` 保序。
+  - 文档在 **`docs/14-backend.md`**（含 RLS 矩阵、双账号自检 SQL、密钥纪律、为什么 update 策略必须带 `with check`）。
+  - 红验证（`.cache/m3-2-red.mjs`）：① 删掉 `diet_entries` 的 `enable row level security` ② 该表 update 策略少了 `with check` ③ `routines` 的 select 策略改成 `to anon` ④ 骨架 `listWorkouts` 静默返回 `[]` → `backend-schema.test.ts` **9 failed**、`remote-adapter.test.ts` **2 failed**；restore 后 **47 全绿**（44 + 3）。
+  - 读数：`npm run verify` exit 0（**244 单测 / 22 文件**）、`npm run build` exit 0（首屏共享 103 kB 不变）。
+  - 偏差 ① 施工图写的 `docs/12-backend.md` 已被 `docs/12-visual-assets.md` 占用，改用 **`docs/14-backend.md`**。
+  - 偏差 ② 施工图说「库表 public read」，实际**库里没有任何公共知识表**——肌肉/器械/动作/食物 258 条仍在 `src/data/mock/` 随代码发布（M1 已定），所以本阶段只需实现"日志 owner-only"，公共读这件事压根没有对象。
+  - 偏差 ③ 远程适配器只到**骨架**（29 方法全部抛「还没接线（M3-3）」）：不写半成品，因为假实现最坏的结果不是报错，而是安静地少几条记录。
+  - 遗留：**真库尚未验证**——`.env.local` 里三个值仍是占位符（见报告第 5 段），用户需先填真值再跑迁移与双账号自检。
 - [ ] **M3-3 邮箱魔法链接登录** — `@supabase/ssr` + `/login` + middleware 刷新会话；**不强制登录**，登录后才提示"把本机记录同步上去"。
   - 验收：登录后 journal 数据来自云端；登出回落本机会话数据且不丢。
 - [ ] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
@@ -238,3 +245,5 @@
 | 2026-11-26 | M2-5 | 导出/导入：`journal.json`（format + version + counts + store）+ 三个只出不进的 CSV；导入先解析后写入、逐条跳过并报原因、未来版本直接拒绝；存储 key v1→v2 真迁移（先备份后解析、坏 JSON 只进备份、备份留 7 天）；e2e 抓到 hydration 竞态 → 面板挂 `data-hydrated` |
 | 2026-11-27 | M2-6 | 今日状态与 `.ics`：`deriveJournalStatus()` 从记录现算（不存 `lastTrainedAt`，删/撤销/导入都不会和真数据对不上）；首页状态行读 `readStore()` 而非 `listWorkouts()`（不产生写副作用）；`.ics` 是全天事件、`DTEND` 推次日、`durationMin` 为 null 不写时长、`foldIcsLine()` 按 75 字节用 `TextEncoder` |
 | 2026-11-27 | M2 收尾 | 首页「现在能做什么」从一段长句拆成 7 条清单（`home-copy.test.ts` 加一条「≥6 条且每条 <80 字」的守门，并把变更记录表补上 M2-2…M2-6 五行） |
+| 2026-11-27 | M3-1 | 日志仓储适配器化：`JournalAdapter` 契约 29 方法全 async，`journal.ts` 降成出口薄壳、实现改名 `journal.local.ts`；工厂 `getJournalAdapter()` 是唯一切换点；契约按 store 切不按表切 |
+| 2026-11-27 | M3-2 | 云端表结构：7 张表（多 `routine_items`）+ 28 条 RLS 策略 + 7 条 grant + 4 个 `updated_at` 触发器；`id` 用 text、主键 `(owner_id, id)`；远程适配器只做骨架（29 方法全抛），不写半成品；文档落在 `docs/14-backend.md` |

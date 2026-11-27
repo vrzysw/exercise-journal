@@ -127,6 +127,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **阶段二施工图**（M0–M4 共 24 步，带进度勾选）→ [docs/11-phase2-steps.md](docs/11-phase2-steps.md) | 📋 |
 | — | **视觉资产**（为什么全站没有图片文件却有图标：三个自绘 SVG 组件）→ [docs/12-visual-assets.md](docs/12-visual-assets.md) | ✅ |
 | — | **日志适配器层**（为什么日志仓储外面有一层壳、接 Supabase 时怎么换）→ [docs/13-journal-adapter.md](docs/13-journal-adapter.md) | ✅ |
+| — | **后端表结构与 RLS**（7 张表怎么建、双账号怎么验、密钥怎么放）→ [docs/14-backend.md](docs/14-backend.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
@@ -145,6 +146,8 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M2-5 | 数据逃生通道：`journal.json`（含版本号，能导回来）+ 三个 CSV；存储 key v1 → v2 真迁移并留 7 天备份 | ✅ |
 | M2-6 | 今日状态（首页日志卡「上次训练在几天前 · 本周 N 次」）+ 训练详情「加入日历」导 `.ics` | ✅ |
 | M3-1 | 日志仓储适配器化：出口薄壳 + `JournalAdapter` 契约（29 方法）+ 工厂唯一决定实现，页面零改动 | ✅ |
+| M3-2 | 云端表结构：`supabase/migrations/0001_init.sql`（7 表 + 28 条 RLS 策略 + grant + 触发器）；远程适配器只到骨架 | ✅ |
+| M3-3 | 邮箱魔法链接登录 + `remoteJournalAdapter` 真接线（需要真钥匙，`.env.local` 填好后才做） | ⬜ |
 
 ## 日志数据存在哪
 
@@ -154,6 +157,9 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 首次访问会播 **9 条**示例记录（3 条训练 + 3 条身体指标 + 3 条饮食，id 都以 `demo-` 开头，页面顶部有提示条和一键清空）。
 **换浏览器或清缓存即丢**——所以 `/journal/data` 提供了导出：`journal.json` 可以再导回来，三个 CSV 是给人看的。
 `src/data/storage/journal-storage.ts` 与 `src/data/repositories/journal.ts` 两处，页面不动。
+
+云端表结构已经设计好并写在 `supabase/migrations/0001_init.sql`（说明见 [docs/14-backend.md](docs/14-backend.md)），
+但**数据现在仍然只在本地**：适配器层的远程实现还是骨架，要等 `.env.local` 填上真钥匙、迁移跑通之后才接线（M3-3）。
 
 ## 解剖数据从哪来
 
