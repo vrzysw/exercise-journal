@@ -73,11 +73,31 @@ Supabase 控制台 → 左侧最下面齿轮 **Project Settings** → 左侧栏 
 |---|---|---|
 | 页面立刻显示「还没配置 Supabase」 | `.env.local` 没读到（改完要重启 dev） | 重启 `npm run dev` |
 | `redirect_uri not allowed` | 4.1 没配或配错 | 回 4.1 重配 |
-| 邮件一直不来 | 内置 SMTP 限速（每小时个位数封） | 等一小时，或改用自己邮箱的重发 |
+| 邮件一直不来 | 内置 SMTP 的两条硬限制：①**只发给组织成员（Team）的邮箱**，控制台里 Authentication → Users 建的账号不算成员 ②每小时约 2 封 | 用**项目所有者邮箱**重试一次；或按 §4.3 配自己的 SMTP |
 | 链接点开回 `/login?error=…` | 换会话失败，把 `error=` 后面的原文贴我 | 我看 error 码定位 |
 
-## 5. 这条约定以后怎么落地
+### 4.3 要让**任意邮箱**都能收到登录链接：配自己的 SMTP
 
+内置邮件服务只够自测（只到团队成员、每小时约 2 封）。要让测试账号、以后真实用户都能收，
+得挂一个自己的发信服务。两条路，**都在 Supabase 控制台里填，密钥不经过对话**：
+
+**A. Gmail（本地自测最快）**
+
+1. Google 账号开两步验证 → 生成「应用专用密码」（16 位，只显示一次）；
+2. Supabase → Project Settings → Authentication → **SMTP Settings**；
+3. 填：Host `smtp.gmail.com`、Port `465`（SSL）、Username 你的 Gmail 全址、
+   Password 那 16 位、Sender email 同一个 Gmail、Sender name 随便；
+4. Save 后回 `/login` 重发。
+
+**B. Resend（以后要上线用它）**
+
+1. resend.com 注册 → 生成 API key（**只填进 Supabase 的 SMTP 密码框**）；
+2. Supabase → SMTP Settings：Host `smtp.resend.com`、Port `465`、Username `resend`、
+   Password = API key、Sender email 用你在 Resend 验证过的域名（免费版没验证域名时只能发到自己的地址）。
+
+配好后两条都生效：`mailer_autoconfirm` 仍为 false（必须点链接才登录），限速也变成你自己服务的额度。
+
+## 5. 这条约定以后怎么落地
 - 每个里程碑的 7 段式报告里，凡涉及人操作的部分都指向本文件的对应小节；
 - 新的"人要做的事"直接追加到第 4 节，旧的做完打勾保留（能看出踩过什么坑）；
 - 本文件不记密钥、不记密码、不记别人的邮箱原文。
