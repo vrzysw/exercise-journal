@@ -154,6 +154,21 @@ describe("首页：过期文案不许回来", () => {
     expect(disclaimer, "免责声明没写导出/导入已支持").toContain("能再导回来");
   });
 
+  it("「现在能做什么」是逐条清单，不是一大段（M2 收尾）", () => {
+    const block = /title: "现在能做什么",[\s\S]*?items: \[([\s\S]*?)\][\s\S]*?title: "现在还不能做什么"/.exec(
+      HOME_SRC,
+    );
+    expect(block, "首页找不到「现在能做什么」的 items 清单").toBeTruthy();
+    const bullets = (block?.[1] ?? "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('"') && line.endsWith('",'));
+    expect(bullets.length, "能力清单少于 6 条，说明又被写回一大段了").toBeGreaterThanOrEqual(6);
+    for (const line of bullets) {
+      expect(line.length, `这一条太长了（${line.length} 字），读不动：${line}`).toBeLessThan(80);
+    }
+  });
+
   it("今日状态与 .ics 能看了，首页不许再把它算进「还不能做什么」", () => {
     expect(
       HOME_SRC.includes("今日状态与 .ics 日程"),

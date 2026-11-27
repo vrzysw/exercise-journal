@@ -225,3 +225,10 @@
 | 2026-11-25 | M1-6 | 施工图外插入步（用户追加）：首页统计与 hero/三栏、免责声明、docs/02–07 与 README 共 8 处过期数字纠偏；首页统计改成 `HOME_STATS` 写死 + `home-copy.test.ts` 12 条对账（保住 `○` 静态生成）；截图流程固化 `scripts/shoot.mjs` → `npm run shots`；删除已无引用的 `ROUTE_COUNT` |
 | 2026-11-25 | M2-1 | 新建/编辑合成一个 `WorkoutForm`（`mode` 区分），不做逐组 diff；撤销 10 秒窗口只在内存（刷新即失效，刻意不做回收站）；`restoreWorkout` 三态 + `fingerprint()` 判冲突；删除先落盘再改界面；首页与免责声明的"编辑已有记录"过期说法一并改掉 |
 | 2026-11-26 | M2-1b | 用户追问版本历史 → 只做地基不做界面：`WorkoutLog.revision` 从 1 起每次保存 +1、撤销保持原号；指纹改为只比内容（不含 `updatedAt`/`revision`，原注释说"不比 updatedAt"但代码带着，属注释与实现不一致）；老数据惰性补 1 不做整体迁移 |
+| 2026-11-26 | M2-2 | 饮食转可写：`FoodPicker` + `createDietEntry/deleteDietEntry/restoreDietEntry`；入参只收外键 + 克数（宏量按 USDA 每 100g 现算，不接受手填数字）；校验放在数据层（克数 0/负/NaN/>5000 全拒）；删除也给 10 秒撤销 |
+| 2026-11-26 | M2-3 | 身体指标：`BodyMetric.revision` 一并补齐（M2-1b 说好一起补）；校验体脂 0–70% / 腰围 0–300cm；`WeightTrend` 手写 SVG（横轴按真实天数等距、纵轴两端各留 8% 余量、同一体重连记给 ±0.5kg 假区间防除 0） |
+| 2026-11-26 | M2-3b | 收尾 5 条：两点时明说「只是两点连线」、饮食保存后日期不被重置（补 e2e 锁住）、趋势首尾差断言、横轴按本地时区写进已知限制、README 加「开发守则」 |
+| 2026-11-26 | M2-4 | 训练计划：`Routine`/`RoutineItem` 只存目标组次不存重量；`routineToSetDrafts()` 摊成一行一组；开练不新开路由（`/journal/new?routine=`）；新增 `routines` 键 `coerce()` 读成 `{}`、不需要迁移；计划删除也给撤销 |
+| 2026-11-26 | M2-5 | 导出/导入：`journal.json`（format + version + counts + store）+ 三个只出不进的 CSV；导入先解析后写入、逐条跳过并报原因、未来版本直接拒绝；存储 key v1→v2 真迁移（先备份后解析、坏 JSON 只进备份、备份留 7 天）；e2e 抓到 hydration 竞态 → 面板挂 `data-hydrated` |
+| 2026-11-27 | M2-6 | 今日状态与 `.ics`：`deriveJournalStatus()` 从记录现算（不存 `lastTrainedAt`，删/撤销/导入都不会和真数据对不上）；首页状态行读 `readStore()` 而非 `listWorkouts()`（不产生写副作用）；`.ics` 是全天事件、`DTEND` 推次日、`durationMin` 为 null 不写时长、`foldIcsLine()` 按 75 字节用 `TextEncoder` |
+| 2026-11-27 | M2 收尾 | 首页「现在能做什么」从一段长句拆成 7 条清单（`home-copy.test.ts` 加一条「≥6 条且每条 <80 字」的守门，并把变更记录表补上 M2-2…M2-6 五行） |

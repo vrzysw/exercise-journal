@@ -71,7 +71,16 @@ export default function HomePage() {
         {[
           {
             title: "现在能做什么",
-            body: "查 60 块肌肉（含 35 块逐条可回查的扩展）、40 台器械、120 个动作、200 条 USDA 食物与 20 组餐食；记训练、饮食、身体指标，刷新不丢；训练与身体指标可以改、饮食逐条可删，删掉后都有 10 秒撤销；体重趋势图能按 7 / 30 / 90 天看；训练计划可以写成模板，点「从这份开始练」直接摊成一组一行；数据能导出成 JSON（可再导回来）和三个 CSV；首页日志卡会说「上次训练在几天前」，详情页能把这一次训练导成 .ics 交给系统日历。",
+            // 一条一件事：写成一段长句子没人读，而且每次加功能都得重排整段
+            items: [
+              "查 60 块肌肉（含 35 块逐条可回查的扩展）、40 台器械、120 个动作、200 条 USDA 食物与 20 组餐食",
+              "记训练、饮食、身体指标，刷新不丢（只在这台浏览器里）",
+              "训练与身体指标可以改、饮食逐条可删，删掉后都有 10 秒撤销",
+              "体重趋势图能按 7 / 30 / 90 天看",
+              "训练计划可以写成模板，点「从这份开始练」摊成一行一组",
+              "数据能导出成 JSON（可再导回来）和三个 CSV",
+              "首页日志卡会说「上次训练在几天前」，详情页能把这一次训练导成 .ics",
+            ],
           },
           {
             title: "现在还不能做什么",
@@ -84,7 +93,18 @@ export default function HomePage() {
         ].map((item) => (
           <div key={item.title} className="bg-bg p-6">
             <h3 className="text-[13px] font-bold">{item.title}</h3>
-            <p className="mt-3 text-[12px] leading-relaxed text-muted">{item.body}</p>
+            {"items" in item && item.items ? (
+              <ul className="mt-3 space-y-2">
+                {item.items.map((line) => (
+                  <li key={line} className="flex gap-2 text-[12px] leading-relaxed text-muted">
+                    <span aria-hidden="true" className="mt-[6px] size-1 shrink-0 bg-accent" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-[12px] leading-relaxed text-muted">{item.body}</p>
+            )}
           </div>
         ))}
       </section>
