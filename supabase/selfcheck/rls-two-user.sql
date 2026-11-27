@@ -1,21 +1,24 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 双账号 RLS 自检（分段版 v3）
+-- 双账号 RLS 自检（分段版 v4）
 --
--- 为什么改成「一段一段跑」：
+-- 为什么一段一段跑：
 --   ① Supabase 的 SQL Editor 只显示**最后一条语句**的结果网格；
---   ② 更要命的是它按**自动提交**执行，`create temp table … on commit drop`
---      建完就立刻被删掉（上一版报 `42P01 relation "_rls_check" does not exist` 就是这个）。
---   所以不要临时表、不要拼成一大段：每段只做一件事，各看各的结果。
+--   ② 它按**自动提交**执行，`create temp table … on commit drop` 建完立刻就被删，
+--      所以不能靠临时表攒读数（v3 之前报 `42P01 relation "_rls_check" does not exist` 就是这个）。
+--   于是：每段只做一件事，各看各的结果。
 --
--- 只改一处：把 {{UUID_B}} 换成 B 的 uuid（保留双引号）。
--- A 的 uuid 已填好：74628a5e-f7d4-41fe-aba4-fb77a8d2453a
+-- 怎么改：把下面三处 `REPLACE_WITH_B_UUID` 换成 B 的 uuid。
+--   ⚠️ 只换这串字、**不要留花括号**：写成 "{{uuid}}" 会报
+--      `22P02 invalid input syntax for type uuid: "{{…}}"`（已经踩过）。
+--   正确的样子：'{"sub":"c335f935-75ac-4b1f-a332-0b268ace4b51","role":"authenticated"}'
+--   A 的 uuid 已填好：74628a5e-f7d4-41fe-aba4-fb77a8d2453a
 --
--- ⚠️ 别写 auth.uid('74628a5e-…') —— auth.uid() **不接受参数**，身份来自 claims，
+-- ⚠️ 也别写 auth.uid('74628a5e-…') —— auth.uid() **不接受参数**，身份来自 claims，
 --    写错会报 `42601 trailing junk after numeric literal`。
 -- ═══════════════════════════════════════════════════════════════════════════
 
 
--- ── 第 1 段：以 A 的身份插入一条（期望：网格里出现 inserted_id = w-rls-b-sees）──
+-- ── 第 1 段：以 A 的身份插入一条（期望：网格一行，inserted_id = w-rls-b-sees）──
 begin;
 set local role authenticated;
 select set_config('request.jwt.claims',
@@ -30,7 +33,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"{{UUID_B}}","role":"authenticated"}', true);
+  '{"sub":"REPLACE_WITH_B_UUID","role":"authenticated"}', true);
 select count(*) as b_sees
 from public.workouts
 where id = 'w-rls-b-sees';
@@ -41,7 +44,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"{{UUID_B}}","role":"authenticated"}', true);
+  '{"sub":"REPLACE_WITH_B_UUID","role":"authenticated"}', true);
 update public.workouts
 set session_name = 'B 想改'
 where id = 'w-rls-b-sees'
@@ -53,7 +56,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"{{UUID_B}}","role":"authenticated"}', true);
+  '{"sub":"REPLACE_WITH_B_UUID","role":"authenticated"}', true);
 delete from public.workouts
 where id = 'w-rls-b-sees'
 returning id;
@@ -72,7 +75,7 @@ where id = 'w-rls-b-sees';
 commit;
 
 
--- ── 第 6 段：收尾（A 删掉这条自检记录，期望：网格里出现 deleted_id）────────
+-- ── 第 6 段：收尾（A 删掉这条自检记录，期望：网格一行，deleted_id）────────
 begin;
 set local role authenticated;
 select set_config('request.jwt.claims',
