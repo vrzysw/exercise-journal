@@ -175,8 +175,13 @@
   - 本机真库探针（只用 publishable key，`curl.exe`）：`/auth/v1/health` → `200`（GoTrue v2.199.0）；`/rest/v1/workouts?select=id&limit=1` 与 `/profiles` → `401 … 42501 permission denied`（证明 key 有效、anon 已被 revoke 挡住）；`/rest/v1/` 根路径 `401 Secret API key required` 是新版 key 体系的正常现象。
   - 双账号隔离（已完成）：按 `supabase/selfcheck/rls-two-user.sql` 六段跑完，`b_sees = 0`、B 试改 0 行、B 试删 0 行、回到 A 那条仍在（`a_still_there = 1`、名字未被改），收尾删除无残留 → RLS 真库验证完整。
   - 安全事件：建项目时 `sb_secret_…` 被整串贴进对话（绕过 RLS 的管理员钥匙）。处置：仓库任何文件都不写它（`.env.local` 该变量留空、`src/` 零引用），用户已在 Dashboard 删除该 secret key；新增 `tests/unit/secrets.test.ts`（6 条）把这条纪律变成断言——`src/` 出现 secret/service_role 字样、`.env.example` 填了值、文档删掉事故记录，任一发生即红。红验证：新建 `src/data/__secret-probe.ts` 写 `sb_secret_…` → 1 failed（`这些文件里出现了密钥字样：src\data\__secret-probe.ts`），删除后 6 全绿。
-- [ ] **M3-3 邮箱魔法链接登录** — `@supabase/ssr` + `/login` + middleware 刷新会话；**不强制登录**，登录后才提示"把本机记录同步上去"。
-  - 验收：登录后 journal 数据来自云端；登出回落本机会话数据且不丢。
+- [x] **M3-3 邮箱魔法链接登录骨架 + 远程适配器接线** — `@supabase/supabase-js` + `@supabase/ssr`；`src/lib/supabase/{env,client,server}.ts`；`/login` + `/auth/callback`；`createRemoteJournalAdapter(client)` 把契约 29 个方法**全部接线**（假 client 单测 10 条）。
+  - 实测：`npm run verify` exit 0（**258 单测 / 23 文件**）；`npm run build` exit 0，`First Load JS shared by all 103 kB`（零增量——supabase-js 在提交时才动态 import，`/login` 从 72.9 kB 降到 2.88 kB）。
+  - 红验证（`.cache/m3-3-red.mjs`）：远程适配器的 `session_name` 映射改错、乐观锁条件删掉 → 对应单测红；`secrets.test.ts` 塞密钥字面值 → 1 failed（`这些文件里出现了密钥字面值`）。
+  - 偏差 ① 登录**还没有挂进界面**（`useRemoteJournal()`/`useLocalJournal()` 只是函数，没有在登录成功/退出时调用）——因为邮箱 SMTP 未配好、真登录走不通，按「29 个方法接完再看」的约定把开关留到下一步。
+  - 偏差 ② e2e 没加登录用例（同上原因）；页面行为与 M2-6 完全一致，31 条 e2e 沿用。
+  - 偏差 ③ 迁移卡片（M3-5 内容）没做，`importJournalText` 已经能承接它。
+  - 真库联调：**未做**（需要能收信的真实登录会话）。
 - [ ] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
   - 验收：断网记一笔 → 刷新仍在 → 恢复网络自动同步；双方都改过 → 后改的赢且无重复行。
 - [ ] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。

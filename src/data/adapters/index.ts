@@ -1,5 +1,8 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import type { JournalAdapter } from "./journal-adapter";
 import { localJournalAdapter } from "./local-journal-adapter";
+import { createRemoteJournalAdapter } from "./remote-journal-adapter";
 
 /**
  * 适配器工厂：整个应用**只在这里**决定日志数据存在哪。
@@ -26,5 +29,24 @@ export function resetJournalAdapter(): void {
   current = localJournalAdapter;
 }
 
-export { localJournalAdapter };
+/**
+ * 登录成功后切到云端（M3-3）。
+ * 传进来的是 `getBrowserSupabase()` 的实例——这里只收 client，不 import `@/lib/supabase/*`，
+ * 这样单测可以塞假的 client，不需要真连一次网络。
+ */
+export function useRemoteJournal(client: SupabaseClient): void {
+  current = createRemoteJournalAdapter(client);
+}
+
+/** 退出登录 / 主动切回本机模式 */
+export function useLocalJournal(): void {
+  current = localJournalAdapter;
+}
+
+/** 当前是不是云端模式（界面要据此提示「数据在云端」还是「只在这台浏览器」） */
+export function isRemoteJournal(): boolean {
+  return current !== localJournalAdapter;
+}
+
+export { localJournalAdapter, createRemoteJournalAdapter };
 export type { JournalAdapter };

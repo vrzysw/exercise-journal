@@ -1,70 +1,300 @@
 import { describe, expect, it } from "vitest";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, type JournalStore, type WorkoutLog } from "@/domain";
+import { serializeJournal } from "@/data/storage/journal-transfer";
+import { localJournalAdapter } from "@/data/adapters";
+import { isRemoteJournal, useLocalJournal, useRemoteJournal } from "@/data/adapters";
+import { listWorkouts } from "@/data/repositories";
 import {
-  REMOTE_NOT_WIRED_MESSAGE,
-  remoteJournalAdapter,
+  NOT_SIGNED_IN_MESSAGE,
+  createRemoteJournalAdapter,
 } from "@/data/adapters/remote-journal-adapter";
-import { localJournalAdapter } from "@/data/adapters/local-journal-adapter";
 
 /**
- * M3-2：远程适配器骨架的守门测试。
- *
- * 两条底线：
- * 1. 契约有多少方法，骨架就得有多少方法——少一个，M3-3 接线时会「编译报错」
- *    或更糟：「页面调用时才发现 undefined 不是函数」；
- * 2. 每个方法都必须抛错，**不能返回空数组或 null**。
- *    空数组在界面上表现为「数据全没了」，用户会以为记录丢失；抛错至少会显示出来。
+ * 远程适配器的单测：**不联网**，注入一个假的 Supabase client。
+ * 假 client 只模拟本适配器用到的形状：`from(table)` 链式 + `auth.getUser()`。
+ * 每个用例用 handler 决定这次调用返回什么，并记录调用顺序（用来断言"先清后写"）。
  */
 
-const METHODS = [
-  "ensureSeeded",
-  "getJournalStore",
-  "listWorkouts",
-  "getWorkoutById",
-  "createWorkout",
-  "updateWorkout",
-  "deleteWorkout",
-  "restoreWorkout",
-  "listBodyMetrics",
-  "createBodyMetric",
-  "updateBodyMetric",
-  "deleteBodyMetric",
-  "restoreBodyMetric",
-  "listDietEntries",
-  "createDietEntry",
-  "deleteDietEntry",
-  "restoreDietEntry",
-  "listRoutines",
-  "getRoutineById",
-  "createRoutine",
-  "updateRoutine",
-  "deleteRoutine",
-  "restoreRoutine",
-  "clearJournal",
-  "previewJournalImport",
-  "importJournalText",
-  "exportJournalText",
-  "exportJournalCsv",
-  "getLegacyBackupInfo",
-] as const;
+type Filter = [string, unknown];
 
-describe("远程适配器骨架", () => {
-  it("方法清单与本地适配器完全一致（29 个）", () => {
-    expect(METHODS).toHaveLength(29);
-    expect(Object.keys(remoteJournalAdapter).sort()).toEqual([...METHODS].sort());
-    expect(Object.keys(localJournalAdapter).sort()).toEqual([...METHODS].sort());
+interface Call {
+  table: string;
+  op: "select" | "insert" | "update" | "upsert" | "delete";
+  payload: unknown;
+  filters: Filter[];
+  order: { column: string; ascending: boolean } | null;
+  single: "maybe" | null;
+}
+
+type Result = { data?: unknown; error?: { message: string } | null };
+
+function makeClient(
+  handler: (call: Call) => Result | undefined,
+  options: { userId?: string | null } = {},
+): { client: SupabaseClient; calls: Call[] } {
+  const calls: Call[] = [];
+  const userId = options.userId === undefined ? "user-a" : options.userId;
+
+  const from = (table: string) => {
+    const call: Call = { table, op: "select", payload: null, filters: [], order: null, single: null };
+    const builder = {
+      select(columns?: string) {
+        if (call.op === "select") call.payload = columns;
+        return builder;
+      },
+      insert(payload: unknown) {
+        call.op = "insert";
+        call.payload = payload;
+        return builder;
+      },
+      update(payload: unknown) {
+        call.op = "update";
+        call.payload = payload;
+        return builder;
+      },
+      upsert(payload: unknown) {
+        call.op = "upsert";
+        call.payload = payload;
+        return builder;
+      },
+      delete() {
+        call.op = "delete";
+        return builder;
+      },
+      eq(column: string, value: unknown) {
+        call.filters.push([column, value]);
+        return builder;
+      },
+      order(column: string, opts?: { ascending?: boolean }) {
+        call.order = { column, ascending: opts?.ascending ?? true };
+        return builder;
+      },
+      maybeSingle() {
+        call.single = "maybe";
+        return builder;
+      },
+      then(resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) {
+        calls.push(call);
+        const result = handler(call) ?? { data: null, error: null };
+        return Promise.resolve({ error: null, ...result }).then(resolve, reject);
+      },
+    };
+    return builder;
+  };
+
+  const client = {
+    from,
+    auth: {
+      async getUser() {
+        return userId === null
+          ? { data: { user: null }, error: null }
+          : { data: { user: { id: userId } }, error: null };
+      },
+    },
+  } as unknown as SupabaseClient;
+
+  return { client, calls };
+}
+
+const workoutRow = {
+  id: "w-1",
+  date: "2026-11-24",
+  session_name: "周一 · 上肢推",
+  duration_min: 60,
+  note: null,
+  created_at: "2026-11-24T07:00:00.000Z",
+  updated_at: "2026-11-24T07:00:00.000Z",
+  revision: 3,
+  sets: [
+    { exercise_id: "x-barbell-row", reps: 10, weight_kg: "60.00", rpe: null, position: 1 },
+    { exercise_id: "x-bench-press", reps: 8, weight_kg: "80.00", rpe: 8, position: 0 },
+  ],
+};
+
+describe("远程适配器：与本地契约一致", () => {
+  it("29 个方法与本地实现一一对应", () => {
+    const { client } = makeClient(() => undefined);
+    const adapter = createRemoteJournalAdapter(client);
+    expect(Object.keys(adapter).sort()).toEqual(Object.keys(localJournalAdapter).sort());
   });
 
-  it("每个方法都是函数，且调用会抛「还没接线」", async () => {
-    for (const method of METHODS) {
-      const call = remoteJournalAdapter as unknown as Record<string, () => Promise<unknown>>;
-      expect(typeof call[method]).toBe("function");
-      await expect(call[method](), `${method} 应该抛错而不是静默返回`).rejects.toThrow(
-        REMOTE_NOT_WIRED_MESSAGE,
-      );
+  it("登录后切到云端、退出后切回本机，仓储出口跟着换", async () => {
+    const { client } = makeClient(() => ({ data: [workoutRow] }));
+    try {
+      useRemoteJournal(client);
+      expect(isRemoteJournal()).toBe(true);
+      const logs = await listWorkouts();
+      expect(logs[0].sessionName).toBe("周一 · 上肢推");
+    } finally {
+      useLocalJournal();
     }
+    expect(isRemoteJournal()).toBe(false);
+  });
+});
+
+describe("远程适配器：读与映射", () => {
+  it("snake_case 在上车时就翻掉，sets 按 position 排好序", async () => {
+    const { client } = makeClient(() => ({ data: [workoutRow] }));
+    const adapter = createRemoteJournalAdapter(client);
+
+    const logs = await adapter.listWorkouts();
+    expect(logs).toHaveLength(1);
+    expect(logs[0].sessionName).toBe("周一 · 上肢推");
+    expect(logs[0].durationMin).toBe(60);
+    expect(logs[0].revision).toBe(3);
+    expect(logs[0].sets.map((set) => set.exerciseId)).toEqual(["x-bench-press", "x-barbell-row"]);
+    expect(logs[0].sets[1].weightKg).toBe(60);
+    expect(logs[0].sets[0].rpe).toBe(8);
+    expect(logs[0].sets[1].rpe).toBeNull();
   });
 
-  it("报错里带方法名，出问题能一眼看出断在哪", async () => {
-    await expect(remoteJournalAdapter.listWorkouts()).rejects.toThrow(/listWorkouts/);
+  it("没登录就抛人话，不返回空数组", async () => {
+    const { client } = makeClient(() => ({ data: [] }), { userId: null });
+    const adapter = createRemoteJournalAdapter(client);
+    await expect(adapter.listWorkouts()).rejects.toThrow(NOT_SIGNED_IN_MESSAGE);
+  });
+});
+
+describe("远程适配器：写入与乐观锁", () => {
+  it("新建训练时组次带 position，且 owner_id 落在每一行", async () => {
+    const { client, calls } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "insert") return { data: null };
+      if (call.table === "workout_sets" && call.op === "delete") return { data: null };
+      if (call.table === "workout_sets" && call.op === "insert") return { data: null };
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    const log = await adapter.createWorkout({
+      date: "2026-11-27",
+      sessionName: "临时测试",
+      durationMin: 45,
+      note: "  ",
+      sets: [
+        { exerciseId: "x-bench-press", reps: 8, weightKg: 60 },
+        { exerciseId: "x-barbell-row", reps: 10, weightKg: 50, rpe: 7 },
+      ],
+    });
+
+    expect(log.id.startsWith("w-")).toBe(true);
+    expect(log.note).toBeNull();
+
+    const setInsert = calls.find((call) => call.table === "workout_sets" && call.op === "insert");
+    expect(setInsert).toBeDefined();
+    const rows = setInsert?.payload as Array<Record<string, unknown>>;
+    expect(rows.map((row) => row.position)).toEqual([0, 1]);
+    expect(rows.every((row) => row.owner_id === "user-a")).toBe(true);
+    expect(rows[1].rpe).toBe(7);
+  });
+
+  it("更新时带 revision 条件；影响 0 行说明被别人改过 → 返回 null", async () => {
+    let updateFilters: Filter[] = [];
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "select") return { data: workoutRow };
+      if (call.table === "workouts" && call.op === "update") {
+        updateFilters = call.filters;
+        return { data: [] };
+      }
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    const result = await adapter.updateWorkout("w-1", {
+      date: "2026-11-25",
+      sessionName: "改过的名字",
+      durationMin: 50,
+      note: null,
+      sets: [{ exerciseId: "x-bench-press", reps: 8, weightKg: 82.5, rpe: 9 }],
+    });
+
+    expect(result).toBeNull();
+    expect(updateFilters).toContainEqual(["revision", 3]);
+    expect(updateFilters).toContainEqual(["id", "w-1"]);
+  });
+});
+
+describe("远程适配器：撤销的三态", () => {
+  const snapshot: WorkoutLog = {
+    id: "w-2",
+    date: "2026-11-26",
+    sessionName: "快照",
+    durationMin: null,
+    note: null,
+    sets: [{ exerciseId: "x-bench-press", reps: 8, weightKg: 60, rpe: null }],
+    createdAt: "2026-11-26T07:00:00.000Z",
+    updatedAt: "2026-11-26T07:00:00.000Z",
+    revision: 1,
+  };
+
+  it("同 id 已被改成别的内容 → conflict，且不覆盖对方", async () => {
+    const { client, calls } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "select") {
+        return { data: { ...workoutRow, id: "w-2", session_name: "别人改的", sets: [] } };
+      }
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    await expect(adapter.restoreWorkout(snapshot)).resolves.toBe("conflict");
+    expect(calls.some((call) => call.op === "upsert")).toBe(false);
+  });
+
+  it("记录已不在 → upsert 写回去（restored）", async () => {
+    const { client, calls } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "select") return { data: null };
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    await expect(adapter.restoreWorkout(snapshot)).resolves.toBe("restored");
+    const upsert = calls.find((call) => call.table === "workouts" && call.op === "upsert");
+    expect(upsert).toBeDefined();
+    expect((upsert?.payload as Record<string, unknown>).session_name).toBe("快照");
+  });
+});
+
+describe("远程适配器：导入是先清后写", () => {
+  it("先删四张表，再按文件内容写回", async () => {
+    const store: JournalStore = {
+      ...EMPTY_JOURNAL_STORE,
+      version: JOURNAL_STORE_VERSION,
+      workouts: {
+        "w-9": {
+          id: "w-9",
+          date: "2026-11-20",
+          sessionName: "导入进来的",
+          durationMin: 30,
+          note: null,
+          sets: [{ exerciseId: "x-bench-press", reps: 5, weightKg: 100, rpe: null }],
+          createdAt: "2026-11-20T07:00:00.000Z",
+          updatedAt: "2026-11-20T07:00:00.000Z",
+          revision: 2,
+        },
+      },
+    };
+
+    const { client, calls } = makeClient(() => undefined);
+    const adapter = createRemoteJournalAdapter(client);
+
+    const summary = await adapter.importJournalText(serializeJournal(store));
+    expect(summary.ok).toBe(true);
+
+    const tables = calls.filter((call) => call.op === "delete").map((call) => call.table);
+    expect(tables).toEqual(expect.arrayContaining(["workouts", "body_metrics", "diet_entries", "routines"]));
+
+    const insert = calls.find((call) => call.table === "workouts" && call.op === "upsert");
+    expect((insert?.payload as Record<string, unknown>).session_name).toBe("导入进来的");
+  });
+
+  it("坏文件一字节不写", async () => {
+    const { client, calls } = makeClient(() => undefined);
+    const adapter = createRemoteJournalAdapter(client);
+
+    const summary = await adapter.importJournalText("{ 这不是 JSON");
+    expect(summary.ok).toBe(false);
+    expect(calls).toHaveLength(0);
   });
 });

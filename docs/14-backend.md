@@ -153,32 +153,49 @@ curl -s -w '\nHTTP %{http_code}\n' -H "apikey: <publishable>" \
 ```
 
 
-## 7. 适配器骨架
+## 7. 适配器：从骨架到接线（M3-3）
 
-`src/data/adapters/remote-journal-adapter.ts` 已经存在，但**每个方法都抛**
-`远程适配器还没接线（M3-3）`。
+`src/data/adapters/remote-journal-adapter.ts` 里的 `createRemoteJournalAdapter(client)`
+已经实现全部 29 个方法，**每个方法都有单测**（假 client，不联网）。
 
-为什么不写个「看起来能跑」的半成品：假实现最坏的结果不是报错，而是**安静地少几条记录**。
-空数组会让人以为「数据丢了」，抛错至少会立刻显示出来。
+三条约定：
 
-表映射写在那个文件头部：`workouts`/`workout_sets`、`body_metrics`、`diet_entries`、
-`routines`/`routine_items`、`profiles`。
+1. **snake_case 只活在这一层**：`session_name` ↔ `sessionName`，页面与领域类型永远看不到下划线；
+2. **乐观锁用 `revision`**：`update ... .eq("id", id).eq("revision", 旧值).select("id")`，影响 0 行 → 返回 `null`
+   （"记录不在了，或被别的设备改过"），由界面提示重读——不是覆盖，也不是假装成功；
+3. **没登录就抛人话**（`NOT_SIGNED_IN_MESSAGE`），不返回空数组：空数组会被读成"云端的记录都没了"。
 
-## 8. M3-3 要做的（还没做）
+写路径的两个细节：
 
-1. 装 `@supabase/supabase-js`，用 URL + anon key 建 client；
-2. `remoteJournalAdapter` 逐个方法实现（写走 `upsert`，`workouts` 与 `workout_sets` 在同一个事务里删旧插新）；
-3. 邮箱魔法链接登录（`signInWithOtp`）、会话持久化；
-4. 「本地日志 → 云端」的一次性迁移（复用 M2-5 的导出格式，不新写格式）；
-5. 离线队列与 LWW（施工图 M3-4 的内容，先留接口）。
+- `workouts` 与 `workout_sets` 是「先删后插」而不是逐条 diff——组次是整体，删中间一组后编号会顺延；
+- `importJournalText` 是「先清空再写」，中途失败会抛「导入中断：已清空云端，但有 N 条没写进去…
+  用同一份文件重试不会重复」——**不假装原子**，因为 PostgREST 一次只能发一条语句。
 
-## 9. 验收读数（M3-2）
+开关只有两个函数（`src/data/adapters/index.ts`）：
+
+```ts
+useRemoteJournal(client);  // 登录成功后
+useLocalJournal();         // 退出登录 / 想用本机模式
+isRemoteJournal();         // 界面据此提示「数据在云端」还是「只在这台浏览器」
+```
+
+`ensureSeeded()` 在云端是**空实现**：不往用户账号里塞演示数据（本地的 9 条示例记录只属于本机模式）。
+
+## 8. M3-4 要做的
+
+1. 登录成功后真的调 `useRemoteJournal(client)`、退出时 `useLocalJournal()`（当前只有函数，还没挂到界面上）；
+2. 首次登录「把本机这 N 条带到云端吗」的确认框（复用 M2-5 的导出格式，不新写格式）；
+3. 账号菜单：当前邮箱 / 退出登录 / 切回本机模式；
+4. 离线写穿队列与 LWW（施工图 M3-4 的内容）。
+
+## 9. 验收读数
+
+### 9.1 M3-2（表结构与 RLS）
 
 | 项目 | 结果 |
 |---|---|
 | `supabase/migrations/0001_init.sql` | 7 张表 + 28 条策略 + 7 条 grant + 4 个 `updated_at` 触发器 |
 | `tests/unit/backend-schema.test.ts` | 静态读 SQL：每张表都开 RLS、每张表 4 条策略且都含 `auth.uid()`、没有给 anon 授权、子表有 `on delete cascade` |
-| `tests/unit/remote-adapter.test.ts` | 骨架 29 个方法齐全、调用即抛、报错文案一致 |
 | 迁移执行 | 用户在自己的 Supabase 项目里跑通：`Success. No rows returned` |
 | 结构核对（真库） | `rls_enabled` 7 张表全 `true`；`policy_count` 7 张表全 `4` |
 | 账号 A 自检 | `i_am` = A 的 uuid；`a_sees` = 1（A 看到自己那条）；`a_own` = 1 |
@@ -192,4 +209,14 @@ curl -s -w '\nHTTP %{http_code}\n' -H "apikey: <publishable>" \
 > 说明：用户截图里那条越权 insert 的报错，在「claims 没生效、`auth.uid()` 为 NULL」时也会出现，
 > 所以它**不能**替代 `b_sees = 0`；两者都要有才算 RLS 验证完整。
 > 双账号那六段是用户按脚本跑完后口头确认「读数与预期一致」（本轮未留截图，脚本已在仓库里可复跑）。
+
+### 9.2 M3-3（适配器接线）
+
+| 项目 | 结果 |
+|---|---|
+| `tests/unit/remote-adapter.test.ts` | **10 条**：29 键与本地实现一致；`session_name`→`sessionName` 且 sets 按 `position` 排序；权重 `"60.00"`→`60`、`rpe` 空→`null`；未登录抛人话；新建时组次带 `position` 且每行有 `owner_id`；更新带 `revision` 条件、0 行→`null`；撤销 `conflict`/`restored` 两态；导入先删四表再写回；坏文件一字节不写；`useRemoteJournal`/`useLocalJournal`/`isRemoteJournal` 切换生效 |
+| `npm run verify` | exit 0，**258 单测 / 23 文件**（M3-2 时 244 → 251 → 258） |
+| `npm run build` | exit 0，`First Load JS shared by all 103 kB`（适配器是纯 TS，零客户端增量） |
+| 真库联调 | **尚未做**：需要邮箱 SMTP 配好、能真登录取到会话；M3-4 第一件事就是它 |
+
 
