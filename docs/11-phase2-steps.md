@@ -153,8 +153,14 @@
 
 ### M3 身份与同步（软件形态的硬门槛）
 
-- [ ] **M3-1 仓储适配器化** — `journal` 拆成 `JournalAdapter` 接口 + `localAdapter`（现有）+ 预留 `remoteAdapter`；`library` 仍读本地 mock；页面零改动。
+- [x] **M3-1 仓储适配器化** — `journal` 拆成 `JournalAdapter` 接口 + `localAdapter`（现有）+ 预留 `remoteAdapter`；`library` 仍读本地 mock；页面零改动。
   - 验收：切换适配器只改一个工厂函数；现有 e2e 全绿。
+  - 实测：`journal.ts` 从 726 行实现降成 ~120 行出口薄壳，实现在 `journal.local.ts`（`git mv` 原样搬，逻辑一字未改）；`src/data/adapters/{journal-adapter,local-journal-adapter,index}.ts` 三层，契约 29 个方法全 async。
+  - 红验证（`.cache/m3-1-red.mjs`）：① 工厂 `return current;` → `return localJournalAdapter;` ② `createRoutine` 绕过适配器直连 `journal.local` → `tests/unit/journal-adapter.test.ts` **2 failed**（`expected { …(29) } not to be { …(29) }`）；restore 后 6 全绿。
+  - 读数：`npm run verify` exit 0（**197 单测 / 20 文件**）；`npx playwright test` **31 passed**（页面一行业务代码未改，全套 e2e 照样绿＝接缝成立）；`build` exit 0，首屏共享 JS 无变化。
+  - 偏差 ① 施工图写"适配器化 + library 仍读 mock"，实际做法是把 `journal.ts` 变成出口薄壳、原实现整体改名 `journal.local.ts`：比"在 726 行文件里插分支"更安全，能保证本地行为零变化。
+  - 偏差 ② 契约按 **store** 切而不是按表切（四类记录共享同一套撤销/导出语义，按表拆会出现"导入只成功一半"）。
+  - 偏差 ③ 输入类型（`WorkoutInput` 等）暂时仍从 `journal.local.ts` re-export，没有提前搬到 `src/domain/`——等 `remoteAdapter` 出现真正分叉再搬。
 - [ ] **M3-2 Supabase 项目与 RLS** — `supabase/migrations/` 建表（profiles / workouts / workout_sets / body_metrics / diet_entries / routines）；**RLS：库表 public read，日志表 `owner_id = auth.uid()` 全权限**；`docs/12-backend.md` 写表结构与策略。
   - 验收：两账号互相看不到对方日志（手工 + e2e 各一次）；未登录读公共库正常。
   - 风险：RLS 写错会串号，是全阶段**唯一不可回滚**的风险 → 必须双账号测试。
