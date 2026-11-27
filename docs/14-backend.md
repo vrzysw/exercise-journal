@@ -128,6 +128,31 @@ delete from public.workouts where id in ('w-rls-a', 'w-rls-hack');
 - 本项目的代码**目前一处都没读** `SERVICE_ROLE_KEY`——M3-3 也只会用它做本地迁移脚本，
   不放进 `src/`（放进 `src/` 有被打包进客户端的风险）。
 
+### 6.1 事故记录：secret key 曾出现在聊天记录里（2026-11-27）
+
+- **发生了什么**：建项目后，`sb_secret_…`（等同于数据库管理员，绕过全部 RLS）被整串贴进了对话。
+- **处置**：① 这个仓库**任何文件都不写它**（`.env.local` 里 `SUPABASE_SERVICE_ROLE_KEY=` 故意留空，
+  源码与测试里没有任何引用）；② 要求在新版 Dashboard 的 **Project Settings → API Keys → Secret keys**
+  里撤销并重建，撤销后旧串立刻失效；③ 项目不需要 secret key，撤销不影响任何功能。
+- **教训**：贴配置时只贴 `NEXT_PUBLIC_*` 两项（URL + publishable key）；凡是名字里带
+  `secret` / `service_role` 的，**连截图都不要**。
+
+### 6.2 真库探针（如何只用 publishable key 验证连通）
+
+```bash
+# ✅ 通：GoTrue 健康检查，200 且返回版本号
+curl -s -w '\nHTTP %{http_code}\n' -H "apikey: <publishable>" \
+  https://<ref>.supabase.co/auth/v1/health
+
+# ✅ 通且权限被正确挡住：匿名身份查日志表 → 42501 permission denied（说明 anon 已被 revoke）
+curl -s -w '\nHTTP %{http_code}\n' -H "apikey: <publishable>" \
+  "https://<ref>.supabase.co/rest/v1/workouts?select=id&limit=1"
+
+# ⚠️ 会 401 "Secret API key required"：这是新版 key 体系的正常现象，
+#    /rest/v1/ 根路径（OpenAPI 列表）只认 secret key，不代表发布 key 无效。
+```
+
+
 ## 7. 适配器骨架
 
 `src/data/adapters/remote-journal-adapter.ts` 已经存在，但**每个方法都抛**
@@ -154,4 +179,15 @@ delete from public.workouts where id in ('w-rls-a', 'w-rls-hack');
 | `supabase/migrations/0001_init.sql` | 7 张表 + 28 条策略 + 7 条 grant + 4 个 `updated_at` 触发器 |
 | `tests/unit/backend-schema.test.ts` | 静态读 SQL：每张表都开 RLS、每张表 4 条策略且都含 `auth.uid()`、没有给 anon 授权、子表有 `on delete cascade` |
 | `tests/unit/remote-adapter.test.ts` | 骨架 29 个方法齐全、调用即抛、报错文案一致 |
-| 真库验证 | **待用户跑迁移**（第 4 节）后才成立；脚本本身不依赖真实钥匙 |
+| 迁移执行 | 用户在自己的 Supabase 项目里跑通：`Success. No rows returned` |
+| 结构核对（真库） | `rls_enabled` 7 张表全 `true`；`policy_count` 7 张表全 `4` |
+| 账号 A 自检 | `i_am` = A 的 uuid；`a_sees` = 1（A 看到自己那条）；`a_own` = 1 |
+| 越权插入（A 的会话写 B 的 owner_id） | `42501 new row violates row-level security policy for table "workouts"` ✅ 被拦 |
+| 匿名身份（不带 JWT） | `42501 permission denied for table workouts` ✅ 被 revoke 挡住（HINT 建议 grant 给 anon，**不能照做**） |
+| 收尾清理 | `after_cleanup` = 0 ✅ |
+| REST 探针（只用 publishable key） | `/auth/v1/health` → `200`（GoTrue v2.199.0）；`/rest/v1/workouts?select=id&limit=1` → `401 … 42501 permission denied`；`/rest/v1/` 根路径 → `401 Secret API key required`（新版体系正常） |
+| 待补 | `b_sees = 0`（B 看不到 A 的记录）——需要在 A 有一条记录的前提下跑一遍，见第 4 节的「完整性自检」 |
+
+> 说明：用户截图里那条越权 insert 的报错，在「claims 没生效、`auth.uid()` 为 NULL」时也会出现，
+> 所以它**不能**替代 `b_sees = 0`；两者都要有才算 RLS 验证完整。
+
