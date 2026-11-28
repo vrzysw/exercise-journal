@@ -177,7 +177,7 @@ export function RoutineForm({ mode, id }: { mode: "create" | "edit"; id?: string
 
   if (loading || exercises.length === 0) {
     return (
-      <p className="py-8 text-center text-[12px] text-muted/60">
+      <p className="py-8 text-center text-[12px] text-muted">
         {mode === "edit" ? "读取这份计划…" : "加载动作库…"}
       </p>
     );
@@ -216,7 +216,7 @@ export function RoutineForm({ mode, id }: { mode: "create" | "edit"; id?: string
           {items.map((item, index) => (
             <li key={`${item.exerciseId}-${index}`} className="border border-line bg-surface px-3 py-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] tracking-[0.16em] text-muted/60">
+                <span className="font-mono text-[10px] tracking-[0.16em] text-muted">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <button
@@ -284,7 +284,7 @@ export function RoutineForm({ mode, id }: { mode: "create" | "edit"; id?: string
           >
             + 加一个动作
           </button>
-          <p className="text-[11px] text-muted/60">
+          <p className="text-[11px] text-muted">
             一个动作只写一行，要练几组填在「目标组数」里——开练时会自动摊成一行一组。
           </p>
         </div>

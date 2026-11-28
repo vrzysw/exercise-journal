@@ -171,7 +171,7 @@ export default async function ExercisesPage({
         </div>
       )}
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted/60">
+      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
         plane = {Object.values(MOVEMENT_PLANE_LABELS).join(" / ")} · 只作展示，暂不参与筛选
       </p>
     </div>

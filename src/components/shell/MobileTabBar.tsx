@@ -36,7 +36,7 @@ export function MobileTabBar() {
                   active ? "opacity-100" : "opacity-0",
                 )}
               />
-              <span className={cn("font-mono text-[10px]", active ? "text-accent" : "text-muted/70")}>
+              <span className={cn("font-mono text-[10px]", active ? "text-accent" : "text-muted")}>
                 {m.index}
               </span>
               <span className="text-[12px] font-medium">{m.title}</span>

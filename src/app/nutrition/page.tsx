@@ -119,9 +119,9 @@ export default async function NutritionPage({
       <section className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
           <h2 className="text-[15px] font-bold tracking-tight text-ink">
-            餐食组合 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">meals</span>
+            餐食组合 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted">meals</span>
           </h2>
-          <span className="font-mono text-[10px] text-muted/60">{meals.length} 组</span>
+          <span className="font-mono text-[10px] text-muted">{meals.length} 组</span>
         </div>
         {meals.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -136,9 +136,9 @@ export default async function NutritionPage({
       <section className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
           <h2 className="text-[15px] font-bold tracking-tight text-ink">
-            食物库 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">foods</span>
+            食物库 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted">foods</span>
           </h2>
-          <span className="font-mono text-[10px] text-muted/60">
+          <span className="font-mono text-[10px] text-muted">
             {foods.length} / {allFoods.length} 条
           </span>
         </div>
@@ -165,19 +165,19 @@ export default async function NutritionPage({
       {/* 数据来源 */}
       <section className="border border-line bg-surface/30 p-5">
         <h2 className="text-[13px] font-bold tracking-tight text-ink">
-          数据来源 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">provenance</span>
+          数据来源 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted">provenance</span>
         </h2>
         <div className="mt-3 flex flex-col gap-2 text-[12px] leading-relaxed text-muted">
           <p>
-            全部营养数值取自 <span className="text-ink/90">USDA FoodData Central</span>
+            全部营养数值取自 <span className="text-ink">USDA FoodData Central</span>
             ：13 条来自 SR Legacy（USDA 历史实验室实测值），鸡胸肉 1 条来自 Foundation
             #2646170（生重口径）。每条都做了 fdcId 溯源，抽取脚本与结果见
-            <span className="text-ink/90"> scripts/usda-csv.mjs</span> 与
-            <span className="text-ink/90"> docs/usda-report.json</span>。
+            <span className="text-ink"> scripts/usda-csv.mjs</span> 与
+            <span className="text-ink"> docs/usda-report.json</span>。
           </p>
           <p>
             增肌 / 减脂标签由规则算出，不是拍脑袋：增肌＝蛋白密度 ≥9g/100kcal；减脂＝热量 ≤120kcal，或蛋白密度 ≥8 且 ≤200kcal，或纤维 ≥3g 且 ≤200kcal。
-            <span className="text-ink/90"> scripts/check-data.mjs</span> 会反向复核标签与数字是否一致。
+            <span className="text-ink"> scripts/check-data.mjs</span> 会反向复核标签与数字是否一致。
           </p>
           <p>
             食物没有单开详情页：200 条食物各自开一页，翻起来比筛选更累，卡片上的信息已经够用（名称、份量、每 100g 宏量、可追溯的 FDC 条目名）。等有「按食物看能配进哪些餐食」这类反向查询需求时再开页。
@@ -186,7 +186,7 @@ export default async function NutritionPage({
       </section>
 
       <p className="border-l-2 border-accent/60 pl-4 text-[12px] leading-relaxed text-muted">
-        以上营养数值为食物成分参考，<span className="text-ink/90">非医疗建议</span>
+        以上营养数值为食物成分参考，<span className="text-ink">非医疗建议</span>
         。个体需求、疾病与用药会显著影响饮食方案，制定配餐前请咨询注册营养师或医生。详见
         <a href={ROUTES.disclaimer} className="mx-1 text-accent underline decoration-accent/40 underline-offset-2">
           免责声明

@@ -119,7 +119,7 @@ export default async function MusclesPage({
         <p className="text-[13px] text-muted">
           共 <span className="font-mono text-ink">{filtered.length}</span> 块
           {hasFilter && <span className="text-muted"> · 已筛选</span>}
-          <span className="text-muted/60"> ｜ 其中已校对 </span>
+          <span className="text-muted"> ｜ 其中已校对 </span>
           <span className="font-mono text-ink">{verifiedCount}</span>
         </p>
         {hasFilter && (

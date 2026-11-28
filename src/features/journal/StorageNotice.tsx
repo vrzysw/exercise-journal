@@ -28,12 +28,12 @@ export function StorageNotice() {
       role="alert"
       className="border border-accent/40 border-l-2 bg-accent/[0.08] px-4 py-3"
     >
-      <p className="text-[12px] leading-relaxed text-ink/85">
+      <p className="text-[12px] leading-relaxed text-ink">
         <b className="text-accent">这个浏览器现在存不了数据</b>
         （无痕模式、或本站的站点数据被禁用了）。
       </p>
       <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-        下面这些记录的<b className="text-ink/80">读、写都会落空</b>：列表永远是空的，刚记的一条刷新就没了。
+        下面这些记录的<b className="text-ink">读、写都会落空</b>：列表永远是空的，刚记的一条刷新就没了。
         想真的保存，请换一个普通窗口打开本站；如果只是随手看看，看完别关，本页内容还能用。
       </p>
     </div>

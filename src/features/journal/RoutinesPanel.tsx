@@ -89,7 +89,7 @@ export function RoutinesPanel() {
   }
 
   if (routines == null) {
-    return <p className="py-8 text-center text-[12px] text-muted/60">读取本地计划…</p>;
+    return <p className="py-8 text-center text-[12px] text-muted">读取本地计划…</p>;
   }
 
   return (
@@ -137,12 +137,12 @@ export function RoutinesPanel() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[14px] font-bold text-ink">{routine.name}</p>
-                  <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted/50">
+                  <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted">
                     {routine.items.length} 个动作 · {totalSets.get(routine.id) ?? 0} 组 · 改于{" "}
                     {formatDate(routine.updatedAt.slice(0, 10))}
                   </p>
                   {routine.note && (
-                    <p className="mt-1 text-[11px] text-muted/70">{routine.note}</p>
+                    <p className="mt-1 text-[11px] text-muted">{routine.note}</p>
                   )}
                 </div>
 
@@ -176,15 +176,15 @@ export function RoutinesPanel() {
 
               <ol className="mt-3 flex flex-col gap-1.5">
                 {routine.items.map((item, index) => (
-                  <li key={`${routine.id}-${item.exerciseId}`} className="text-[12px] text-muted/80">
-                    <span className="mr-2 font-mono text-[10px] text-muted/50">
+                  <li key={`${routine.id}-${item.exerciseId}`} className="text-[12px] text-muted">
+                    <span className="mr-2 font-mono text-[10px] text-muted">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     {exercises.get(item.exerciseId)?.nameZh ?? item.exerciseId}
-                    <span className="ml-2 text-muted/60">
+                    <span className="ml-2 text-muted">
                       {item.targetSets} 组 × {item.targetReps} 次
                     </span>
-                    {item.note && <span className="ml-2 text-muted/50">· {item.note}</span>}
+                    {item.note && <span className="ml-2 text-muted">· {item.note}</span>}
                   </li>
                 ))}
               </ol>
@@ -193,7 +193,7 @@ export function RoutinesPanel() {
         </ul>
       )}
 
-      <p className="text-[11px] leading-relaxed text-muted/60">
+      <p className="text-[11px] leading-relaxed text-muted">
         计划只存目标组次，不存重量——重量取决于当天状态和器械，开练时再填。
         从计划开练保存后，计划本身不会被改。
       </p>

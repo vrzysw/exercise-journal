@@ -54,11 +54,11 @@ export function SectionTitle({
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
       <h2 className="flex items-baseline gap-2.5">
-        <span className="font-mono text-[11px] text-muted/60">{index}</span>
+        <span className="font-mono text-[11px] text-muted">{index}</span>
         <span className="text-[13px] font-bold tracking-wide text-ink">{label}</span>
-        {en && <span className="text-[10px] tracking-[0.22em] text-muted/70">{en}</span>}
+        {en && <span className="text-[10px] tracking-[0.22em] text-muted">{en}</span>}
       </h2>
-      {aside && <span className="shrink-0 font-mono text-[11px] text-muted/70">{aside}</span>}
+      {aside && <span className="shrink-0 font-mono text-[11px] text-muted">{aside}</span>}
     </div>
   );
 }
@@ -79,19 +79,19 @@ export function Field({
     <label className={`flex flex-col gap-1.5 ${className ?? ""}`}>
       <span className="text-[11px] tracking-wide text-muted">{label}</span>
       {children}
-      {hint && <span className="text-[10px] leading-relaxed text-muted/60">{hint}</span>}
+      {hint && <span className="text-[10px] leading-relaxed text-muted">{hint}</span>}
     </label>
   );
 }
 
 export const inputClass =
-  "w-full border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink outline-none transition-colors placeholder:text-muted/40 focus:border-accent/70";
+  "w-full border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent/70";
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="border border-dashed border-line px-4 py-8 text-center">
-      <p className="text-[13px] font-bold text-ink/80">{title}</p>
-      {hint && <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-muted/70">{hint}</p>}
+      <p className="text-[13px] font-bold text-ink">{title}</p>
+      {hint && <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-muted">{hint}</p>}
     </div>
   );
 }
@@ -104,7 +104,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
 export function DemoBanner({ onClear, busy }: { onClear: () => void; busy?: boolean }) {
   return (
     <div className="flex flex-col gap-2 border border-accent/30 border-l-2 bg-accent/[0.06] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-[11px] leading-relaxed text-ink/80">
+      <p className="text-[11px] leading-relaxed text-ink">
         当前含<b className="text-accent">示例数据</b>（id 以 demo- 开头）。它们只是为了让列表和详情页
         有东西可看，不是你的记录——
         <span className="text-muted">记下第一条真实训练后可以一键清掉。</span>

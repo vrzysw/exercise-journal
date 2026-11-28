@@ -27,13 +27,13 @@ export function FoodCard({ food, className }: { food: Food; className?: string }
             category={food.category}
             size={30}
             decorative
-            className="mt-0.5 shrink-0 text-muted/50 transition-colors group-hover:text-muted"
+            className="mt-0.5 shrink-0 text-muted transition-colors group-hover:text-muted"
           />
           <div className="min-w-0">
             <h3 className="text-[16px] font-bold leading-tight tracking-tight text-ink">
               {food.nameZh}
             </h3>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted/70">
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
               {food.nameEn ?? "—"} · {FOOD_CATEGORY_LABELS[food.category]}
             </p>
           </div>
@@ -41,7 +41,7 @@ export function FoodCard({ food, className }: { food: Food; className?: string }
         <span
           className={[
             "shrink-0 border px-1.5 py-0.5 font-mono text-[9px] uppercase leading-none tracking-[0.08em]",
-            verified ? "border-accent/40 text-accent" : "border-line text-muted/70",
+            verified ? "border-accent/40 text-accent" : "border-line text-muted",
           ].join(" ")}
           title={
             verified
@@ -58,7 +58,7 @@ export function FoodCard({ food, className }: { food: Food; className?: string }
       <div className="mt-auto flex flex-wrap items-center gap-1.5">
         {food.fitFor.length === 0 ? (
           <span
-            className="border border-line px-1.5 py-0.5 text-[10px] leading-none text-muted/70"
+            className="border border-line px-1.5 py-0.5 text-[10px] leading-none text-muted"
             title="纯脂肪类食材：既不靠蛋白取胜，也不靠低热量取胜"
           >
             中性食材
@@ -74,11 +74,11 @@ export function FoodCard({ food, className }: { food: Food; className?: string }
             </span>
           ))
         )}
-        <span className="font-mono text-[10px] text-muted/50">{food.servingLabel}</span>
+        <span className="font-mono text-[10px] text-muted">{food.servingLabel}</span>
       </div>
 
       {food.fitForNote && (
-        <p className="border-t border-line/60 pt-2 text-[11px] leading-relaxed text-muted/80">
+        <p className="border-t border-line/60 pt-2 text-[11px] leading-relaxed text-muted">
           {food.fitForNote}
         </p>
       )}

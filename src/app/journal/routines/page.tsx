@@ -18,7 +18,7 @@ export default function RoutinesPage() {
       <JournalTabs />
       <RoutinesPanel />
 
-      <p className="text-[11px] leading-relaxed text-muted/60">
+      <p className="text-[11px] leading-relaxed text-muted">
         这份计划只属于这台浏览器（localStorage），换设备/清缓存就没了；它也不会同步到任何服务器。
       </p>
     </div>

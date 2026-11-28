@@ -196,7 +196,7 @@ export function DataTransferPanel() {
             体重 CSV
           </button>
         </div>
-        <p className="mt-3 text-[12px] leading-relaxed text-muted/80">
+        <p className="mt-3 text-[12px] leading-relaxed text-muted">
           CSV 前面带了 BOM、字段含逗号时加了引号，Excel 直接打开不乱码也不串列。JSON 是「能导回来的那一份」。
         </p>
       </div>
@@ -236,17 +236,17 @@ export function DataTransferPanel() {
           <div className="mt-4 border border-line-strong/60 p-4">
             <p className="text-[12px] text-text">
               读到：<span className="font-mono">{countLine(preview.counts)}</span>
-              <span className="ml-2 text-muted/80">（文件版本 v{preview.fromVersion}）</span>
+              <span className="ml-2 text-muted">（文件版本 v{preview.fromVersion}）</span>
             </p>
             {preview.skipped.length > 0 ? (
               <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-[rgb(var(--warn))]">
                 {preview.skipped.map((line) => (
                   <li key={line}>跳过：{line}</li>
                 ))}
-                <li className="text-muted/80">缺字段的条目不会写进来；想救回来就把文件改对再导一次。</li>
+                <li className="text-muted">缺字段的条目不会写进来；想救回来就把文件改对再导一次。</li>
               </ul>
             ) : (
-              <p className="mt-2 text-[12px] text-muted/80">没有跳过任何条目。</p>
+              <p className="mt-2 text-[12px] text-muted">没有跳过任何条目。</p>
             )}
             <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted">
               <strong className="text-text">导入会替换这台浏览器里现在的全部日志</strong>
@@ -282,7 +282,7 @@ export function DataTransferPanel() {
         )}
 
         {backup?.exists && (
-          <p className="mt-4 text-[12px] leading-relaxed text-muted/80">
+          <p className="mt-4 text-[12px] leading-relaxed text-muted">
             旧格式（v1）备份还在浏览器里{backup.at ? `（写于 ${formatDate(backup.at.slice(0, 10))}` : ""}
             {backup.expiresAt ? `，${formatDate(backup.expiresAt.slice(0, 10))} 自动删除）` : "）"}。
             它只是迁移前的原文，不会被再次读取。

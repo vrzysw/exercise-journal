@@ -59,7 +59,7 @@ export default function RouteError({
         <button
           type="button"
           onClick={() => setDetailOpen((v) => !v)}
-          className="font-mono text-[11px] text-muted/70 transition-colors hover:text-accent"
+          className="font-mono text-[11px] text-muted transition-colors hover:text-accent"
           aria-expanded={detailOpen}
         >
           {detailOpen ? "收起技术细节" : "技术细节（报给开发者时带上）"}
@@ -67,17 +67,17 @@ export default function RouteError({
         {detailOpen && (
           <dl className="mt-3 flex flex-col gap-1.5 font-mono text-[11px] leading-relaxed text-muted">
             <div className="flex gap-2">
-              <dt className="shrink-0 text-muted/50">message</dt>
-              <dd className="break-all text-ink/80">{error.message || "（空）"}</dd>
+              <dt className="shrink-0 text-muted">message</dt>
+              <dd className="break-all text-ink">{error.message || "（空）"}</dd>
             </div>
             {error.digest && (
               <div className="flex gap-2">
-                <dt className="shrink-0 text-muted/50">digest</dt>
-                <dd className="break-all text-ink/80">{error.digest}</dd>
+                <dt className="shrink-0 text-muted">digest</dt>
+                <dd className="break-all text-ink">{error.digest}</dd>
               </div>
             )}
             <div className="flex gap-2">
-              <dt className="shrink-0 text-muted/50">time</dt>
+              <dt className="shrink-0 text-muted">time</dt>
               <dd>{new Date().toLocaleString("zh-CN")}</dd>
             </div>
           </dl>

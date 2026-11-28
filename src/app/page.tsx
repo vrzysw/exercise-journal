@@ -45,7 +45,7 @@ export default function HomePage() {
           >
             Modules · 四大方向
           </h2>
-          <span className="font-mono text-[11px] text-muted/70">01 — 04</span>
+          <span className="font-mono text-[11px] text-muted">01 — 04</span>
         </div>
 
         <div className="grid gap-px bg-line sm:grid-cols-3">

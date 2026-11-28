@@ -54,7 +54,7 @@ export function FilterRow({
 
   const chip = (active: boolean) =>
     cn(
-      "inline-flex items-center border px-2.5 py-1 text-[12px] leading-none transition-colors",
+      "tap inline-flex items-center border px-2.5 py-1 text-[12px] leading-none transition-colors",
       active
         ? "border-accent/70 bg-accent/10 text-ink"
         : "border-line text-muted hover:border-lineStrong hover:text-ink",

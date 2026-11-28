@@ -72,7 +72,7 @@ export function ModuleCard({ module, featured = false, footnote }: ModuleCardPro
       href={module.href}
       className="group relative flex min-h-[176px] flex-col justify-between border border-line bg-surface/30 p-5 transition-colors duration-150 hover:border-accent/70 hover:bg-surface sm:p-6 md:min-h-[228px]"
     >
-      <span className="absolute right-5 top-5 font-mono text-[11px] text-muted/50">
+      <span className="absolute right-5 top-5 font-mono text-[11px] text-muted">
         {module.index}
       </span>
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,7 +15,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
       <div className="mx-auto flex h-[var(--nav-h)] w-full max-w-page items-center gap-6 px-5">
-        <Link href={ROUTES.home} className="flex items-baseline gap-2">
+        <Link href={ROUTES.home} className="tap flex items-baseline gap-2">
           <span className="text-[15px] font-black tracking-[0.16em]">EXERCISE</span>
           <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] tracking-widest text-muted">
             v0.1
@@ -28,11 +28,11 @@ export function SiteHeader() {
               key={m.id}
               href={m.href}
               className={cn(
-                "group relative flex items-baseline gap-2 px-3 py-2 text-[13px] transition-colors duration-150",
+                "tap group relative flex items-baseline gap-2 px-3 py-2 text-[13px] transition-colors duration-150",
                 isActive(m.href) ? "text-ink" : "text-muted hover:text-ink",
               )}
             >
-              <span className="font-mono text-[10px] text-accent/80">{m.index}</span>
+              <span className="font-mono text-[10px] text-accent">{m.index}</span>
               <span className="font-medium">{m.title}</span>
               <span
                 className={cn(
@@ -46,7 +46,7 @@ export function SiteHeader() {
             <AccountMenu />
             <Link
               href={ROUTES.disclaimer}
-              className="border border-line px-3 py-2 text-[12px] text-muted transition-colors duration-150 hover:border-muted hover:text-ink"
+              className="tap border border-line px-3 py-2 text-[12px] text-muted transition-colors duration-150 hover:border-muted hover:text-ink"
             >
               免责声明
             </Link>
@@ -55,12 +55,12 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-2 md:hidden">
           <AccountMenu />
-        <Link
-          href={ROUTES.disclaimer}
-          className="border border-line px-2.5 py-1.5 text-[11px] text-muted md:hidden"
-        >
-          免责
-        </Link>
+          <Link
+            href={ROUTES.disclaimer}
+            className="tap border border-line px-2.5 py-1.5 text-[11px] text-muted"
+          >
+            免责
+          </Link>
         </div>
       </div>
     </header>

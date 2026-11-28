@@ -23,7 +23,7 @@ export function DataStatus({ items, note }: DataStatusProps) {
           </div>
         ))}
       </dl>
-      {note && <p className="text-[11px] leading-relaxed text-muted/80 sm:max-w-sm">{note}</p>}
+      {note && <p className="text-[11px] leading-relaxed text-muted sm:max-w-sm">{note}</p>}
     </section>
   );
 }

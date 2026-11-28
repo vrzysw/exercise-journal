@@ -28,7 +28,7 @@ export function PendingPanel({ plannedIn, entities, note }: PendingPanelProps) {
         {entities.map((entity) => (
           <li
             key={entity}
-            className="flex items-center gap-3 bg-bg px-4 py-4 font-mono text-[12px] text-ink/80"
+            className="flex items-center gap-3 bg-bg px-4 py-4 font-mono text-[12px] text-ink"
           >
             <span className="h-1 w-1 shrink-0 bg-accent" aria-hidden />
             {entity}

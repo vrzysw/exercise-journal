@@ -59,15 +59,15 @@ export function WeightTrend({ metrics }: { metrics: readonly TrendInputOrEmpty[]
         <div>
           <h3 id="weight-trend-title" className="text-[13px] font-bold text-ink">
             体重趋势
-            <span className="ml-2 font-mono text-[10px] font-normal tracking-[0.16em] text-muted/60">
+            <span className="ml-2 font-mono text-[10px] font-normal tracking-[0.16em] text-muted">
               WEIGHT TREND
             </span>
           </h3>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
             一天看不出来，三周能看出来。纵轴两端留了余量，所以斜率别当绝对值读。
           </p>
           {geo?.count === 2 && (
-            <p className="mt-1 text-[11px] leading-relaxed text-accent/80">
+            <p className="mt-1 text-[11px] leading-relaxed text-accent">
               点太少，这条线只是两点连线，别当趋势读。
             </p>
           )}
@@ -99,13 +99,13 @@ export function WeightTrend({ metrics }: { metrics: readonly TrendInputOrEmpty[]
         data-trend-delta={geo?.deltaKg ?? ""}
       >
         {geo == null ? (
-          <div className="flex h-[180px] items-center justify-center text-[11px] text-muted/50">
+          <div className="flex h-[180px] items-center justify-center text-[11px] text-muted">
             正在读取本地日志…
           </div>
         ) : geo.empty ? (
           <div className="flex h-[180px] flex-col items-center justify-center gap-1 text-center">
-            <p className="text-[12px] text-muted/70">这段时间没有测量记录。</p>
-            <p className="text-[11px] text-muted/50">先在上面记一次，图就有第一个点。</p>
+            <p className="text-[12px] text-muted">这段时间没有测量记录。</p>
+            <p className="text-[11px] text-muted">先在上面记一次，图就有第一个点。</p>
           </div>
         ) : (
           <>
@@ -184,7 +184,7 @@ export function WeightTrend({ metrics }: { metrics: readonly TrendInputOrEmpty[]
               ))}
             </svg>
 
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted/70">
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
               <span>
                 近 {range} 天 {geo.count} 条
               </span>
@@ -194,7 +194,7 @@ export function WeightTrend({ metrics }: { metrics: readonly TrendInputOrEmpty[]
                   {geo.deltaKg} kg
                 </span>
               )}
-              {geo.single && <span className="text-muted/60">只有 1 条记录，再记一次就能连成线。</span>}
+              {geo.single && <span className="text-muted">只有 1 条记录，再记一次就能连成线。</span>}
             </p>
           </>
         )}

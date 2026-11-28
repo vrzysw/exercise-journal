@@ -140,7 +140,7 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
         <h2 className="font-mono text-[11px] tracking-[0.18em] text-accent">
           记一条 · ADD FOOD
         </h2>
-        <p className="text-[11px] text-muted/70">
+        <p className="text-[11px] text-muted">
           宏量营养素按每 100g 现算，不让你手填 —— 手填的数字和库里的迟早对不上。
         </p>
       </div>
@@ -204,7 +204,7 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
                 className={`border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
                   active
                     ? "border-accent bg-accent/10 text-accent"
-                    : "border-line text-ink/80 hover:border-accent/60 hover:text-accent"
+                    : "border-line text-ink hover:border-accent/60 hover:text-accent"
                 }`}
               >
                 {food.nameZh}
@@ -216,7 +216,7 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
           })}
         </div>
         {!query.trim() && recentIds.length > 0 && (
-          <p className="mt-1.5 text-[10px] text-muted/60">上面是最近吃过的</p>
+          <p className="mt-1.5 text-[10px] text-muted">上面是最近吃过的</p>
         )}
       </div>
 
@@ -264,7 +264,7 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
                 <span className="text-muted">脂肪 {preview.fatG} g</span>
               </>
             ) : (
-              <span className="text-muted/60">选好食物和克数，这里会算出来</span>
+              <span className="text-muted">选好食物和克数，这里会算出来</span>
             )}
           </div>
         </Field>

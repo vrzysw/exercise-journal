@@ -22,7 +22,7 @@ export function AnatomyField({ field, label, value, className }: AnatomyFieldPro
   return (
     <div className={cn("flex flex-col gap-1.5 border-t border-line/70 py-3", className)}>
       <div className="flex items-baseline gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
           {field}
         </span>
         <span className="text-[12px] text-muted">{label}</span>
@@ -30,7 +30,7 @@ export function AnatomyField({ field, label, value, className }: AnatomyFieldPro
       <p
         className={cn(
           "text-[14px] leading-relaxed",
-          pending ? "text-muted/50 italic" : "text-ink",
+          pending ? "text-muted italic" : "text-ink",
         )}
       >
         {value ?? "待校对"}

@@ -39,9 +39,9 @@ export function AccountMenu() {
           href={ROUTES.login}
           data-account-mode="local"
           title="不登录也能用，数据只存在这台浏览器里；登录后可以同步到云端"
-          className="border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent"
+          className="tap border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent"
         >
-          登录 <span className="text-muted/60">（可选）</span>
+          登录 <span className="text-muted">（可选）</span>
         </Link>
       </div>
     );
@@ -60,7 +60,7 @@ export function AccountMenu() {
           setBusy(true);
           void signOutJournalMode().finally(() => setBusy(false));
         }}
-        className="border border-line px-2 py-1 text-muted transition-colors hover:border-danger/60 hover:text-danger disabled:opacity-60"
+        className="tap border border-line px-2 py-1 text-muted transition-colors hover:border-danger/60 hover:text-danger disabled:opacity-60"
       >
         {busy ? "退出中…" : "退出"}
       </button>

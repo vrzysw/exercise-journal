@@ -122,7 +122,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
     if (snapshot && !undo.pending) router.push(ROUTES.journalWorkout);
   }, [snapshot, undo.pending, router]);
 
-  if (loading) return <p className="py-10 text-center text-[12px] text-muted/60">读取记录…</p>;
+  if (loading) return <p className="py-10 text-center text-[12px] text-muted">读取记录…</p>;
 
   if (!log) {
     return (
@@ -179,7 +179,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
         <div className="flex flex-wrap items-baseline gap-3">
-          <span className="font-mono text-[11px] text-muted/60">{formatDate(log.date)}</span>
+          <span className="font-mono text-[11px] text-muted">{formatDate(log.date)}</span>
           <h1 className="text-[26px] font-extrabold leading-none tracking-tight text-ink">
             {log.sessionName}
           </h1>
@@ -233,7 +233,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
                   <h3 className="text-[14px] font-bold text-ink">
                     {exercise?.nameZh ?? "未知动作"}
                     {exercise && (
-                      <span className="ml-2 text-[11px] font-normal text-muted/70">
+                      <span className="ml-2 text-[11px] font-normal text-muted">
                         {exercise.nameEn} · {MOVEMENT_PATTERN_LABELS[exercise.pattern]}
                         {exercise.isCompound ? " · 复合" : " · 孤立"}
                       </span>
@@ -242,7 +242,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
                   {exercise && (
                     <Link
                       href={ROUTES.exercise(exercise.slug)}
-                      className="text-[10px] text-muted/60 hover:text-accent"
+                      className="text-[10px] text-muted hover:text-accent"
                     >
                       看动作要点 →
                     </Link>
@@ -255,7 +255,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
                         <th
                           key={h}
                           scope="col"
-                          className="py-1.5 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted/60"
+                          className="py-1.5 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted"
                         >
                           {h}
                         </th>
@@ -265,15 +265,15 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
                   <tbody>
                     {block.sets.map((s, i) => (
                       <tr key={i} className="border-b border-line/50">
-                        <td className="py-1.5 pr-3 font-mono text-[12px] text-muted/70">{i + 1}</td>
+                        <td className="py-1.5 pr-3 font-mono text-[12px] text-muted">{i + 1}</td>
                         <td className="py-1.5 pr-3 font-mono text-[12px] text-ink">{s.reps}</td>
                         <td className="py-1.5 pr-3 font-mono text-[12px] text-ink">
                           {s.weightKg > 0 ? `${s.weightKg} kg` : "自重"}
                         </td>
-                        <td className="py-1.5 pr-3 font-mono text-[12px] text-muted/70">
+                        <td className="py-1.5 pr-3 font-mono text-[12px] text-muted">
                           {s.rpe ?? "—"}
                         </td>
-                        <td className="py-1.5 pr-3 font-mono text-[12px] text-muted/70">
+                        <td className="py-1.5 pr-3 font-mono text-[12px] text-muted">
                           {s.weightKg > 0 ? `${Math.round(s.reps * s.weightKg)} kg` : "—"}
                         </td>
                       </tr>
@@ -289,7 +289,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
       {log.note && (
         <section className="flex flex-col gap-2">
           <SectionTitle index="02" label="当时的备注" en="Note" />
-          <p className="border-l-2 border-accent/40 bg-surface/30 px-4 py-3 text-[13px] leading-relaxed text-ink/85">
+          <p className="border-l-2 border-accent/40 bg-surface/30 px-4 py-3 text-[13px] leading-relaxed text-ink">
             {log.note}
           </p>
         </section>
@@ -302,7 +302,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
       )}
 
       <section className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="text-[10px] text-muted/50">
+        <p className="text-[10px] text-muted">
           记录于 {new Date(log.createdAt).toLocaleString("zh-CN", { hour12: false })}
           {log.updatedAt !== log.createdAt &&
             ` · 最后修改 ${new Date(log.updatedAt).toLocaleString("zh-CN", { hour12: false })}`}

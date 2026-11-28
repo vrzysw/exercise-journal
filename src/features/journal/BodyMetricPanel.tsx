@@ -275,7 +275,7 @@ export function BodyMetricPanel() {
       <section className="flex flex-col gap-3">
         <SectionTitle index="02" label="历史" en="History" aside={`${items.length} 条`} />
         {loading ? (
-          <p className="py-8 text-center text-[12px] text-muted/60">读取本地日志…</p>
+          <p className="py-8 text-center text-[12px] text-muted">读取本地日志…</p>
         ) : items.length === 0 ? (
           <EmptyState title="还没有记录" hint="体重变化是慢变量：一天看不出来，三周能看出来。" />
         ) : (
@@ -286,7 +286,7 @@ export function BodyMetricPanel() {
                   <th
                     key={i}
                     scope="col"
-                    className="py-2 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted/60"
+                    className="py-2 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted"
                   >
                     {h}
                   </th>
@@ -303,20 +303,20 @@ export function BodyMetricPanel() {
                       : "border-b border-line/50 align-baseline"
                   }
                 >
-                  <td className="py-2 pr-3 font-mono text-[12px] text-muted/70">{formatDate(m.date)}</td>
+                  <td className="py-2 pr-3 font-mono text-[12px] text-muted">{formatDate(m.date)}</td>
                   <td className="py-2 pr-3 font-mono text-[12px] font-bold text-ink">
                     {formatWeight(m.weightKg)}
                   </td>
-                  <td className="py-2 pr-3 font-mono text-[12px] text-muted/70">
+                  <td className="py-2 pr-3 font-mono text-[12px] text-muted">
                     {m.waistCm == null ? "—" : `${formatNumber(m.waistCm)} cm`}
                   </td>
-                  <td className="py-2 pr-3 font-mono text-[12px] text-muted/70">
+                  <td className="py-2 pr-3 font-mono text-[12px] text-muted">
                     {m.bodyFatPct == null ? "—" : `${formatNumber(m.bodyFatPct)} %`}
                   </td>
-                  <td className="py-2 pr-3 text-[11px] text-muted/70">
+                  <td className="py-2 pr-3 text-[11px] text-muted">
                     {m.note ?? "—"}
                     {isDemoId(m.id) && (
-                      <span className="ml-2 border border-line px-1.5 py-0.5 text-[9px] text-muted/60">
+                      <span className="ml-2 border border-line px-1.5 py-0.5 text-[9px] text-muted">
                         示例
                       </span>
                     )}
@@ -345,14 +345,14 @@ export function BodyMetricPanel() {
                         <button
                           type="button"
                           onClick={() => startEdit(m)}
-                          className="text-[11px] text-muted/50 hover:text-accent"
+                          className="text-[11px] text-muted hover:text-accent"
                         >
                           改
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingDelete(m.id)}
-                          className="text-[11px] text-muted/40 hover:text-accent"
+                          className="text-[11px] text-muted hover:text-accent"
                         >
                           删
                         </button>
@@ -366,7 +366,7 @@ export function BodyMetricPanel() {
         )}
       </section>
 
-      <p className="text-[11px] leading-relaxed text-muted/60">
+      <p className="text-[11px] leading-relaxed text-muted">
         以上指标仅作自我记录，不构成医疗建议。体重异常波动、持续下降或伴随其他症状时请就医。
       </p>
     </div>

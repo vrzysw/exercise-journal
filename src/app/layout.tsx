@@ -25,11 +25,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN">
       <body className="min-h-dvh bg-bg text-ink antialiased">
+        {/* 跳过导航：键盘用户第一个 Tab 就能跳过 5 个导航项直奔正文 */}
+        <a href="#main" className="skip-link">
+          跳到主内容
+        </a>
         <SiteHeader />
-          <main className="mx-auto w-full max-w-page px-5 pb-28 pt-9 md:pb-16">{children}</main>
-          <SiteFooter />
-          <MobileTabBar />
-          <ServiceWorkerRegistrar />
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-page px-5 pb-28 pt-9 outline-none md:pb-16"
+        >
+          {children}
+        </main>
+        <SiteFooter />
+        <MobileTabBar />
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   );

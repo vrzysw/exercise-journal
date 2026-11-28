@@ -41,7 +41,7 @@ export function MuscleCard({ muscle }: { muscle: Muscle }) {
               "shrink-0 border px-1.5 py-0.5 font-mono text-[10px] leading-none",
               verified
                 ? "border-accent/50 text-accent"
-                : "border-line text-muted/70",
+                : "border-line text-muted",
             )}
             title={
               verified
@@ -60,7 +60,7 @@ export function MuscleCard({ muscle }: { muscle: Muscle }) {
               {muscle.nameEn}
             </p>
             {muscle.latinName && (
-              <p className="mt-1 text-[12px] italic text-muted/70">{muscle.latinName}</p>
+              <p className="mt-1 text-[12px] italic text-muted">{muscle.latinName}</p>
             )}
           </div>
           <MuscleMap
@@ -68,7 +68,7 @@ export function MuscleCard({ muscle }: { muscle: Muscle }) {
             group={muscle.group}
             size={54}
             decorative
-            className="shrink-0 text-muted/60 transition-colors group-hover:text-muted"
+            className="shrink-0 text-muted transition-colors group-hover:text-muted"
           />
         </div>
       </div>
@@ -84,7 +84,7 @@ export function MuscleCard({ muscle }: { muscle: Muscle }) {
             </li>
           ))}
           {rest > 0 && (
-            <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted/60">
+            <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted">
               +{rest}
             </li>
           )}

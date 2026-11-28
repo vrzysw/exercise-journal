@@ -40,7 +40,7 @@ export function SafetyNotes({
       </p>
       <ul className="flex flex-col gap-1.5">
         {notes.map((n) => (
-          <li key={n} className="flex gap-2 text-[13px] leading-relaxed text-ink/90">
+          <li key={n} className="flex gap-2 text-[13px] leading-relaxed text-ink">
             <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 bg-accent" />
             <span>{n}</span>
           </li>

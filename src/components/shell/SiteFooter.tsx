@@ -13,13 +13,13 @@ export function SiteFooter() {
           开始新的训练或饮食方案前，请咨询医生或注册营养师。
         </p>
         <div className="flex items-center gap-4 text-[12px] text-muted">
-          <Link href={ROUTES.privacy} className="hover:text-ink">
+          <Link href={ROUTES.privacy} className="tap hover:text-ink">
             隐私
           </Link>
-          <Link href={ROUTES.terms} className="hover:text-ink">
+          <Link href={ROUTES.terms} className="tap hover:text-ink">
             条款
           </Link>
-          <Link href={ROUTES.disclaimer} className="hover:text-ink">
+          <Link href={ROUTES.disclaimer} className="tap hover:text-ink">
             免责声明
           </Link>
           <span className="font-mono text-[11px]">MVP · 原型 v0.1</span>

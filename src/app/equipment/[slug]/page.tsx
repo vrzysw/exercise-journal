@@ -75,14 +75,14 @@ export default async function EquipmentDetailPage({
         <Link href={ROUTES.equipment} className="hover:text-accent">
           ← 器械库
         </Link>
-        <span aria-hidden className="text-muted/40">
+        <span aria-hidden className="text-muted">
           /
         </span>
         <span>{RESISTANCE_TYPE_LABELS[equipment.resistanceType]}</span>
-        <span aria-hidden className="text-muted/40">
+        <span aria-hidden className="text-muted">
           /
         </span>
-        <span className="text-ink/70">{EQUIPMENT_FORM_LABELS[equipment.form]}</span>
+        <span className="text-ink">{EQUIPMENT_FORM_LABELS[equipment.form]}</span>
       </nav>
 
       <header className="flex flex-col gap-4">
@@ -106,7 +106,7 @@ export default async function EquipmentDetailPage({
               </span>
               {!equipment.usage.verified && (
                 <span
-                  className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+                  className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent"
                   title={equipment.usage.note ?? "编辑内容，非权威来源"}
                 >
                   编辑内容
@@ -115,8 +115,8 @@ export default async function EquipmentDetailPage({
             </div>
           </div>
           <figure className="flex shrink-0 flex-col items-center gap-1.5">
-            <EquipmentGlyph form={equipment.form} size={120} className="text-accent/80" />
-            <figcaption className="max-w-[120px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted/60">
+            <EquipmentGlyph form={equipment.form} size={120} className="text-accent" />
+            <figcaption className="max-w-[120px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted">
               示意图：只表示器械形态
             </figcaption>
           </figure>
@@ -136,12 +136,12 @@ export default async function EquipmentDetailPage({
                   <span className="mt-0.5 shrink-0 font-mono text-[11px] text-muted">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span className="text-[14px] leading-relaxed text-ink/90">{step}</span>
+                  <span className="text-[14px] leading-relaxed text-ink">{step}</span>
                 </li>
               ))}
             </ol>
             {!equipment.usage.verified && (
-              <p className="max-w-prose text-[12px] leading-relaxed text-muted/70">
+              <p className="max-w-prose text-[12px] leading-relaxed text-muted">
                 这些步骤是编辑整理的操作常识，不是某本场馆手册的原文，所以标「编辑内容」。
                 {equipment.usage.note ?? "编辑内容，非权威来源"}。
               </p>
@@ -203,15 +203,15 @@ export default async function EquipmentDetailPage({
                         </p>
                         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                           <span>{exercise.nameEn}</span>
-                          <span aria-hidden className="text-muted/40">
+                          <span aria-hidden className="text-muted">
                             [
                           </span>
                           <span>{tools.map((t) => t.nameZh).join(" / ")}</span>
-                          <span aria-hidden className="text-muted/40">
+                          <span aria-hidden className="text-muted">
                             ]
                           </span>
                         </p>
-                        <p className="mt-1 text-[12px] text-muted/80">
+                        <p className="mt-1 text-[12px] text-muted">
                           主发力：{primary.map((m) => m.nameZh).join("、") || "—"}
                         </p>
                       </div>
@@ -224,7 +224,7 @@ export default async function EquipmentDetailPage({
                 ))}
               </ul>
             )}
-            <p className="font-mono text-[10px] leading-relaxed text-muted/60">
+            <p className="font-mono text-[10px] leading-relaxed text-muted">
               动作条目现在可点开——详情页有自己的模式/平面轴，这里只列与本台器械相关的部分。
             </p>
           </section>
@@ -250,7 +250,7 @@ export default async function EquipmentDetailPage({
                       href={ROUTES.equipmentItem(a.slug)}
                       className="flex items-baseline justify-between gap-3 border border-line px-3 py-2 transition-colors hover:border-accent/60 hover:bg-surface"
                     >
-                      <span className="text-[13px] text-ink/90">{a.nameZh}</span>
+                      <span className="text-[13px] text-ink">{a.nameZh}</span>
                       <span className="font-mono text-[10px] text-muted">
                         {RESISTANCE_TYPE_LABELS[a.resistanceType]}
                       </span>

@@ -68,7 +68,7 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
             <h1 className="text-[clamp(38px,6vw,64px)] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">
               {meal.nameZh}
             </h1>
-            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted/70">
+            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
               {meal.slots.map((s) => MEAL_SLOT_LABELS[s]).join(" / ")} · {meal.items.length} 项食材
             </p>
           </div>
@@ -81,7 +81,7 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
                 {FOOD_SUITABILITY_LABELS[s]} {suitCounts[s]}
               </span>
             ))}
-            <span className="border border-line px-2 py-1 font-mono text-[11px] leading-none text-muted/70">
+            <span className="border border-line px-2 py-1 font-mono text-[11px] leading-none text-muted">
               中性 {neutralCount}
             </span>
           </div>
@@ -95,9 +95,9 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
         <section className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
             <h2 className="text-[13px] font-bold tracking-tight text-ink">
-              组合明细 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted/60">items</span>
+              组合明细 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted">items</span>
             </h2>
-            <span className="font-mono text-[10px] text-muted/60">{items.length} 项</span>
+            <span className="font-mono text-[10px] text-muted">{items.length} 项</span>
           </div>
 
           <ul className="flex flex-col divide-y divide-line/70">
@@ -108,18 +108,18 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
                     category={it.food.category}
                     size={22}
                     decorative
-                    className="mt-0.5 shrink-0 text-muted/50"
+                    className="mt-0.5 shrink-0 text-muted"
                   />
                   <div className="min-w-0">
                     <p className="text-[14px] font-bold text-ink">{it.food.nameZh}</p>
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted/60">
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                       {it.food.nameEn} · {it.food.data.verified ? "USDA" : "示例"}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono text-[12px] text-ink/90">{it.grams} g</p>
-                  <p className="mt-1 font-mono text-[10px] text-muted/70">
+                  <p className="font-mono text-[12px] text-ink">{it.grams} g</p>
+                  <p className="mt-1 font-mono text-[10px] text-muted">
                     {it.macros.kcal} kcal · P{it.macros.proteinG} C{it.macros.carbG} F{it.macros.fatG}
                   </p>
                 </div>
@@ -132,7 +132,7 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
             <MacroRow macros={totals} unit={null} className="text-[12px]" />
           </div>
 
-          <p className="font-mono text-[10px] leading-relaxed text-muted/60">
+          <p className="font-mono text-[10px] leading-relaxed text-muted">
             目标 {target ?? "—"} kcal ·{" "}
             {diff === null
               ? "模板还没定目标热量"
@@ -169,7 +169,7 @@ export default async function MealPage({ params }: { params: Promise<{ slug: str
       </div>
 
       <p className="border-l-2 border-accent/60 pl-4 text-[12px] leading-relaxed text-muted">
-        以上为示例餐食组合与 USDA 食物成分参考，<span className="text-ink/90">非医疗建议</span>
+        以上为示例餐食组合与 USDA 食物成分参考，<span className="text-ink">非医疗建议</span>
         ，也不构成个体化营养方案。有疾病、用药或进食障碍史者请先咨询注册营养师或医生。详见
         <a href={ROUTES.disclaimer} className="mx-1 text-accent underline decoration-accent/40 underline-offset-2">
           免责声明

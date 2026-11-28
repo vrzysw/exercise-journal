@@ -33,7 +33,7 @@ export function JournalStatusLine() {
   return (
     <p
       data-journal-status={status === null ? "loading" : "ready"}
-      className="mt-2 font-mono text-[11px] text-accent/80"
+      className="mt-2 font-mono text-[11px] text-accent"
     >
       {text}
     </p>

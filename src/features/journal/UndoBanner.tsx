@@ -25,7 +25,7 @@ export function UndoBanner({
       aria-live="polite"
       className="flex flex-wrap items-center justify-between gap-3 border border-accent/50 border-l-2 bg-accent/[0.08] px-4 py-2.5"
     >
-      <p className="text-[12px] text-ink/90">
+      <p className="text-[12px] text-ink">
         已删除「{label}」·{" "}
         <span className="font-mono text-accent">{secondsLeft}</span>{" "}
         秒内可撤销

@@ -256,7 +256,7 @@ export function WorkoutForm({
 
   if (loading || exercises.length === 0) {
     return (
-      <p className="py-8 text-center text-[12px] text-muted/60">
+      <p className="py-8 text-center text-[12px] text-muted">
         {mode === "edit" ? "读取这条记录…" : "加载动作库…"}
       </p>
     );
@@ -269,7 +269,7 @@ export function WorkoutForm({
           <p className="text-[12px] text-ink">
             从计划「{routineName}」开练：目标组次已经摊成下面一行一组，**重量留给你当场填**。
           </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
             保存后这条记录属于今天这一次；计划本身不会被改——一次状态差的训练不该反写模板。
           </p>
         </div>
@@ -277,7 +277,7 @@ export function WorkoutForm({
       {routineMissing && (
         <div className="border border-line border-l-2 border-l-accent px-4 py-3">
           <p className="text-[12px] text-ink">这份计划不在了</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
             可能刚被删掉，或者链接里的 id 不对。下面就是普通录入表单，照常记这一次即可。
           </p>
         </div>
@@ -330,13 +330,13 @@ export function WorkoutForm({
               key={index}
               className="grid grid-cols-[auto_1fr] items-end gap-2 border border-line bg-surface/30 px-3 py-2.5 sm:grid-cols-[auto_1fr_5rem_5.5rem_4.5rem_auto]"
             >
-              <span className="hidden font-mono text-[11px] text-muted/50 sm:block sm:pb-2.5">
+              <span className="hidden font-mono text-[11px] text-muted sm:block sm:pb-2.5">
                 {index + 1}
               </span>
 
               <label className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:col-start-2">
-                <span className="flex items-baseline gap-2 text-[10px] text-muted/70">
-                  <span className="font-mono text-muted/40 sm:hidden">#{index + 1}</span>
+                <span className="flex items-baseline gap-2 text-[10px] text-muted">
+                  <span className="font-mono text-muted sm:hidden">#{index + 1}</span>
                   动作 Exercise
                 </span>
                 <select
@@ -357,7 +357,7 @@ export function WorkoutForm({
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-muted/70">次数</span>
+                <span className="text-[10px] text-muted">次数</span>
                 <input
                   type="number"
                   min={1}
@@ -368,7 +368,7 @@ export function WorkoutForm({
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-muted/70">重量 kg</span>
+                <span className="text-[10px] text-muted">重量 kg</span>
                 <input
                   type="number"
                   min={0}
@@ -380,7 +380,7 @@ export function WorkoutForm({
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-muted/70">RPE</span>
+                <span className="text-[10px] text-muted">RPE</span>
                 <input
                   type="number"
                   min={1}
@@ -420,7 +420,7 @@ export function WorkoutForm({
           >
             + 空一行
           </button>
-          <span className="text-[10px] text-muted/50">
+          <span className="text-[10px] text-muted">
             自重动作（引体、俯卧撑）重量填 0，详情页会显示「自重」，不会被算进容量。
           </span>
         </div>
@@ -435,7 +435,7 @@ export function WorkoutForm({
           placeholder="例如：第三组开始膝盖内扣，下次降 2.5 kg 先把动作站稳。"
           className={`${inputClass} resize-y leading-relaxed`}
         />
-        <p className="text-[10px] text-muted/60">
+        <p className="text-[10px] text-muted">
           备注值得写「当时为什么这么练」，不是写「练了什么」——后者看组次表就有。
         </p>
       </section>
@@ -454,7 +454,7 @@ export function WorkoutForm({
         >
           {busy ? "保存中…" : mode === "edit" ? "保存修改" : "保存这次训练"}
         </button>
-        <span className="text-[10px] text-muted/60">
+        <span className="text-[10px] text-muted">
           存在浏览器本地（localStorage），不联网、不上传。换浏览器或清缓存会丢。
         </span>
       </div>

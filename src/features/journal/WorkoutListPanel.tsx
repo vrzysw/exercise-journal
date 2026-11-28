@@ -139,7 +139,7 @@ export function WorkoutListPanel() {
       />
 
       {loading ? (
-        <p className="py-8 text-center text-[12px] text-muted/60">读取本地日志…</p>
+        <p className="py-8 text-center text-[12px] text-muted">读取本地日志…</p>
       ) : items.length === 0 ? (
         <EmptyState
           title="还没有任何训练记录"
@@ -159,7 +159,7 @@ export function WorkoutListPanel() {
               >
                 <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                   <div className="flex min-w-0 items-baseline gap-3">
-                    <span className="shrink-0 font-mono text-[11px] text-muted/60">
+                    <span className="shrink-0 font-mono text-[11px] text-muted">
                       {formatDate(log.date)}
                     </span>
                     <Link
@@ -169,7 +169,7 @@ export function WorkoutListPanel() {
                       {log.sessionName}
                     </Link>
                     {isDemoId(log.id) && (
-                      <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted/70">
+                      <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted">
                         示例
                       </span>
                     )}
@@ -182,7 +182,7 @@ export function WorkoutListPanel() {
                     <Link
                       href={ROUTES.workoutLog(log.id)}
                       aria-label={`查看 ${log.sessionName}`}
-                      className="text-muted/50 transition-colors hover:text-accent"
+                      className="text-muted transition-colors hover:text-accent"
                     >
                       →
                     </Link>
@@ -190,7 +190,7 @@ export function WorkoutListPanel() {
                 </div>
 
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-[11px] text-muted/70">
+                  <p className="text-[11px] text-muted">
                     {names.join(" / ")}
                     {log.sets.length > 0 && new Set(log.sets.map((s) => s.exerciseId)).size > 4 && " 等"}
                   </p>
@@ -217,7 +217,7 @@ export function WorkoutListPanel() {
                     <button
                       type="button"
                       onClick={() => setPendingDelete(log.id)}
-                      className="text-[11px] text-muted/50 opacity-0 transition-opacity hover:text-accent focus:opacity-100 group-hover:opacity-100"
+                      className="text-[11px] text-muted opacity-0 transition-opacity hover:text-accent focus:opacity-100 group-hover:opacity-100"
                     >
                       删除
                     </button>
@@ -229,7 +229,7 @@ export function WorkoutListPanel() {
         </ul>
       )}
 
-      <p className="text-[11px] leading-relaxed text-muted/60">
+      <p className="text-[11px] leading-relaxed text-muted">
         点标题进详情可以「编辑这条记录」——改的是整组列表，一处改错就整张表重填一遍。
         删掉之后有 10 秒后悔窗口；窗口一过就真没了，本版没有回收站。
       </p>

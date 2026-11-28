@@ -30,7 +30,7 @@ export function PageHeader({
           )}
           <div className="flex items-baseline gap-4">
             {index && (
-              <span className="font-mono text-[13px] text-muted/60">{index}</span>
+              <span className="font-mono text-[13px] text-muted">{index}</span>
             )}
             <h1 className="text-h1 font-black">{title}</h1>
           </div>

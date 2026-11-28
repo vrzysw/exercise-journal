@@ -141,7 +141,7 @@ export function DietLogPanel() {
       {error && <p className="text-[11px] text-accent">{error}</p>}
 
       {loading ? (
-        <p className="py-8 text-center text-[12px] text-muted/60">读取本地日志…</p>
+        <p className="py-8 text-center text-[12px] text-muted">读取本地日志…</p>
       ) : days.length === 0 ? (
         <EmptyState
           title="还没有任何饮食条目"
@@ -188,13 +188,13 @@ export function DietLogPanel() {
                   <li key={entry.id} className="flex flex-col gap-1.5 py-2.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="flex min-w-0 items-baseline gap-2.5">
-                        <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted/70">
+                        <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted">
                           {MEAL_SLOT_LABELS[entry.slot]}
                         </span>
                         <span className="truncate text-[13px] text-ink">
                           {food ? food.nameZh : "（未知食物）"}
                         </span>
-                        <span className="shrink-0 font-mono text-[11px] text-muted/70">
+                        <span className="shrink-0 font-mono text-[11px] text-muted">
                           {entry.grams} g
                         </span>
                       </div>
@@ -214,7 +214,7 @@ export function DietLogPanel() {
                           className={`text-[10px] transition-colors disabled:opacity-50 ${
                             confirmId === entry.id
                               ? "text-accent underline"
-                              : "text-muted/60 hover:text-accent"
+                              : "text-muted hover:text-accent"
                           }`}
                         >
                           {busyId === entry.id
@@ -226,7 +226,7 @@ export function DietLogPanel() {
                       </div>
                     </div>
                     {food?.data.verified && (
-                      <span className="text-[9px] text-muted/50">
+                      <span className="text-[9px] text-muted">
                         营养值来源：{food.data.sourceRef?.label ?? "USDA FoodData Central"}
                       </span>
                     )}
@@ -251,7 +251,7 @@ export function DietLogPanel() {
         <Link href={ROUTES.nutrition} className="text-[11px] text-accent hover:underline">
           去食物库查营养数据 →
         </Link>
-        <span className="text-[10px] text-muted/60">
+        <span className="text-[10px] text-muted">
           营养数值来自 USDA FoodData Central；删掉一条有 10 秒后悔窗口。示例摄入量不代表任何建议，非医疗建议。
         </span>
       </div>

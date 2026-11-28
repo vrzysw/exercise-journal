@@ -29,12 +29,12 @@ export function ExerciseCard({ exercise, primary }: ExerciseCardProps) {
             {MOVEMENT_PATTERN_LABELS[exercise.pattern]} · {MOVEMENT_PLANE_LABELS[exercise.plane]}
           </span>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
+            <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
               {exercise.isCompound ? "复合" : "孤立"}
             </span>
             {!exercise.data.verified && (
               <span
-                className="border border-accent/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+                className="border border-accent/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent"
                 title={exercise.data.note ?? "编辑内容，非权威来源"}
               >
                 编辑内容
@@ -60,7 +60,7 @@ export function ExerciseCard({ exercise, primary }: ExerciseCardProps) {
             </li>
           ))}
           {primary.length > 3 && (
-            <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted/60">
+            <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted">
               +{primary.length - 3}
             </li>
           )}

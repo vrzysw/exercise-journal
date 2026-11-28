@@ -50,14 +50,14 @@ export function JournalTabs() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-baseline gap-1.5 border px-3 py-1.5 transition-colors",
+              "tap flex items-baseline gap-1.5 border px-3 py-1.5 transition-colors",
               active
                 ? "border-accent/60 bg-accent/[0.08] text-accent"
                 : "border-line text-muted hover:border-line-strong hover:text-ink",
             )}
           >
             <span className="text-[12px] font-medium">{tab.label}</span>
-            <span className="text-[9px] tracking-[0.16em] opacity-60">{tab.en}</span>
+            <span className="text-[9px] tracking-[0.16em]">{tab.en}</span>
           </Link>
         );
       })}
@@ -70,7 +70,7 @@ export function JournalTabs() {
             // 两个都是同一属性的工具类，谁生效取决于编译后的 CSS 顺序而不是 class 书写顺序，
             // 实测会导致「橙底 + 橙字」四个字彻底看不见（M1-5 截图复核时抓到）。
             // 所以两种状态各自写全，不留任何颜色冲突。
-            "ml-auto flex items-center gap-1.5 border px-3 py-1.5 text-[12px] font-bold transition-colors",
+            "tap ml-auto flex items-center gap-1.5 border px-3 py-1.5 text-[12px] font-bold transition-colors",
             pathname === ROUTES.journalNew
               ? "border-accent bg-accent text-[rgb(var(--accent-ink))]"
               : "border-accent/50 text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))]",

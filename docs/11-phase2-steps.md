@@ -224,7 +224,12 @@
   - 读数：`npm run verify` exit 0（**319 单测 / 30 文件**）；`npx playwright test` **38 passed / 30.3 s**（`pwa.spec.ts` 新增第 4 条：断网开没访问过的 `/privacy` → 地址栏变 `/offline` → 标题「现在连不上网」）；`build` exit 0。
   - 红验证 `.cache/m4-3a-red.mjs break|restore`：①兜底改回「先给首页」②`subscribeOutboxCount` 去掉事件订阅 → `pwa.test.ts` 1 failed + `outbox-badge.test.ts` 1 failed；restore 后 16 全绿。教训：只写 `lastIndexOf` 断言时破坏仍绿（正确实现里另一处 `cache.match("/")` 在后面），必须 `indexOf` 比顺序。
   - 偏差 2 条：①页头角标现在有两个订阅（队列条数 + 引擎状态），故意保留两条来源，因为「有没有待同步」与「正在同步」是两件事；②断网时页面内 `<Link>` 的 RSC 预取仍会 503/504（控制台红字，不影响可用），已记入 `docs/17-backlog.md` #23。
-- [ ] **M4-3 无障碍与性能** — 焦点环、44px 触控、`prefers-reduced-motion`、表格 `th scope`、跳过导航；首屏 JS <150kB；playwright + axe 跑一次。
+- [x] **M4-3 无障碍与性能** — 焦点环、44px 触控、`prefers-reduced-motion`、跳过导航；首屏 JS <150kB；playwright + axe 跑一次。
+  - 交付：`src/app/layout.tsx` 加「跳到主内容」+ `<main id="main" tabIndex={-1}>`；`globals.css` 加 `.skip-link` 与 `@media (pointer: coarse)` 下的 `.tap`（44×44）；`.tap` 已挂到筛选 chip、日志标签页、页头导航与账号位、页脚三个链接。
+  - 实测：`npm run verify` exit 0（**320 单测 / 30 文件**）；`npx playwright test` **47 passed**（新增 `a11y.spec.ts` 7 页 axe + 3 条触控、`keyboard.spec.ts` 2 条）；`build` exit 0（First Load JS shared **103 kB**，预算 150 kB）；`audit:links` 无死链；`audit:layout` 15 路由 × 3 视口 ok；hasTouch 复测 6 页 `.tap` 元素 0 个 <44。
+  - axe 首轮 7 页全红，两处根因：①**半透明文字在近黑底上不合格**（`text-accent/80` = 4.32:1、`text-muted/60` = 3.19:1、`text-muted/50` = 2.44:1）→ 一次性脚本把 `src/` 下 45 文件 / **204 处** `text-{accent,muted,ink}/xx` 抬成实色；②`<dl>` 里直接塞 `<span>/ 100g</span>` → 改成 `div > dt.sr-only + dd`。
+  - 红验证 `.cache/m4-3-red.mjs break|restore`：`.tap` 44→20px、`text-muted`→`text-muted/50` → **4 failed**（3 条触控 + 1 条对比度）；restore 自检通过后 47 全绿。**踩坑**：第一次红验证「10 passed」是假绿——Playwright 复用了我手工起的 3100 服务，必须先杀端口再跑。
+  - 偏差 3 条：①施工图说「表格 `th scope`」，但全站没有真 `<table>`（历史是 div 网格），记入 `docs/17-backlog.md`；②`.tap` 只在粗指针生效（鼠标用户仍是紧凑排版）；③不跑 Lighthouse，首屏预算用 `next build` 的真实数字。
   - 验收：axe 无 critical；键盘可走完"记一笔"；首屏预算达标。
 - [ ] **M4-4 部署与运维文档** — Vercel/自托管部署；env 清单；`docs/13-deploy.md`、`docs/14-runbook.md`（RLS 串号、配额满、迁移失败、队列卡住）。
   - 验收：生产 URL 跑一遍 `BASE_URL=… npm run verify` 全绿；按 runbook 演练一次"迁移失败回滚"。

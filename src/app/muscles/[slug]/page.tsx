@@ -95,10 +95,10 @@ export default async function MuscleDetailPage({
         <Link href={ROUTES.muscles} className="hover:text-accent">
           ← 肌肉图谱
         </Link>
-        <span className="text-muted/40">/</span>
+        <span className="text-muted">/</span>
         <span>{REGION_LABELS[muscle.region]}</span>
-        <span className="text-muted/40">/</span>
-        <span className="text-ink/70">{groupLabel(muscle.group)}</span>
+        <span className="text-muted">/</span>
+        <span className="text-ink">{groupLabel(muscle.group)}</span>
       </div>
 
       <header className="flex flex-col gap-4 border-b border-line pb-7">
@@ -111,7 +111,7 @@ export default async function MuscleDetailPage({
               {muscle.nameEn}
             </p>
             {muscle.latinName && (
-              <p className="mt-1 text-[13px] italic text-muted/70">{muscle.latinName}</p>
+              <p className="mt-1 text-[13px] italic text-muted">{muscle.latinName}</p>
             )}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-3">
@@ -126,7 +126,7 @@ export default async function MuscleDetailPage({
             <figure className="flex flex-col items-center gap-1.5">
               {/* 176px：150 在 1440 屏上两具小人只有指甲盖大，读不出"高亮在身体哪一段" */}
               <MuscleMap group={muscle.group} size={176} className="text-muted" />
-              <figcaption className="max-w-[176px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted/60">
+              <figcaption className="max-w-[176px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted">
                 示意图：只表示位置
                 <br />
                 不表示肌肉形态
@@ -150,11 +150,11 @@ export default async function MuscleDetailPage({
 
       {!verified && (
         <aside className="border-l-2 border-accent/60 bg-accent/[0.05] px-4 py-3">
-          <p className="text-[13px] leading-relaxed text-ink/90">
+          <p className="text-[13px] leading-relaxed text-ink">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
               待校对
             </span>
-            <span className="mx-2 text-muted/50">·</span>
+            <span className="mx-2 text-muted">·</span>
             {muscle.anatomy.note ?? "该肌肉的解剖字段尚未校对。"}
           </p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
@@ -174,7 +174,7 @@ export default async function MuscleDetailPage({
             <AnatomyField field="origin" label="起点" value={muscle.origin} />
             <AnatomyField field="insertion" label="止点" value={muscle.insertion} />
             <AnatomyField field="innervation" label="神经支配" value={muscle.innervation} />
-            <p className="border-t border-line/70 pt-3 font-mono text-[10px] uppercase leading-relaxed tracking-[0.1em] text-muted/50">
+            <p className="border-t border-line/70 pt-3 font-mono text-[10px] uppercase leading-relaxed tracking-[0.1em] text-muted">
               出处 {muscle.anatomy.sourceRef?.label ?? "未标注"}
             </p>
           </section>
@@ -186,10 +186,10 @@ export default async function MuscleDetailPage({
             <ol className="flex flex-col gap-2.5">
               {muscle.functions.map((f, i) => (
                 <li key={f} className="flex gap-3">
-                  <span className="mt-0.5 shrink-0 font-mono text-[11px] text-muted/60">
+                  <span className="mt-0.5 shrink-0 font-mono text-[11px] text-muted">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span className="text-[14px] leading-relaxed text-ink/90">{f}</span>
+                  <span className="text-[14px] leading-relaxed text-ink">{f}</span>
                 </li>
               ))}
             </ol>
@@ -206,13 +206,13 @@ export default async function MuscleDetailPage({
               {muscle.jointActions.map((a) => (
                 <li
                   key={a}
-                  className="border border-line bg-surface/40 px-2 py-1 text-[12px] leading-none text-ink/80"
+                  className="border border-line bg-surface/40 px-2 py-1 text-[12px] leading-none text-ink"
                 >
                   {JOINT_ACTION_LABELS[a]}
                 </li>
               ))}
             </ul>
-            <p className="text-[11px] leading-relaxed text-muted/60">
+            <p className="text-[11px] leading-relaxed text-muted">
               用解剖学标准术语，不用「练胸/练背」式口语——后者描述的是训练意图，不是关节运动。
             </p>
           </section>
@@ -220,7 +220,7 @@ export default async function MuscleDetailPage({
           <section className="flex flex-col gap-3">
             <h2 className="flex items-baseline justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
               <span>Exercises · 关联动作</span>
-              <span className="text-muted/50">{exercises.length}</span>
+              <span className="text-muted">{exercises.length}</span>
             </h2>
 
             {exercises.length === 0 ? (
@@ -249,9 +249,9 @@ export default async function MuscleDetailPage({
           <section className="flex flex-col gap-3">
             <h2 className="flex items-baseline justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
               <span>Equipment · 练它会用到</span>
-              <span className="text-muted/50">{equipmentRows.length}</span>
+              <span className="text-muted">{equipmentRows.length}</span>
             </h2>
-            <p className="text-[12px] leading-relaxed text-muted/70">
+            <p className="text-[12px] leading-relaxed text-muted">
               走「肌肉 → 动作 → 器械」这条路：练这块肌肉的动作用到什么，就列什么，括号里是动作数。
               标「直接目标」的那几台是器械自己声明的——只有固定轨迹器械和自重台架会写，
               杠铃哑铃这类通用载荷不写，因为它们做什么取决于动作。
@@ -267,12 +267,12 @@ export default async function MuscleDetailPage({
                     <span className="min-w-0">
                       <Link
                         href={ROUTES.equipmentItem(e.slug)}
-                        className="text-[14px] text-ink/90 underline decoration-transparent underline-offset-4 transition-colors hover:decoration-accent"
+                        className="text-[14px] text-ink underline decoration-transparent underline-offset-4 transition-colors hover:decoration-accent"
                       >
                         {e.nameZh}
                       </Link>
                       {exerciseCount > 0 && (
-                        <span className="ml-2 font-mono text-[10px] text-muted/60">
+                        <span className="ml-2 font-mono text-[10px] text-muted">
                           {exerciseCount} 个动作
                         </span>
                       )}
@@ -293,7 +293,7 @@ export default async function MuscleDetailPage({
         </div>
       </div>
 
-      <p className="border-t border-line pt-5 text-[12px] leading-relaxed text-muted/70">
+      <p className="border-t border-line pt-5 text-[12px] leading-relaxed text-muted">
         以上为健身知识学习与训练参考，<span className="text-muted">非医疗建议</span>。
         解剖数值与训练安排请以专业教材、教练或医生意见为准。详见{" "}
         <Link href={ROUTES.disclaimer} className="text-accent underline underline-offset-4">
@@ -330,7 +330,7 @@ function RelationList({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted/60">
+      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
         {title} · {items.length}
       </p>
       <ul className="flex flex-col gap-2">
@@ -346,15 +346,15 @@ function RelationList({
               )}
             >
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[14px] text-ink/90">{x.nameZh}</span>
+                <span className="text-[14px] text-ink">{x.nameZh}</span>
                 <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                   {MOVEMENT_PATTERN_LABELS[x.pattern]} · {x.isCompound ? "复合" : "孤立"}
                 </span>
               </div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted/60">
+              <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                 {x.nameEn}
                 {x.equipmentIds.length > 0 && (
-                  <span className="ml-2 text-muted/50">
+                  <span className="ml-2 text-muted">
                     [{x.equipmentIds.map((id) => equipmentName.get(id) ?? id).join(" / ")}]
                   </span>
                 )}

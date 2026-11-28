@@ -34,12 +34,12 @@ export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) 
             {EQUIPMENT_FORM_LABELS[equipment.form]}
           </span>
           <span className="flex shrink-0 items-center gap-1">
-            <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted/80">
+            <span className="border border-line px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
               {DIFFICULTY_LABELS[equipment.difficulty]}
             </span>
             {!equipment.usage.verified && (
               <span
-                className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent/80"
+                className="border border-accent/40 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent"
                 title={equipment.usage.note ?? "编辑内容，非权威来源"}
               >
                 编辑内容
@@ -59,14 +59,14 @@ export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) 
             form={equipment.form}
             size={46}
             decorative
-            className="shrink-0 text-muted/60 transition-colors group-hover:text-muted"
+            className="shrink-0 text-muted transition-colors group-hover:text-muted"
           />
         </div>
       </div>
 
       <div className="flex items-end justify-between gap-3">
         {generic ? (
-          <span className="font-mono text-[11px] text-muted/70">通用载荷 · 不针对单一肌群</span>
+          <span className="font-mono text-[11px] text-muted">通用载荷 · 不针对单一肌群</span>
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {targetMuscles.slice(0, 3).map((m) => (
@@ -78,7 +78,7 @@ export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) 
               </li>
             ))}
             {targetMuscles.length > 3 && (
-              <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted/60">
+              <li className="px-1 py-0.5 font-mono text-[11px] leading-none text-muted">
                 +{targetMuscles.length - 3}
               </li>
             )}

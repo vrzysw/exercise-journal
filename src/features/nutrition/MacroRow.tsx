@@ -39,14 +39,21 @@ export function MacroRow({
     >
       {items.map((it) => (
         <div key={it.label} className="flex items-baseline gap-1">
-          <dt className="text-muted/60">{it.label}</dt>
-          <dd className="text-ink/90">
+          <dt className="text-muted">{it.label}</dt>
+          <dd className="text-ink">
             {it.value === null ? "—" : it.value}
             {it.value === null ? "" : it.suffix}
           </dd>
         </div>
       ))}
-      {unit === "g" && <span className="whitespace-nowrap text-muted/40">/ 100g</span>}
+      {/* <dl> 里只允许 dt/dd（包一层 div 也一样，axe: only-dlitems）。
+          单位不是"术语:值"的一对，所以给个视觉隐藏的 dt 说明，dd 放单位本身。 */}
+      {unit === "g" && (
+        <div className="whitespace-nowrap">
+          <dt className="sr-only">每</dt>
+          <dd className="text-muted">/ 100g</dd>
+        </div>
+      )}
     </dl>
   );
 }

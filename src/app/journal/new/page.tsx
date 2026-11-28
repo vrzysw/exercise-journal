@@ -32,7 +32,7 @@ export default async function JournalNewPage({
 
       <div className="border border-line bg-surface/30 px-4 py-3">
         <p className="text-[12px] text-ink">只想记体重？</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">
           身体指标有独立的表单（日期 + 体重 + 可选腰围/体脂），
           <Link href={ROUTES.journalBody} className="text-accent hover:underline">
             去 /journal/body 记

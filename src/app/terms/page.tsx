@@ -61,7 +61,7 @@ export default function TermsPage() {
         {SECTIONS.map((section, i) => (
           <section key={section.title} className="grid gap-3 py-6 md:grid-cols-[200px_1fr] md:gap-8">
             <div className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-muted/60">
+              <span className="font-mono text-[11px] text-muted">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <h2 className="text-[14px] font-bold">{section.title}</h2>

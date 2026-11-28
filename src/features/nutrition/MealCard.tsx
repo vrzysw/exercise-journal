@@ -47,11 +47,11 @@ export function MealCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[16px] font-bold leading-tight tracking-tight text-ink">{meal.nameZh}</h3>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted/70">
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
             {meal.slots.map((s) => MEAL_SLOT_LABELS[s]).join(" / ")} · {itemCount} 项食材
           </p>
         </div>
-        <span className="shrink-0 font-mono text-[11px] text-muted/70" aria-hidden>
+        <span className="shrink-0 font-mono text-[11px] text-muted" aria-hidden>
           →
         </span>
       </div>
@@ -59,10 +59,10 @@ export function MealCard({
       <MacroRow macros={totals} unit={null} />
 
       <div className="mt-auto flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line/60 pt-2 font-mono text-[10px]">
-        <span className="text-muted/60">
-          目标 <span className="text-ink/80">{target ?? "—"}</span> kcal
+        <span className="text-muted">
+          目标 <span className="text-ink">{target ?? "—"}</span> kcal
         </span>
-        <span className={diff === 0 || diff === null ? "text-muted/60" : "text-accent/90"}>{diffLabel}</span>
+        <span className={diff === 0 || diff === null ? "text-muted" : "text-accent"}>{diffLabel}</span>
       </div>
     </Link>
   );

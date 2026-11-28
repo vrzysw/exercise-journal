@@ -74,7 +74,7 @@ export function OverviewPanel() {
       <section className="flex flex-col gap-3">
         <SectionTitle index="01" label="最近的训练" en="Recent sessions" aside={`${workouts.length} 条`} />
         {loading ? (
-          <p className="py-6 text-center text-[12px] text-muted/60">读取本地日志…</p>
+          <p className="py-6 text-center text-[12px] text-muted">读取本地日志…</p>
         ) : workouts.length === 0 ? (
           <EmptyState
             title="还没有训练记录"
@@ -123,7 +123,7 @@ export function OverviewPanel() {
                 </span>
               )}
             </p>
-            <p className="text-[11px] leading-relaxed text-muted/70">
+            <p className="text-[11px] leading-relaxed text-muted">
               单日体重会被水分、钠、糖原影响，波动 1–2 kg 正常；看周均值比看单点有意义。
               这不构成医疗建议。
             </p>
@@ -158,14 +158,14 @@ function WorkoutRow({
       className="group flex items-center justify-between gap-4 py-3 transition-colors hover:bg-surface/40"
     >
       <div className="flex min-w-0 items-baseline gap-3">
-        <span className="shrink-0 font-mono text-[11px] text-muted/60">{formatDate(date)}</span>
+        <span className="shrink-0 font-mono text-[11px] text-muted">{formatDate(date)}</span>
         <span className="truncate text-[13px] font-bold text-ink">{sessionName}</span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="font-mono text-[11px] text-muted">
           {setCount} 组 · {formatVolume(Math.round(volume))} · {durationMin} 分
         </span>
-        <span aria-hidden className="text-muted/50 transition-colors group-hover:text-accent">
+        <span aria-hidden className="text-muted transition-colors group-hover:text-accent">
           →
         </span>
       </div>

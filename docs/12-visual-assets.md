@@ -77,6 +77,11 @@ Both esbuild and oxc options were set. oxc options will be used and esbuild opti
 
 好处是改配色时这条测试会跟着动，不用手动同步一份色值表。
 
+**文字色一律用实色，层次靠字号/字重/间距**（M4-3 用 axe 换来的教训）：`text-muted/50` 在近黑底上
+只有 2.44:1、`text-accent/80` 4.32:1，都过不了 AA；一次扫描 7 页全是 `color-contrast` 红。
+现在 `src/` 里不再有带透明度的文字色（`border-*/bg-*` 照旧可以有——装饰线不需要 4.5:1）。
+详见 [docs/18-a11y.md](18-a11y.md)。
+
 **不要凭空写一个不存在的 token**（M2-5 踩过的坑）：`text-[rgb(var(--danger))]` 在 token 没定义时
 不会报错，浏览器把颜色解析成无效值 → 字变成透明/继承色，等于「字消失」。所以 M2-5 加
 `--danger: 255 107 107`（错误块、危险按钮）与 `--warn: 255 196 87`（提醒）时，是**先加 token 再用**，

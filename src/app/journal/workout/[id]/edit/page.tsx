@@ -38,7 +38,7 @@ export default async function EditWorkoutPage({ params }: { params: Promise<{ id
 
       <div className="border border-line bg-surface/30 px-4 py-3">
         <p className="text-[12px] text-ink">改错了想退回去？</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted/70">
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">
           本版没有「版本历史」，保存就是覆盖。想两版都留着，就在保存前先
           <Link href={ROUTES.journalNew} className="text-accent hover:underline">
             另记一笔
