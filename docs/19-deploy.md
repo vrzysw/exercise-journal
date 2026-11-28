@@ -51,6 +51,26 @@ git push -u origin main
 
 > 如果 `--dry-run` 的输出里出现了 `.env.local`，**停下**，先 `git rm --cached .env.local` 再推。
 
+### 3.1 国内网络的坑（2026-11-28 实测）
+
+本机 `github.com` 的 DNS 被污染（解析到 `20.247.166.64` 这类假地址），直连表现为：
+
+- `git push` 报 `Recv failure: Connection was reset` 或 `Failed to connect to github.com:443 after 21 s`；
+- 但 `https://api.github.com` 是通的，`ssh.github.com:443` 也能握手 —— 所以**不是封 IP**。
+
+三个可行修法（按省事程度排序）：
+
+1. **用本地代理**（当时机器上 Clash Verge 的混合端口是 `7897`）：
+   ```bash
+   git config --global http.proxy  http://127.0.0.1:7897
+   git config --global https.proxy http://127.0.0.1:7897
+   ```
+   注意 git 读的是自己的 `http.proxy`，**不读 Windows 的"系统代理"**，所以系统代理开着也可能照样失败。
+2. 改 `C:\Windows\System32\drivers\etc\hosts`（需要管理员）加一行 `20.205.243.166 github.com`；注意这个 IP 会变。
+3. 走 SSH over 443（`ssh.github.com:443` 实测可握手）：需要 `ssh-keygen` 生成密钥并在 GitHub 网页注册，网页本身同样依赖上面两条之一。
+
+推送成功后可以用这条核对：`git ls-remote origin -h refs/heads/main`，输出应等于 `git rev-parse HEAD`。
+
 ## 4. 步骤 B：Vercel 导入
 
 1. <https://vercel.com/new> → 选刚推上去的仓库 → Import。
