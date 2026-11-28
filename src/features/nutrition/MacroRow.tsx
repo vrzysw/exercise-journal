@@ -47,11 +47,15 @@ export function MacroRow({
         </div>
       ))}
       {/* <dl> 里只允许 dt/dd（包一层 div 也一样，axe: only-dlitems）。
-          单位不是"术语:值"的一对，所以给个视觉隐藏的 dt 说明，dd 放单位本身。 */}
+          单位不是"术语:值"的一对，所以给个视觉隐藏的 dt 说明，dd 放单位本身。
+          读屏念「每 100 克」，屏幕上仍是紧凑的「/ 100g」：两者都在 dd 里会念成
+          「每 100 克 / 100g」，所以可见的那半标 aria-hidden。 */}
       {unit === "g" && (
         <div className="whitespace-nowrap">
-          <dt className="sr-only">每</dt>
-          <dd className="text-muted">/ 100g</dd>
+          <dt className="sr-only">每 100 克</dt>
+          <dd className="text-muted" aria-hidden="true">
+            / 100g
+          </dd>
         </div>
       )}
     </dl>

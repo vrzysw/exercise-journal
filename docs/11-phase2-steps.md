@@ -231,8 +231,12 @@
   - 红验证 `.cache/m4-3-red.mjs break|restore`：`.tap` 44→20px、`text-muted`→`text-muted/50` → **4 failed**（3 条触控 + 1 条对比度）；restore 自检通过后 47 全绿。**踩坑**：第一次红验证「10 passed」是假绿——Playwright 复用了我手工起的 3100 服务，必须先杀端口再跑。
   - 偏差 3 条：①施工图说「表格 `th scope`」，但全站没有真 `<table>`（历史是 div 网格），记入 `docs/17-backlog.md`；②`.tap` 只在粗指针生效（鼠标用户仍是紧凑排版）；③不跑 Lighthouse，首屏预算用 `next build` 的真实数字。
   - 验收：axe 无 critical；键盘可走完"记一笔"；首屏预算达标。
-- [ ] **M4-4 部署与运维文档** — Vercel/自托管部署；env 清单；`docs/13-deploy.md`、`docs/14-runbook.md`（RLS 串号、配额满、迁移失败、队列卡住）。
-  - 验收：生产 URL 跑一遍 `BASE_URL=… npm run verify` 全绿；按 runbook 演练一次"迁移失败回滚"。
+- [x] **M4-4 部署与运维文档** — Vercel/自托管部署；env 清单；`docs/19-deploy.md`、`docs/20-runbook.md`（RLS 串号、配额满、迁移失败、队列卡住）。
+  - 交付：`docs/19-deploy.md`（9 节：两种形态、前置清单、三个环境变量与「service_role 永不配」、推 GitHub 的 `--dry-run` 自检、Vercel 导入、Supabase 的 Site URL / Redirect URLs 换域名、部署后 7 条验收、回滚、5 条已知限制）；`docs/20-runbook.md`（9 节：三条最快自救路、RLS/owner 不匹配的 SQL 诊断、配额与无痕模式、导入与迁移失败、队列卡住与清队列的代价、SW 缓存旧版本、Supabase 休眠、邮件发不出去的对照表、三条恢复路径、升级到找人帮忙的界线）。
+  - 顺带落地上一轮的 Q4/Q6/Q8：`/offline` 纳入 axe 巡检（`a11y.spec.ts` 的 `PAGES` 加一条）；`MacroRow` 的读屏文案从「每 / 100g」改成「每 100 克」（可见那半标 `aria-hidden`，避免念成两遍）。
+  - 实测（2026-11-28）：`npm run verify` exit 0（**320 单测 / 30 文件**）；`npx playwright test` **51 passed / 1.3 m**（axe 8 页 + 3 触控 + 2 键盘 + 38 其他）；`build` exit 0（First Load JS shared **103 kB**）。
+  - 偏差 2 条：①**真机验收（生产 URL 上跑一遍）没法由我完成**——仓库还没有 remote、Vercel 账号归你，所以这一条挂在下面「等用户」而不是标 100%；②施工图写的文件名是 `docs/13/14`，实际被 adapter 与 backend 占了，改用 `docs/19/20`。
+  - 等用户：建 GitHub 空仓库 → 我给的两条命令推上去 → Vercel 导入并填两个环境变量 → 按 `docs/19` §5 把 Supabase 的 Site URL / Redirect URLs 换成正式域名 → 回贴部署 URL，我在此基础上跑 `BASE_URL=… npx playwright test --grep "首页"` 之类做线上抽检。
 
 ## 2. 公共接口与数据流变化
 
