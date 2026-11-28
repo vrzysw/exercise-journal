@@ -89,6 +89,27 @@ export function outboxPendingCount(): number {
   return pendingCount(readOutbox());
 }
 
+/**
+ * 订阅「队列里有几条待同步」。
+ *
+ * 为什么不复用 `sync-engine` 的状态：引擎只在**云端模式**启动，而队列本身两种模式都存在
+ * （登录时入队的、退出后残留的都得能被看见）。页头角标直接订阅存储，才不会出现
+ * 「明明有 2 条没同步，页头却说 0」这种最让人不放心的状态。
+ */
+export function subscribeOutboxCount(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onChanged = () => listener();
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === OUTBOX_STORAGE_KEY) listener();
+  };
+  window.addEventListener(OUTBOX_CHANGED_EVENT, onChanged);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(OUTBOX_CHANGED_EVENT, onChanged);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
 /** 把一条操作交给适配器执行。返回 `"already-there"` 表示云端已经是这个状态（不算失败）。 */
 async function dispatch(adapter: JournalAdapter, op: OutboxOperation): Promise<ReplayOutcome> {
   const payload = (op.payload ?? {}) as Record<string, unknown>;

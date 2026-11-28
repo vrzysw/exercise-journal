@@ -40,7 +40,18 @@ describe("public/sw.js", () => {
   it("导航请求是网络优先，失败才落缓存", () => {
     expect(swSource).toContain('request.mode === "navigate"');
     expect(swSource).toMatch(/try\s*\{[\s\S]*?await fetch\(request\)/);
-    expect(swSource).toContain('cache.match("/offline")');
+    expect(swSource).toContain('const own = await cache.match(request)');
+  });
+
+  it("没缓存过的页要重定向到 /offline，不能拿首页顶替", () => {
+    // 顶替（返回 /offline 的 HTML 但当 /privacy 的响应）会让 Next 客户端路由按地址栏去要 RSC 数据、
+    // 拿不到就抛错，最后看到「整个壳子崩了」——所以必须 302，让地址栏与内容一致。
+    const redirectAt = swSource.indexOf("Response.redirect(");
+    expect(redirectAt).toBeGreaterThan(-1);
+    expect(swSource).toContain('new URL("/offline", self.location.origin)');
+    // 重定向必须排在「退回首页缓存」之前
+    const shellAt = swSource.indexOf('cache.match("/")');
+    expect(shellAt).toBeGreaterThan(redirectAt);
   });
 
   it("静态资源带哈希才敢缓存优先", () => {
@@ -48,8 +59,16 @@ describe("public/sw.js", () => {
   });
 
   it("换版本号会清掉旧缓存", () => {
-    expect(swSource).toContain('const VERSION = "exercise-shell-v1"');
+    expect(swSource).toMatch(/const VERSION = "exercise-shell-v\d+"/);
     expect(swSource).toMatch(/caches\.delete\(key\)/);
+  });
+
+  it("兜底页的 JS chunk 也要预缓存（只存 HTML 会 ChunkLoadError → 整个壳子崩了）", () => {
+    expect(swSource).toContain('fetch("/offline", { cache: "reload" })');
+    expect(swSource).toContain("/_next/static/");
+    // 必须把命中的静态资源逐个 cache.add，而不是只 put 一个 HTML
+    expect(swSource).toMatch(/assets\.add\(match\[0\]\)/);
+    expect(swSource).toMatch(/\[\.\.\.assets\]\.map/);
   });
 });
 

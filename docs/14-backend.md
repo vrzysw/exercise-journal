@@ -206,6 +206,11 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 | `src/features/account/OutboxBadge.tsx` | 页头「待同步 n 条」（队列空则不渲染） |
 | `src/features/journal/OutboxPanel.tsx` | `/journal/data` 的「立即重试」+ 上次失败原因 |
 
+角标的条数**不读引擎状态**：`sync-engine.startSync()` 只在云端模式启动，
+而队列是「设备本地的事实」——登录时入队、退出登录后队列还在，界面却会归零。
+所以条数走 `subscribeOutboxCount`（直接订阅 `exercise.outbox.v1` 与 `outbox:changed`），
+引擎状态只决定要不要显示「同步中…」。守门测试：`tests/unit/outbox-badge.test.ts`。
+
 两个反直觉的决定，写下来免得以后改回去：
 
 1. **修改不同步**：`updateWorkout/updateBodyMetric/updateRoutine` 断网时直接抛 `OFFLINE_EDIT_MESSAGE`。

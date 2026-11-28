@@ -39,7 +39,7 @@ test("Service Worker 与兜底页都能取到", async ({ request }) => {
   expect(sw.status()).toBe(200);
   expect(sw.headers()["content-type"]).toContain("javascript");
   const body = await sw.text();
-  expect(body).toContain("exercise-shell-v1");
+  expect(body).toMatch(/exercise-shell-v\d+/);
   expect(body).toContain("/offline");
   // 写操作绝不能被 SW 缓存
   expect(body).toContain('request.method !== "GET"');
@@ -74,6 +74,28 @@ test("断网之后，刷新首页仍然能看到壳，而不是浏览器的错�
     await expect(page.getByRole("heading", { level: 1 })).toContainText("先读懂身体");
     // 空态/状态行在客户端算，断网时也要能出来（说明 JS 与数据都在本地）
     await expect(page.locator("[data-journal-status]")).toHaveAttribute("data-journal-status", "ready");
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("断网打开一个没缓存过的页：给兜底页，别拿首页冒充", async ({ page, context }) => {
+  // 只访问首页并等 SW 接管，**故意不访问 /privacy**，让它保持"没缓存"
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    for (let i = 0; i < 40 && !navigator.serviceWorker.controller; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  });
+  await page.reload();
+
+  await context.setOffline(true);
+  try {
+    await page.goto("/privacy");
+    // 关键是「地址栏与内容一致」：SW 会 302 到 /offline，所以这里要看到兜底页本身
+    await expect(page).toHaveURL(/\/offline$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("现在连不上网");
   } finally {
     await context.setOffline(false);
   }

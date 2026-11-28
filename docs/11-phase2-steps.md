@@ -217,6 +217,13 @@
   - 删除权：`/journal/data` 的「清空」升级成「**删除我的全部记录**」，语义随模式变——本机模式只删本机；云端模式**先 `DELETE` 云端 7 张表里属于你的行，再清本机副本**（`deleteEverything()`：`isRemoteJournal()` 为真时调 `clearJournal()`，然后 `clearStore()`），两步确认 + 完成后回报条数；失败不静默，文案点明「先检查网络再试一次」。
   - 读数：`npm run verify` exit 0（**312 单测 / 29 文件**，新增 `tests/unit/privacy.test.ts` 9 条，钉住「键名与代码一致」「表名 7 个」「没有自动备份」等关键事实）；`npx playwright test` **37 passed / 57.7 s**（新增 `tests/e2e/legal.spec.ts` 3 条：两页可开 + 删除全流程后记录真没了）；`build` exit 0；`audit:links` 无死链、控制台 0；`audit:layout` **15 路由 × 3 视口**全 ok（已把 `/privacy`、`/terms` 纳入）。
   - 偏差 2 条：①云端删除只在本机 e2e 里盖到「本机清空」，云端那一半靠适配器 `clearJournal()` + RLS 的证据（`docs/14` §9），没有真会话的自动化；②文案里的键名/表名是硬编码在页面上，靠 `tests/unit/privacy.test.ts` 与源码对账，不在渲染期读实现。
+- [x] **M4-3a 断网演练暴露的两个真 bug** — SW 导航兜底从「顶替首页/兜底页」改成「302 到 `/offline`」，并预缓存兜底页自己的 chunk；页头「待同步 n」改为订阅队列而非引擎状态。
+  - 由来：用户第一次真机演练报「没有出现兜底页」（断网仍能记笔记是设计如此）。机器复现：断网开 `/privacy` → h1 是首页；修成顶替 `/offline` 后又变成「整个壳子崩了」。
+  - 根因两条：①**地址栏与内容必须一致**——把 `/offline` 的 HTML 当 `/privacy` 的响应，Next 会按地址栏要 RSC → 抛错 → `global-error`；②**兜底页的 chunk 得一起缓存**——只存 HTML 会 `ChunkLoadError`，同样落到 `global-error`。
+  - 实测（2026-11-28）：`sw.js` 导航 catch 顺序＝own → `Response.redirect("/offline", 302)` → 首页缓存 → 503 文本；install 时真抓 `/offline` 并用 `matchAll(/\/_next\/static\/[^"'\\\s>]+/g)` 逐个 `cache.add()`；`VERSION` 升到 `exercise-shell-v3`；`OutboxBadge` 两条数据源（`subscribeOutboxCount` 取条数、`subscribeSyncStatus` 只取 `syncing`）。
+  - 读数：`npm run verify` exit 0（**319 单测 / 30 文件**）；`npx playwright test` **38 passed / 30.3 s**（`pwa.spec.ts` 新增第 4 条：断网开没访问过的 `/privacy` → 地址栏变 `/offline` → 标题「现在连不上网」）；`build` exit 0。
+  - 红验证 `.cache/m4-3a-red.mjs break|restore`：①兜底改回「先给首页」②`subscribeOutboxCount` 去掉事件订阅 → `pwa.test.ts` 1 failed + `outbox-badge.test.ts` 1 failed；restore 后 16 全绿。教训：只写 `lastIndexOf` 断言时破坏仍绿（正确实现里另一处 `cache.match("/")` 在后面），必须 `indexOf` 比顺序。
+  - 偏差 2 条：①页头角标现在有两个订阅（队列条数 + 引擎状态），故意保留两条来源，因为「有没有待同步」与「正在同步」是两件事；②断网时页面内 `<Link>` 的 RSC 预取仍会 503/504（控制台红字，不影响可用），已记入 `docs/17-backlog.md` #23。
 - [ ] **M4-3 无障碍与性能** — 焦点环、44px 触控、`prefers-reduced-motion`、表格 `th scope`、跳过导航；首屏 JS <150kB；playwright + axe 跑一次。
   - 验收：axe 无 critical；键盘可走完"记一笔"；首屏预算达标。
 - [ ] **M4-4 部署与运维文档** — Vercel/自托管部署；env 清单；`docs/13-deploy.md`、`docs/14-runbook.md`（RLS 串号、配额满、迁移失败、队列卡住）。

@@ -14,7 +14,7 @@
  *   让 SW 也去管会变成两套重试逻辑打架）。
  */
 
-const VERSION = "exercise-shell-v1";
+const VERSION = "exercise-shell-v3";
 // 清单里声明了三个图标，就缓存三个：装到桌面那一刻常常是弱网，
 // 少缓存一个 maskable 就等于让安装流程多一次网络往返（甚至失败）。
 const PRECACHE = [
@@ -38,6 +38,29 @@ self.addEventListener("install", (event) => {
           }),
         ),
       );
+      // `/offline` 不能只缓存 HTML，还要缓存它自己引用的 JS/CSS chunk。
+      // 踩过的坑：只存 HTML 时，断网打开兜底页会 ChunkLoadError，
+      // 被 global-error 边界接住，最后显示「整个壳子崩了」——比不兜底还糟。
+      try {
+        const response = await fetch("/offline", { cache: "reload" });
+        if (response.ok) {
+          const html = await response.clone().text();
+          await cache.put("/offline", response);
+          const assets = new Set();
+          for (const match of html.matchAll(/\/_next\/static\/[^"'\\\s>]+/g)) {
+            assets.add(match[0]);
+          }
+          await Promise.all(
+            [...assets].map((asset) =>
+              cache.add(asset).catch((error) => {
+                console.warn("[sw] 兜底页资源没缓存上：", asset, error && error.message);
+              }),
+            ),
+          );
+        }
+      } catch (error) {
+        console.warn("[sw] 兜底页预缓存失败：", error && error.message);
+      }
       await self.skipWaiting();
     })(),
   );
@@ -79,10 +102,20 @@ self.addEventListener("fetch", (event) => {
           return fresh;
         } catch (error) {
           const cache = await caches.open(VERSION);
-          const cached = (await cache.match(request)) || (await cache.match("/"));
-          if (cached) return cached;
-          const offline = await cache.match("/offline");
-          if (offline) return offline;
+          // 顺序很重要，而且这里是「重定向」不是「顶替」：
+          // ① 这一页自己缓存过 → 直接用（内容与地址栏一致）；
+          // ② 没缓存过 → 302 到 `/offline`。**不能**把 `/offline` 的 HTML 直接当作 /privacy 的响应：
+          //    Next 的客户端路由会按地址栏 /privacy 去要 RSC 数据，拿不到就抛错，最后看到的是「整个壳子崩了」——
+          //    也就是说，顶替只能换来"看起来好像打开了"；
+          // ③ 连重定向都没有可用壳时，才退回首页缓存；
+          // ④ 全都没有 → 503 纯文本（至少说人话）。
+          const own = await cache.match(request);
+          if (own) return own;
+          if (request.url !== new URL("/offline", self.location.origin).toString()) {
+            return Response.redirect(new URL("/offline", self.location.origin).toString(), 302);
+          }
+          const shell = await cache.match("/");
+          if (shell) return shell;
           return new Response("离线，而且没有缓存过这一页。", {
             status: 503,
             headers: { "content-type": "text/plain; charset=utf-8" },
