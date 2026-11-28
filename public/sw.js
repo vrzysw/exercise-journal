@@ -15,7 +15,16 @@
  */
 
 const VERSION = "exercise-shell-v1";
-const PRECACHE = ["/", "/offline", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+// 清单里声明了三个图标，就缓存三个：装到桌面那一刻常常是弱网，
+// 少缓存一个 maskable 就等于让安装流程多一次网络往返（甚至失败）。
+const PRECACHE = [
+  "/",
+  "/offline",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

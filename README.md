@@ -90,6 +90,8 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
    做法是让组件挂一个 `data-hydrated` 标记，测试先等它，别用 `waitForTimeout` 蒙。
 6. **杀 3100 要按端口杀，不要按命令行匹配。** Playwright 起的服务是 `next start` + `PORT=3100` 环境变量，
    命令行里没有 `-p 3100`：`Get-NetTCPConnection -LocalPort 3100 -State Listen` 才靠得住。
+7. **红验证脚本里的「破坏片段」不能是空串。** 还原时 `source.replace("", intact)` 会把内容插到文件最开头，
+   直接把文件顶成语法错（M4-1 就是这么把 `manifest.ts` 弄坏的）。用唯一占位标记，例如 `-- red-check: …`。
 
 **这三条边界现在由 `eslint.config.mjs` 强制**（`no-restricted-imports`），不是靠自觉：
 

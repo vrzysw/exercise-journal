@@ -50,7 +50,7 @@ SW 也去重试会变成两套逻辑抢同一件事——这是最难查的一�
 
 | 项目 | 结果 |
 |---|---|
-| `npm run verify` | exit 0，**301 单测 / 28 文件**（新增 `tests/unit/pwa.test.ts` 10 条，静态读 `sw.js` 与 `manifest.ts`） |
+| `npm run verify` | exit 0，**303 单测 / 28 文件**（新增 `tests/unit/pwa.test.ts` 12 条，静态读 `sw.js` 与 `manifest.ts`，并守住「`audit:layout` 必须量 `/offline`」） |
 | `npx playwright test` | **34 passed**（新增 `tests/e2e/pwa.spec.ts` 3 条：清单字段与每个图标可取、`/sw.js` 与 `/offline` 可取、`context.setOffline(true)` 后 `reload()` 仍出壳且状态行仍 `ready`） |
 | `npm run build` | exit 0，首屏共享 JS **103 kB 零增幅**（SW 与清单都不进客户端包） |
 | 图标 | 1349 B / 3648 B / 3402 B，图案与 `icon.svg` 一致（肉眼核对） |

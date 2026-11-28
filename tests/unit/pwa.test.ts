@@ -22,6 +22,12 @@ describe("public/sw.js", () => {
     expect(swSource).toContain('"/"');
   });
 
+  it("清单里声明的三个图标都在预缓存里（含 maskable）", () => {
+    expect(swSource).toContain('"/icons/icon-192.png"');
+    expect(swSource).toContain('"/icons/icon-512.png"');
+    expect(swSource).toContain('"/icons/icon-maskable-512.png"');
+  });
+
   it("非 GET 请求直接放行，不拦写操作", () => {
     expect(swSource).toMatch(/if\s*\(\s*request\.method\s*!==\s*"GET"\s*\)\s*return;/);
   });
@@ -68,5 +74,14 @@ describe("src/app/manifest.ts", () => {
   it("没有编造 screenshots 与 shortcuts", () => {
     expect(manifestSource).not.toMatch(/screenshots\s*:/);
     expect(manifestSource).not.toMatch(/shortcuts\s*:/);
+  });
+});
+
+describe("布局巡检的范围", () => {
+  const pkg = readFileSync(resolve(ROOT, "package.json"), "utf8");
+
+  it("audit:layout 必须把 /offline 也量一遍", () => {
+    // 断网时唯一能看到的页面，最不该在手机上有横向滚动
+    expect(pkg).toContain("/offline");
   });
 });
