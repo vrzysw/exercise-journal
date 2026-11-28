@@ -169,7 +169,15 @@ function newId(prefix: string): string {
 }
 
 export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapter {
+  // 取当前用户 id 时**先读本地会话**（`getSession()` 只读存储、不发请求），
+  // 读不到才回退到 `getUser()`（要发请求）。
+  // 为什么：断网时 `getUser()` 必然失败，若直接据此抛「还没登录」，
+  // 离线新增就永远进不了队列——而这正是 M3-4 离线写穿要解决的事。
   async function ownerId(): Promise<string> {
+    const { data: session } = await client.auth.getSession();
+    const fromSession = session.session?.user?.id;
+    if (fromSession) return fromSession;
+
     const { data, error } = await client.auth.getUser();
     if (error || !data.user) throw new Error(NOT_SIGNED_IN_MESSAGE);
     return data.user.id;

@@ -88,6 +88,10 @@ function makeClient(
   const client = {
     from,
     auth: {
+      // 默认「有本地会话」：适配器先读 getSession()（离线也能读），读不到才回退 getUser()。
+      async getSession() {
+        return { data: { session: userId === null ? null : { user: { id: userId } } }, error: null };
+      },
       async getUser() {
         return userId === null
           ? { data: { user: null }, error: null }
@@ -155,6 +159,26 @@ describe("远程适配器：读与映射", () => {
     const { client } = makeClient(() => ({ data: [] }), { userId: null });
     const adapter = createRemoteJournalAdapter(client);
     await expect(adapter.listWorkouts()).rejects.toThrow(NOT_SIGNED_IN_MESSAGE);
+  });
+
+  it("断网时也认得出「已登录」：只读本地会话，完全不去碰 getUser()", async () => {
+    // 真机踩过：断网后 getUser() 必然失败，若据此抛「还没登录」，
+    // 离线新增就永远进不了队列（M3-4 的写穿等于白做）。
+    let getUserCalls = 0;
+    const { client } = makeClient(() => ({ data: [] }));
+    (client as unknown as { auth: Record<string, unknown> }).auth = {
+      async getSession() {
+        return { data: { session: { user: { id: "user-1" } } }, error: null };
+      },
+      async getUser() {
+        getUserCalls += 1;
+        throw new TypeError("Failed to fetch");
+      },
+    };
+    const adapter = createRemoteJournalAdapter(client);
+
+    await expect(adapter.listWorkouts()).resolves.toEqual([]);
+    expect(getUserCalls).toBe(0);
   });
 });
 

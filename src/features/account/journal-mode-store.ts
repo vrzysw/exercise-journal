@@ -62,11 +62,19 @@ export async function initJournalMode(): Promise<void> {
       return;
     }
 
-    const { data, error } = await client.auth.getUser();
-    if (error || !data.user) {
-      adapters.useLocalJournal();
-      set({ ready: true, mode: "local", email: null });
-      return;
+    // 先读本地会话（`getSession()` 只读存储、断网也能读到），读不到才问服务器。
+    // 断网时 `getUser()` 必然失败——若据此判「没登录」切回本机，离线写就会直接写本机、
+    // 而不是进队列等联网，M3-4 的离线写穿等于白做。
+    const { data: sessionData } = await client.auth.getSession();
+    let email = sessionData.session?.user?.email ?? null;
+    if (!sessionData.session?.user) {
+      const { data, error } = await client.auth.getUser();
+      if (error || !data.user) {
+        adapters.useLocalJournal();
+        set({ ready: true, mode: "local", email: null });
+        return;
+      }
+      email = data.user.email ?? null;
     }
 
     adapters.useRemoteJournal(client);
@@ -75,7 +83,7 @@ export async function initJournalMode(): Promise<void> {
     const queued = sync.withOfflineQueue(adapters.getJournalAdapter());
     adapters.setJournalAdapter(queued);
     engine.startSync(queued);
-    set({ ready: true, mode: "remote", email: data.user.email ?? null });
+    set({ ready: true, mode: "remote", email });
   } catch (cause: unknown) {
     set({ ready: true, problem: cause instanceof Error ? cause.message : String(cause) });
   }
