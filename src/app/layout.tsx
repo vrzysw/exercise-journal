@@ -1,9 +1,10 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/shell/SiteHeader";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { MobileTabBar } from "@/components/shell/MobileTabBar";
+import { ServiceWorkerRegistrar } from "@/components/shell/ServiceWorkerRegistrar";
 
 export const metadata: Metadata = {
   title: {
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main className="mx-auto w-full max-w-page px-5 pb-28 pt-9 md:pb-16">{children}</main>
           <SiteFooter />
           <MobileTabBar />
+          <ServiceWorkerRegistrar />
       </body>
     </html>
   );

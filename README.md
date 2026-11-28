@@ -129,6 +129,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **日志适配器层**（为什么日志仓储外面有一层壳、接 Supabase 时怎么换）→ [docs/13-journal-adapter.md](docs/13-journal-adapter.md) | ✅ |
 | — | **后端表结构与 RLS**（7 张表怎么建、双账号怎么验、密钥怎么放）→ [docs/14-backend.md](docs/14-backend.md) | ✅ |
 | — | **需要人来做的事 + 协作约定**（只有账号持有者能点的操作、怎么回报结果、密钥纪律）→ [docs/15-collaboration.md](docs/15-collaboration.md) | ✅ |
+| — | **PWA 与离线壳**（三条缓存策略、为什么生产才注册 SW、图标怎么来）→ [docs/16-pwa.md](docs/16-pwa.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
@@ -149,6 +150,10 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M3-1 | 日志仓储适配器化：出口薄壳 + `JournalAdapter` 契约（29 方法）+ 工厂唯一决定实现，页面零改动 | ✅ |
 | M3-2 | 云端表结构：`supabase/migrations/0001_init.sql`（7 表 + 28 条 RLS 策略 + grant + 触发器）；远程适配器只到骨架 | ✅ |
 | M3-3 | 邮箱魔法链接登录骨架（`/login` + `/auth/callback`）+ `remoteJournalAdapter` 29 方法全部接线（假 client 单测 10 条）；登录开关尚未挂界面 | ✅ |
+| M3-4a | 离线写队列内核：`outbox.ts`（15 种操作、create+update 合并、指数退避、LWW 判冲突）+ `outbox-runner.ts` | ✅ |
+| M3-4b | 离线接线：`withOfflineQueue`（断网 create/delete/restore 排队 + 乐观对象；**离线不修改**）+ `sync-engine`（启动/上线/30 秒兜底）+ 未同步角标与重试面板 | ✅ |
+| M3-4 | 断网真机演练（登录后拔网 → 改/删 → 恢复联网自动补）→ 待人工确认，故整步标 `[~]` | ⬜ |
+| M4-1 | PWA：`manifest.ts`（standalone + 三图标）+ 手写 `public/sw.js`（导航网络优先 / 静态缓存优先 / 不碰写与跨域）+ `/offline` 兜底页；e2e 含真断网 `reload()` | ✅ |
 
 ## 日志数据存在哪
 

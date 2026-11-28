@@ -203,8 +203,12 @@
 
 ### M4 发布（可用、可查、可删）
 
-- [ ] **M4-1 PWA 与离线壳** — `manifest.webmanifest` + service worker（应用壳缓存，内容网络优先）；`/offline` 兜底页；图标由 M1-5 的 SVG 导出 PNG。
+- [x] **M4-1 PWA 与离线壳** — `manifest.webmanifest` + service worker（应用壳缓存，内容网络优先）；`/offline` 兜底页；图标由 M1-5 的 SVG 导出 PNG。
   - 验收：Lighthouse 可安装；断网能开壳与已访问页面。
+  - 实测（2026-11-28）：`src/app/manifest.ts`（`display: standalone`、三个图标 192/512/maskable、颜色与 `--bg` 一致）；`public/sw.js`（`PRECACHE` 含 `/offline`，导航网络优先 → 缓存 → 兜底页，静态资源缓存优先，**不拦非 GET 与跨域**）；`/offline` 纯静态页；`ServiceWorkerRegistrar` **只在生产注册**；`npm run icons` 用 Playwright 从 `src/app/icon.svg` 现导 PNG（1349 / 3648 / 3402 B）。
+  - 读数：`npm run verify` exit 0（**301 单测 / 28 文件**，新增 `tests/unit/pwa.test.ts` 10 条）；`npx playwright test` **34 passed / 53.2 s**（新增 `tests/e2e/pwa.spec.ts` 3 条，含 `context.setOffline(true)` 后 `reload()` 仍出壳）；`build` exit 0，首屏共享 JS **103 kB 零增幅**（SW 与清单都不进客户端包）；`audit:links` 无死链、控制台 0；`audit:layout` 12 路由 × 3 视口 ok。
+  - 红验证 `.cache/m4-1-red.mjs break|restore`：①`PRECACHE` 去掉 `/offline` ②清单去掉 maskable ③把「非 GET 直接 return」改成只放行 DELETE → `pwa.test.ts` **2 failed**；restore 后 10 全绿。**踩坑**：`broken` 写成空串时，restore 的 `replace("", intact)` 会把内容插到文件最开头（把 `manifest.ts` 顶成了语法错）——破坏脚本里 `broken` 必须是唯一的占位标记，不能是空串。
+  - 偏差 3 条：①没跑 Lighthouse（本机没有稳定 CLI，且「可安装」的实质条件是清单 + SW + HTTPS/localhost，这三样都有 e2e 证据，就不拿一张分数图充数）；②壳缓存的是**上次访问的页面**，没走「全站预缓存」（258 页全缓存会吃掉十几 MB，用户多半只用一个页面）；③离线时写操作由 M3-4 的队列负责，SW 刻意不碰 `/rest`，避免两套重试逻辑打架。
 - [ ] **M4-2 隐私、条款、删除权** — `/privacy`、`/terms`（健康数据属敏感个人信息：存哪、谁能看、怎么删）；"导出我的数据""删除我的全部数据"（云端 + 本机）。
   - 验收：删除后云端查无、本机清空；**隐私页与实现逐条对得上**（不允许声明做不到的事）。
 - [ ] **M4-3 无障碍与性能** — 焦点环、44px 触控、`prefers-reduced-motion`、表格 `th scope`、跳过导航；首屏 JS <150kB；playwright + axe 跑一次。
