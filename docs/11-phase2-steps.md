@@ -180,9 +180,15 @@
   - 红验证（`.cache/m3-3-red.mjs`）：远程适配器的 `session_name` 映射改错、乐观锁条件删掉 → 对应单测红；`secrets.test.ts` 塞密钥字面值 → 1 failed（`这些文件里出现了密钥字面值`）。
   - 偏差 ① 登录**还没有挂进界面**（`useRemoteJournal()`/`useLocalJournal()` 只是函数，没有在登录成功/退出时调用）——因为邮箱 SMTP 未配好、真登录走不通，按「29 个方法接完再看」的约定把开关留到下一步。
   - 偏差 ② e2e 没加登录用例（同上原因）；页面行为与 M2-6 完全一致，31 条 e2e 沿用。
-  - 偏差 ③ 迁移卡片（M3-5 内容）没做，`importJournalText` 已经能承接它。
-  - 真库联调：**未做**（需要能收信的真实登录会话）。
-- [ ] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
+  - 偏差 ③ 迁移卡片当时没做，已在 M3-4b 补上（`MigrateToCloud.tsx`）。
+  - 真库联调（已完成）：SMTP 走 QQ 邮箱（`smtp.qq.com:465`），踩掉两个坑——① Supabase 的 SMTP **Username 必须是完整邮箱**（当时填成了显示名 `Exercise`，QQ 回 `535 Login fail…`）② 发信成功前 magic link 无法兑现，所以先把 dev 服务起在 **3000** 再点信里的链接。修好后 `POST /auth/v1/otp` → `200 {}`，用户点链接完成登录（用户口头确认；未逐项回读 `data-account-mode` 等读数）。
+- [~] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
+  - **已完成的一半（队列内核）**：
+    - `src/data/sync/outbox.ts`（纯逻辑，16 条单测）：15 种操作类型；`appendOperation` 的**两条合并规则**（同一行的 create 后跟 update → 就地替换成 update 并保留 create 的操作 id 与入队时间，保证顺序；连改两次只留最后一次）；`dueOperations`（按入队序、受 `limit` 限制）；`recordFailure`（`attempts + 1`、指数退避 1s→2s→4s…上限 60s，**永不出队**——出队等于静默丢数据）；`conflictWinner`（LWW：本地晚于云端则本地赢，时间相同判 `tie` 由调用方按云端处理，**时间戳解析不了判云端赢**，宁丢一次本机编辑也不拿坏时间戳覆盖好数据）；`coerceOutbox` 坏一条只丢一条。
+    - `src/data/sync/outbox-runner.ts`：读写 `exercise.outbox.v1`、按 kind 分派到适配器的 `restore*/update*/delete*`（create 与 restore 都走 `restore*`——**用 upsert 保留本地 id**，这样重放不会造重复行）、`replayOutbox` 一条失败不阻塞后面的。
+  - 红验证（`.cache/m3-4-red.mjs`）：① 关掉合并规则 ② 失败后不排退避 ③ LWW 坏时间戳判本地赢 → `outbox.test.ts` **5 failed**；restore 自检通过后 **16 全绿**。
+  - 读数：`npm run verify` exit 0（**281 单测 / 26 文件**）、`npm run lint` 干净、`npm run typecheck` 通过。
+  - **还没做的一半**：把队列接到写路径上（云端写失败 → 入队并返回乐观结果）、`待同步 n 条` 的那个 UI 位、断网/恢复的 e2e。留到 M3-4b，因为那部分必须在真会话 + 拦截 `/rest/v1` 的环境里验，不能靠单测假装。
   - 验收：断网记一笔 → 刷新仍在 → 恢复网络自动同步；双方都改过 → 后改的赢且无重复行。
 - [ ] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。
   - 验收：本机 5 条迁移后云端 5 条且 id 不变；再导一次不翻倍。
