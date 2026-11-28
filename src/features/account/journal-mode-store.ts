@@ -138,9 +138,10 @@ export function useJournalMode(): JournalModeState & {
  * 云端条数不返回：删完再去数一遍意义不大，而且云端删除失败会直接抛错。
  */
 export async function deleteEverything(): Promise<{ remote: boolean; cleared: number }> {
-  const [adapters, storage] = await Promise.all([
+  const [adapters, storage, outbox] = await Promise.all([
     import("@/data/adapters"),
     import("@/data/storage/journal-storage"),
+    import("@/data/sync/outbox-runner"),
   ]);
   const remote = adapters.isRemoteJournal();
   const local = storage.readStore();
@@ -152,6 +153,8 @@ export async function deleteEverything(): Promise<{ remote: boolean; cleared: nu
 
   if (remote) await adapters.getJournalAdapter().clearJournal();
   storage.clearStore();
+  // 队列也要一起清：断网时入队的操作若留着，恢复联网会把刚删掉的东西又写回云端
+  outbox.clearOutbox();
 
   return { remote, cleared };
 }

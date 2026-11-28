@@ -81,4 +81,10 @@ describe("数据页的删除按钮", () => {
     expect(pkg).toContain("/privacy");
     expect(pkg).toContain("/terms");
   });
+
+  it("删除时把离线队列也清掉（否则恢复联网会把删掉的记录写回去）", () => {
+    const store = readFileSync(resolve(ROOT, "src/features/account/journal-mode-store.ts"), "utf8");
+    expect(store).toContain("clearOutbox");
+    expect(store).toContain("outbox-runner");
+  });
 });
