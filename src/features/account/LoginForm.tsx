@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 
-import { SUPABASE_ENV_HINT, hasSupabaseEnv } from "@/lib/supabase/env";import { ROUTES } from "@/lib/routes";
+import { SUPABASE_ENV_HINT, hasSupabaseEnv } from "@/lib/supabase/env";
+import { ROUTES } from "@/lib/routes";
 
 /**
  * 邮箱魔法链接登录。

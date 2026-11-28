@@ -235,8 +235,10 @@
   - 交付：`docs/19-deploy.md`（9 节：两种形态、前置清单、三个环境变量与「service_role 永不配」、推 GitHub 的 `--dry-run` 自检、Vercel 导入、Supabase 的 Site URL / Redirect URLs 换域名、部署后 7 条验收、回滚、5 条已知限制）；`docs/20-runbook.md`（9 节：三条最快自救路、RLS/owner 不匹配的 SQL 诊断、配额与无痕模式、导入与迁移失败、队列卡住与清队列的代价、SW 缓存旧版本、Supabase 休眠、邮件发不出去的对照表、三条恢复路径、升级到找人帮忙的界线）。
   - 顺带落地上一轮的 Q4/Q6/Q8：`/offline` 纳入 axe 巡检（`a11y.spec.ts` 的 `PAGES` 加一条）；`MacroRow` 的读屏文案从「每 / 100g」改成「每 100 克」（可见那半标 `aria-hidden`，避免念成两遍）。
   - 实测（2026-11-28）：`npm run verify` exit 0（**320 单测 / 30 文件**）；`npx playwright test` **51 passed / 1.3 m**（axe 8 页 + 3 触控 + 2 键盘 + 38 其他）；`build` exit 0（First Load JS shared **103 kB**）。
-  - 偏差 2 条：①**真机验收（生产 URL 上跑一遍）没法由我完成**——仓库还没有 remote、Vercel 账号归你，所以这一条挂在下面「等用户」而不是标 100%；②施工图写的文件名是 `docs/13/14`，实际被 adapter 与 backend 占了，改用 `docs/19/20`。
-  - 等用户：建 GitHub 空仓库 → 我给的两条命令推上去 → Vercel 导入并填两个环境变量 → 按 `docs/19` §5 把 Supabase 的 Site URL / Redirect URLs 换成正式域名 → 回贴部署 URL，我在此基础上跑 `BASE_URL=… npx playwright test --grep "首页"` 之类做线上抽检。
+  - 线上抽检（2026-11-28，真部署 `https://exercise-journal.vercel.app`，经本机代理访问）：`/`、`/manifest.webmanifest`、`/sw.js`、`/offline`、`/login`、`/journal/data` 全部 **200**；首页 h1「先读懂身体，再动。」；manifest `name/short_name/start_url=/ /display=standalone/theme_color=#0B0B0C` + 三个 icon（192 any / 512 any / 512 maskable）；`sw.js` 是 `exercise-shell-v3` 且含 `/offline`；**Service Worker 已在正式域名上注册**（scope `https://exercise-journal.vercel.app/`）；真断网后打开没访问过的 `/privacy` → 地址变 `/offline`、h1「现在连不上网」——**兜底链路在生产环境成立**。
+  - 线上缺口（如实记）：`/login` 的 `data-login-unconfigured` 仍在 DOM 里（`hasSupabaseEnv()` 为 false）→ **Vercel 上还没配那两个 `NEXT_PUBLIC_*` 环境变量**，所以线上是「本机模式」，云端登录要到补完变量 + Redeploy 之后才算验收完。
+  - 偏差 2 条：①施工图写的文件名是 `docs/13/14`，实际被 adapter 与 backend 占了，改用 `docs/19/20`；②线上抽检从本机做必须走本地代理（直连 `*.vercel.app` 会 21 s 超时），这条已写进 `docs/19` §3.1。
+  - 等用户：Vercel → Settings → Environment Variables 补 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`（Production）→ Redeploy → 再按 `docs/19` §5 把 Supabase 的 Site URL / Redirect URLs 换成 `https://exercise-journal.vercel.app`（保留 localhost 两条）。
 
 ## 2. 公共接口与数据流变化
 
