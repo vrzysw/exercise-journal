@@ -84,7 +84,7 @@ export default function HomePage() {
           },
           {
             title: "现在还不能做什么",
-            body: "登录与云同步、装成 App、食物库里按营养素反查。这些排在阶段二后半段。",
+            body: "食物库里按营养素反查、自动备份、多人协作。这些排在后面。",
           },
           {
             title: "为什么这样搭",

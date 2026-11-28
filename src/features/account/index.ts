@@ -8,6 +8,7 @@ export {
   type StoreCounts,
 } from "./journal-mode";
 export {
+  deleteEverything,
   initJournalMode,
   migrateLocalJournal,
   signOutJournalMode,

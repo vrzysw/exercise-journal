@@ -94,11 +94,11 @@ test.describe("实心按钮/激活态：字必须看得见", () => {
     expect(c.color, `「下载 journal.json」文字色与底色相同（${c.color} / ${c.background}）`).not.toBe(c.background);
     expect(c.ratio, `「下载 journal.json」对比度只有 ${c.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 
-    const clear = page.getByRole("button", { name: /清空全部日志/ }).first();
+    const clear = page.locator("[data-delete-all]").first();
     await expect(clear).toBeVisible();
     const d = await measure(clear);
-    expect(d.color, `「清空全部日志」文字色与底色相同（${d.color} / ${d.background}）`).not.toBe(d.background);
-    // 清空是危险动作：它用 --danger 描边/文字，底色仍是 surface，所以 4.5:1 的正文线也扛得住
-    expect(d.ratio, `「清空全部日志」对比度只有 ${d.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    expect(d.color, `「删除我的全部记录」文字色与底色相同（${d.color} / ${d.background}）`).not.toBe(d.background);
+    // 删除是危险动作：它用 --danger 描边/文字，底色仍是 surface，所以 4.5:1 的正文线也扛得住
+    expect(d.ratio, `「删除我的全部记录」对比度只有 ${d.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
   });
 });

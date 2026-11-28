@@ -44,10 +44,10 @@ test("导出 → 清空 → 导入 → 记录与组次原样回来", async ({ pa
   expect(exportedLog, "导出的 JSON 里应该有刚才那条记录").toBeTruthy();
   expect(exportedLog?.sets[0]).toMatchObject({ reps: 8, weightKg: 60 });
 
-  // 3) 清空（两步确认）
-  await page.getByRole("button", { name: /清空全部日志/ }).click();
-  await page.getByRole("button", { name: /确认清空/ }).click();
-  await expect(page.getByRole("status")).toContainText("已清空本机日志");
+  // 3) 删除本机全部记录（两步确认）
+  await page.getByRole("button", { name: /删除我的全部记录/ }).click();
+  await page.getByRole("button", { name: /确认全部删除/ }).click();
+  await expect(page.getByRole("status")).toContainText("已删除");
 
   await page.goto("/journal/workout");
   await expect(page.locator("body")).not.toContainText(SESSION);

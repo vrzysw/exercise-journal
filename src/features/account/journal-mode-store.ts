@@ -127,3 +127,31 @@ export function useJournalMode(): JournalModeState & {
     migrate: migrateLocalJournal,
   };
 }
+
+/**
+ * 「删除我的全部记录」：本机 +（登录时）云端，两处都清。
+ *
+ * 为什么两处都清：用户说"删掉我的数据"时，指的是**他的数据**，不是"当前这个模式下看到的那一份"。
+ * 只清本机会留下一份云端副本，只清云端会在下次打开时又从本机读回来——两种都算没删干净。
+ *
+ * 返回清掉的条数（本机那份的），给界面写一句有分量的话；
+ * 云端条数不返回：删完再去数一遍意义不大，而且云端删除失败会直接抛错。
+ */
+export async function deleteEverything(): Promise<{ remote: boolean; cleared: number }> {
+  const [adapters, storage] = await Promise.all([
+    import("@/data/adapters"),
+    import("@/data/storage/journal-storage"),
+  ]);
+  const remote = adapters.isRemoteJournal();
+  const local = storage.readStore();
+  const cleared =
+    Object.keys(local.workouts).length +
+    Object.keys(local.dietEntries).length +
+    Object.keys(local.bodyMetrics).length +
+    Object.keys(local.routines).length;
+
+  if (remote) await adapters.getJournalAdapter().clearJournal();
+  storage.clearStore();
+
+  return { remote, cleared };
+}

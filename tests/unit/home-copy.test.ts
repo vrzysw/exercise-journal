@@ -180,4 +180,15 @@ describe("首页：过期文案不许回来", () => {
     const disclaimer = readFileSync("src/app/disclaimer/page.tsx", "utf8");
     expect(disclaimer, "免责声明没写单次训练可导出 .ics").toContain(".ics");
   });
+
+  it("云端同步与 PWA 都能用了，首页不许再说没有（M3/M4 已落地）", () => {
+    expect(HOME_SRC.includes("登录与云同步"), "首页还把云同步算进「还不能做」").toBe(false);
+    expect(HOME_SRC.includes("装成 App"), "首页还把装成 App 算进「还不能做」").toBe(false);
+
+    const disclaimer = readFileSync("src/app/disclaimer/page.tsx", "utf8");
+    expect(disclaimer, "免责声明没提可选登录与云同步").toContain("邮箱魔法链接");
+    expect(disclaimer, "免责声明没提断网排队").toContain("排队");
+    expect(disclaimer, "免责声明没提 PWA 安装").toContain("PWA");
+    expect(disclaimer.includes("还没有：账号与云同步、离线安装"), "免责声明仍在说没有云同步").toBe(false);
+  });
 });

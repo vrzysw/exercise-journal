@@ -14,7 +14,7 @@
     "precommit": "npm run verify && npm run build",
     "check:data": "node scripts/check-data.mjs",
     "audit:links": "node scripts/audit-links.mjs",
-    "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer,/offline\"",
+    "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer,/privacy,/terms,/offline\"",
     "shots": "node scripts/shoot.mjs",
     "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test",
     "icons": "node scripts/gen-icons.mjs"

@@ -40,6 +40,10 @@ export const ROUTES = {
   /** 从计划开练：走普通录入页，带 ?routine= 预填（不新开一条路由，返回键行为才一致） */
   workoutFromRoutine: (id: string) => `/journal/new?routine=${id}`,
   disclaimer: "/disclaimer",
+  /** 隐私说明：数据存哪、谁能看、怎么删（内容与实现逐条对应，改实现要同步改这页） */
+  privacy: "/privacy",
+  /** 使用条款：原型的边界、没有备份保证、账号规则 */
+  terms: "/terms",
 } as const;
 
 export type ModuleId = "muscles" | "equipment" | "nutrition" | "journal";

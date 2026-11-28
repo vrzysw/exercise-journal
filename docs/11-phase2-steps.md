@@ -209,8 +209,12 @@
   - 读数：`npm run verify` exit 0（**303 单测 / 28 文件**，新增 `tests/unit/pwa.test.ts` 12 条）；`npx playwright test` **34 passed / 51.0 s**（新增 `tests/e2e/pwa.spec.ts` 3 条，含 `context.setOffline(true)` 后 `reload()` 仍出壳）；`build` exit 0，首屏共享 JS **103 kB 零增幅**（SW 与清单都不进客户端包）；`audit:links` 无死链、控制台 0；`audit:layout` **13 路由**（已把 `/offline` 纳入）× 3 视口 ok。
   - 红验证 `.cache/m4-1-red.mjs break|restore`：①`PRECACHE` 去掉 `/offline` ②清单去掉 maskable ③把「非 GET 直接 return」改成只放行 DELETE → `pwa.test.ts` **2 failed**；restore 后 10 全绿。**踩坑**：`broken` 写成空串时，restore 的 `replace("", intact)` 会把内容插到文件最开头（把 `manifest.ts` 顶成了语法错）——破坏脚本里 `broken` 必须是唯一的占位标记，不能是空串。
   - 偏差 3 条：①没跑 Lighthouse（本机没有稳定 CLI，且「可安装」的实质条件是清单 + SW + HTTPS/localhost，这三样都有 e2e 证据，就不拿一张分数图充数）；②壳缓存的是**上次访问的页面**，没走「全站预缓存」（258 页全缓存会吃掉十几 MB，用户多半只用一个页面）；③离线时写操作由 M3-4 的队列负责，SW 刻意不碰 `/rest`，避免两套重试逻辑打架。
-- [ ] **M4-2 隐私、条款、删除权** — `/privacy`、`/terms`（健康数据属敏感个人信息：存哪、谁能看、怎么删）；"导出我的数据""删除我的全部数据"（云端 + 本机）。
+- [x] **M4-2 隐私、条款、删除权** — `/privacy`、`/terms`（健康数据属敏感个人信息：存哪、谁能看、怎么删）；"导出我的数据""删除我的全部数据"（云端 + 本机）。
   - 验收：删除后云端查无、本机清空；**隐私页与实现逐条对得上**（不允许声明做不到的事）。
+  - 实测（2026-11-28）：`/privacy` 9 节（存什么 / 不登录只在 localStorage `exercise.journal.v2` / 登录后 7 张表 + RLS `owner_id = auth.uid()` / 谁能看 / 会话 / 导出 / 删除 / 健康数据敏感性 / 说明本身）；`/terms` 8 节（原型边界 / **没有自动备份** / 账号可选且不要共用 / 三种出处 / 风险自担 / 能做什么 / 不能要求什么 / 版本）；页脚加「隐私 · 条款」两个入口。
+  - 删除权：`/journal/data` 的「清空」升级成「**删除我的全部记录**」，语义随模式变——本机模式只删本机；云端模式**先 `DELETE` 云端 7 张表里属于你的行，再清本机副本**（`deleteEverything()`：`isRemoteJournal()` 为真时调 `clearJournal()`，然后 `clearStore()`），两步确认 + 完成后回报条数；失败不静默，文案点明「先检查网络再试一次」。
+  - 读数：`npm run verify` exit 0（**312 单测 / 29 文件**，新增 `tests/unit/privacy.test.ts` 9 条，钉住「键名与代码一致」「表名 7 个」「没有自动备份」等关键事实）；`npx playwright test` **37 passed / 57.7 s**（新增 `tests/e2e/legal.spec.ts` 3 条：两页可开 + 删除全流程后记录真没了）；`build` exit 0；`audit:links` 无死链、控制台 0；`audit:layout` **15 路由 × 3 视口**全 ok（已把 `/privacy`、`/terms` 纳入）。
+  - 偏差 2 条：①云端删除只在本机 e2e 里盖到「本机清空」，云端那一半靠适配器 `clearJournal()` + RLS 的证据（`docs/14` §9），没有真会话的自动化；②文案里的键名/表名是硬编码在页面上，靠 `tests/unit/privacy.test.ts` 与源码对账，不在渲染期读实现。
 - [ ] **M4-3 无障碍与性能** — 焦点环、44px 触控、`prefers-reduced-motion`、表格 `th scope`、跳过导航；首屏 JS <150kB；playwright + axe 跑一次。
   - 验收：axe 无 critical；键盘可走完"记一笔"；首屏预算达标。
 - [ ] **M4-4 部署与运维文档** — Vercel/自托管部署；env 清单；`docs/13-deploy.md`、`docs/14-runbook.md`（RLS 串号、配额满、迁移失败、队列卡住）。

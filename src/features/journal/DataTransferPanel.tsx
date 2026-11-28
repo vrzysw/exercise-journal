@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  clearJournal,
   exportJournalCsv,
   exportJournalText,
   getLegacyBackupInfo,
@@ -11,6 +10,7 @@ import {
   type ImportSummary,
   type JournalImportPreview,
 } from "@/data/repositories/journal";
+import { deleteEverything, useJournalMode } from "@/features/account";
 import { SectionTitle, formatDate } from "./Parts";
 
 /**
@@ -41,6 +41,7 @@ const countLine = (counts: { workouts: number; dietEntries: number; bodyMetrics:
   `训练 ${counts.workouts} 条 · 饮食 ${counts.dietEntries} 条 · 体重 ${counts.bodyMetrics} 条 · 计划 ${counts.routines} 份`;
 
 export function DataTransferPanel() {
+  const { mode } = useJournalMode();
   const [busy, setBusy] = useState<null | "json" | "workouts" | "sets" | "body" | "import" | "clear">(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -142,10 +143,19 @@ export function DataTransferPanel() {
       return;
     }
     setBusy("clear");
-    await clearJournal();
-    setBusy(null);
-    setClearArmed(false);
-    setNote("已清空本机日志（示例数据不会自动回来，刷新后仍是空的）。");
+    try {
+      const { remote, cleared } = await deleteEverything();
+      setNote(
+        remote
+          ? `已删除 ${cleared} 条本机记录，并清空云端日志。刷新后两边都是空的。`
+          : `已删除 ${cleared} 条本机记录（示例数据不会自动回来，刷新后仍是空的）。`,
+      );
+    } catch (cause: unknown) {
+      setNote(`没删干净：${cause instanceof Error ? cause.message : String(cause)}。先检查网络再试一次。`);
+    } finally {
+      setBusy(null);
+      setClearArmed(false);
+    }
   };
 
   return (
@@ -281,12 +291,20 @@ export function DataTransferPanel() {
       </div>
 
       <div className="mt-6 border border-line p-5">
-        <SectionTitle index="03" label="清空" en="Clear" aside="没有回收站" />
+        <SectionTitle
+          index="03"
+          label="删除我的记录"
+          en="Delete"
+          aside={mode === "remote" ? "云端与本机一起删" : "只删这台浏览器"}
+        />
         <p className="mt-3 text-[12px] leading-relaxed text-muted">
-          清空只影响这台浏览器里的日志，知识库（肌肉 / 器械 / 动作 / 食物）是随代码发布的，不受影响。
+          {mode === "remote"
+            ? "已登录云端模式：这一步会把云端的 7 张表里属于你的行真的删掉，同时清空这台浏览器里的副本。删完两边都空，没有回收站。"
+            : "本机模式：删掉这台浏览器里的日志。知识库（肌肉 / 器械 / 动作 / 食物）是随代码发布的，不受影响。"}
         </p>
         <button
           type="button"
+          data-delete-all
           onClick={() => void doClear()}
           disabled={busy !== null}
           className={`mt-3 border px-3 py-1.5 text-[12px] transition-colors disabled:opacity-60 ${
@@ -295,7 +313,7 @@ export function DataTransferPanel() {
               : "border-line text-muted hover:border-[rgb(var(--danger))]/60 hover:text-[rgb(var(--danger))]"
           }`}
         >
-          {busy === "clear" ? "清空中…" : clearArmed ? "确认清空（不可撤销）" : "清空全部日志"}
+          {busy === "clear" ? "删除中…" : clearArmed ? "确认全部删除（不可撤销）" : "删除我的全部记录"}
         </button>
       </div>
 
