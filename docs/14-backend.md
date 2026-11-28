@@ -194,6 +194,29 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 还没做：e2e 假会话（`storageState` 或拦截 `/auth/v1/**`）——它需要一份真会话 cookie 的形状，
 在 SMTP 配好、能真登录一次之前，这一条的证明力只能靠单测。
 
+### 8.1 M3-4b 离线写穿队列
+
+| 文件 | 职责 |
+|---|---|
+| `src/data/sync/outbox.ts` | 纯逻辑：15 种操作、合并规则、指数退避（上限 60s）、LWW |
+| `src/data/sync/outbox-runner.ts` | 落盘 `exercise.outbox.v1` + 按 kind 分派到适配器（create/restore 都走 `restore*`，靠 upsert 保住本地 id） |
+| `src/data/sync/outbox-limits.ts` | 队列 200 条上限、单条 32KB，超限抛 `OutboxRejectedError` |
+| `src/data/sync/queued-adapter.ts` | `withOfflineQueue(adapter)`：断网时新增/删除/撤销入队 + 乐观返回；**修改直接拒绝** |
+| `src/data/sync/sync-engine.ts` | 启动 / `online` / 30 秒兜底三个触发点 + 状态 store |
+| `src/features/account/OutboxBadge.tsx` | 页头「待同步 n 条」（队列空则不渲染） |
+| `src/features/journal/OutboxPanel.tsx` | `/journal/data` 的「立即重试」+ 上次失败原因 |
+
+两个反直觉的决定，写下来免得以后改回去：
+
+1. **修改不同步**：`updateWorkout/updateBodyMetric/updateRoutine` 断网时直接抛 `OFFLINE_EDIT_MESSAGE`。
+   修改要带 `revision` 做乐观锁，离线时手里的 `revision` 是旧的，排队重放等于拿过期的版本去覆盖云端的新版本。
+   假装成功比失败更糟。
+2. **服务端拒绝不重试**：`isNetworkError` 只认 `Failed to fetch` / `fetch failed` / `AbortError` / `status: 0`。
+   `403 permission denied` 这类错误重放一百次也一样，必须原样抛出去让人看见。
+
+读数：`npm run verify` exit 0（291 单测 / 27 文件）、`lint` 干净、`build` 103 kB 不变、`playwright` 31 passed。
+**未做**：断网 e2e（拦截 `/rest/v1/**`）——需要真会话，不伪造。
+
 ### 8.1 「把本机记录搬到云端」卡片（M3-4b）
 
 `/journal/data` 顶部，只在**云端模式**且本机还有真实记录时出现；一键「带到云端」。

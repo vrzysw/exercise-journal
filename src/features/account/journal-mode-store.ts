@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 import { isRemoteJournal } from "@/data/adapters";
 
@@ -49,9 +49,10 @@ export async function initJournalMode(): Promise<void> {
   started = true;
 
   try {
-    const [{ getBrowserSupabase }, adapters] = await Promise.all([
+    const [{ getBrowserSupabase }, adapters, sync] = await Promise.all([
       import("@/lib/supabase/client"),
       import("@/data/adapters"),
+      import("@/data/sync/queued-adapter"),
     ]);
     const client = getBrowserSupabase();
 
@@ -69,6 +70,11 @@ export async function initJournalMode(): Promise<void> {
     }
 
     adapters.useRemoteJournal(client);
+    // 云端写路径套上离线队列：断网时新增/删除/撤销先入队，联网自动重放
+    const engine = await import("@/data/sync/sync-engine");
+    const queued = sync.withOfflineQueue(adapters.getJournalAdapter());
+    adapters.setJournalAdapter(queued);
+    engine.startSync(queued);
     set({ ready: true, mode: "remote", email: data.user.email ?? null });
   } catch (cause: unknown) {
     set({ ready: true, problem: cause instanceof Error ? cause.message : String(cause) });
@@ -76,12 +82,14 @@ export async function initJournalMode(): Promise<void> {
 }
 
 export async function signOutJournalMode(): Promise<void> {
-  const [{ getBrowserSupabase }, adapters] = await Promise.all([
+  const [{ getBrowserSupabase }, adapters, engine] = await Promise.all([
     import("@/lib/supabase/client"),
     import("@/data/adapters"),
+    import("@/data/sync/sync-engine"),
   ]);
   const client = getBrowserSupabase();
   if (client) await client.auth.signOut();
+  engine.stopSync();
   adapters.useLocalJournal();
   set({ mode: "local", email: null });
 }

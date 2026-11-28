@@ -25,6 +25,18 @@ import {
 
 export const OUTBOX_STORAGE_KEY = "exercise.outbox.v1";
 
+/** 队列发生变化时广播（页头的「待同步 n 条」靠它刷新，不用轮询）。 */
+export const OUTBOX_CHANGED_EVENT = "outbox:changed";
+
+function announce(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
+  } catch {
+    // 广播失败不影响队列本身
+  }
+}
+
 /** 重放结果里每个操作的归因，便于界面说人话。 */
 export type ReplayOutcome = "synced" | "already-there" | "failed";
 
@@ -69,6 +81,7 @@ export function writeOutbox(state: OutboxState): void {
 export function enqueue(operation: OutboxOperation): OutboxState {
   const next = appendOperation(readOutbox(), operation);
   writeOutbox(next);
+  announce();
   return next;
 }
 
@@ -176,12 +189,14 @@ export async function replayOutbox(
       const outcome = await dispatch(adapter, op);
       state = removeOperation(readOutbox(), op.id);
       writeOutbox(state);
+      announce();
       if (outcome === "synced") synced += 1;
       else alreadyThere += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       state = recordFailure(readOutbox(), op.id, message, nowMs);
       writeOutbox(state);
+      announce();
       failed += 1;
       lastError = message;
     }

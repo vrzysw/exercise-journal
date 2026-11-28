@@ -189,6 +189,14 @@
   - 红验证（`.cache/m3-4-red.mjs`）：① 关掉合并规则 ② 失败后不排退避 ③ LWW 坏时间戳判本地赢 → `outbox.test.ts` **5 failed**；restore 自检通过后 **16 全绿**。
   - 读数：`npm run verify` exit 0（**281 单测 / 26 文件**）、`npm run lint` 干净、`npm run typecheck` 通过。
   - **还没做的一半**：把队列接到写路径上（云端写失败 → 入队并返回乐观结果）、`待同步 n 条` 的那个 UI 位、断网/恢复的 e2e。留到 M3-4b，因为那部分必须在真会话 + 拦截 `/rest/v1` 的环境里验，不能靠单测假装。
+  - **M3-4b 已完成的一半（接线）**：
+    - `src/data/sync/queued-adapter.ts`：`withOfflineQueue(adapter)`。**新增/删除/撤销**断网时入队并返回乐观结果（界面不当场报错）；**修改直接拒绝**（`OFFLINE_EDIT_MESSAGE`）——离线拿不到云端 `revision`，排队重放等于拿过期版本覆盖别人；`isNetworkError` 只认 `Failed to fetch` / `fetch failed` / `AbortError` / `status: 0`，**4xx/5xx 与编程错误原样抛出**（把服务端拒绝当网络错误，会让人等一个永远不会好的重试）。
+    - `src/data/sync/outbox-limits.ts`：队列上限 **200 条**、单条 payload **32KB**；超限抛 `OutboxRejectedError` 并给中文原话（**绝不静默丢最老的**）。
+    - `src/data/sync/sync-engine.ts`：三个触发点——启动 / `online` 事件 / 每 30 秒兜底（只在云端模式 + 队列非空时跑）；`useSyncExternalStore` 暴露 `{ pending, syncing, lastError, lastSyncedAt }`，**不做 Provider**（M3-4a 的教训）。
+    - UI：页头 `OutboxBadge`（队列非空才出现，点进 `/journal/data`）+ `/journal/data` 顶部 `OutboxPanel`（「立即重试」+ 上一次失败的原始原因）。
+    - `initJournalMode()`：云端分支把 `useRemoteJournal(client)` 得到的适配器再包一层 `withOfflineQueue`，然后 `startSync(queued)`；退出时 `stopSync()` 并切回本机。
+  - 读数（M3-4b）：`npm run verify` exit 0（**291 单测 / 27 文件**，新增 `queued-adapter.test.ts` 10 条）、`npm run lint` 干净、`npm run build` exit 0（首屏共享 103 kB 不变）、`npx playwright test` **31 passed / 47.6 s**（页头多了一个「队列为空就不渲染」的角标，e2e 无回归）。
+  - **M3-4b 还差的**：断网 e2e（拦截 `/rest/v1/**` 造 503，验「记一笔 → 角标出现 → 放开拦截 → 角标消失且云端有这条」）。**它必须在真会话里跑**，我没有你的登录 cookie，不伪造。
   - 验收：断网记一笔 → 刷新仍在 → 恢复网络自动同步；双方都改过 → 后改的赢且无重复行。
 - [ ] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。
   - 验收：本机 5 条迁移后云端 5 条且 id 不变；再导一次不翻倍。

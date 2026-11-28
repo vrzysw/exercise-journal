@@ -1,6 +1,6 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { JournalTabs } from "@/features/journal/JournalTabs";
-import { DataTransferPanel, MigrateToCloud } from "@/features/journal";
+import { DataTransferPanel, MigrateToCloud, OutboxPanel } from "@/features/journal";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -19,6 +19,7 @@ export default function JournalDataPage() {
       />
       <JournalTabs />
       <div className="mt-6 space-y-6">
+        <OutboxPanel />
         <MigrateToCloud />
         <DataTransferPanel />
       </div>
