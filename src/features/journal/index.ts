@@ -1,4 +1,4 @@
-export { JournalTabs } from "./JournalTabs";
+﻿export { JournalTabs } from "./JournalTabs";
 export { OverviewPanel } from "./OverviewPanel";
 export { WorkoutListPanel } from "./WorkoutListPanel";
 export { WorkoutDetailPanel } from "./WorkoutDetailPanel";
@@ -10,4 +10,5 @@ export { FoodPicker } from "./FoodPicker";
 export { RoutineForm } from "./RoutineForm";
 export { RoutinesPanel } from "./RoutinesPanel";
 export { DataTransferPanel } from "./DataTransferPanel";
+export { MigrateToCloud } from "./MigrateToCloud";
 export { StorageNotice } from "./StorageNotice";

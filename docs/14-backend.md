@@ -191,8 +191,23 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 3. 适配器里的 `this` 自引用全部改成闭包函数 / 具名 `adapter`（解构调用不再丢 `this`）；
 4. 单测 `tests/unit/journal-mode.test.ts` 3 条（文案：云端带邮箱、拿不到邮箱不说 null、本机不冒充云端）。
 
-还没做：首次登录的「把本机 N 条带到云端吗」卡片（`migrateLocalJournal()` 已经写好、只差界面）、
-e2e 假会话（`storageState` 或拦截 `/auth/v1/**`）。
+还没做：e2e 假会话（`storageState` 或拦截 `/auth/v1/**`）——它需要一份真会话 cookie 的形状，
+在 SMTP 配好、能真登录一次之前，这一条的证明力只能靠单测。
+
+### 8.1 「把本机记录搬到云端」卡片（M3-4b）
+
+`/journal/data` 顶部，只在**云端模式**且本机还有真实记录时出现；一键「带到云端」。
+
+四条规则写死在代码里：
+
+1. **不搬 `demo-` 前缀**——演示数据是给所有人看的样板，搬到某个人的云账号里就变成"他自己的假记录"；
+   `withoutDemoRecords()` 做这件事（纯函数，单测锁住）；
+2. **搬的是复制**：本机那份原样保留当备份（云端清过一次，浏览器里那份就是最后一份）；
+3. **一步确认**，不做两步：这不是覆盖性操作，最坏结果是云端多一份同样的记录；
+4. 数字只有一个：「N 条」，底下小字拆开训练/饮食/体重/计划（`countRecords` + `totalRecords`）。
+
+单测：`tests/unit/journal-migrate.test.ts` 4 条（剔 demo、四类都算、空库 0 条、纯函数不改原对象）。
+
 
 > **反直觉的一条经验**：第一次实现是把 `<JournalModeProvider>` 套在根布局上，结果 e2e 里
 > 同一个 `data-*` 钩子同时匹配到新旧两棵树（`strict mode violation: resolved to 2 elements`），

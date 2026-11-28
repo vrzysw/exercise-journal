@@ -1,6 +1,8 @@
-import { useSyncExternalStore } from "react";
+﻿import { useSyncExternalStore } from "react";
 
 import { isRemoteJournal } from "@/data/adapters";
+
+import { countRecords, withoutDemoRecords } from "./journal-mode";
 
 import type { JournalMode } from "./journal-mode";
 
@@ -97,13 +99,9 @@ export async function migrateLocalJournal(): Promise<{
     import("@/data/storage/journal-transfer"),
   ]);
   const local = await getJournalStore();
-  const counts = {
-    workouts: Object.keys(local.workouts).length,
-    dietEntries: Object.keys(local.dietEntries).length,
-    bodyMetrics: Object.keys(local.bodyMetrics).length,
-    routines: Object.keys(local.routines).length,
-  };
-  const summary = await adapters.getJournalAdapter().importJournalText(serializeJournal(local));
+  const movable = withoutDemoRecords(local);
+  const counts = countRecords(movable);
+  const summary = await adapters.getJournalAdapter().importJournalText(serializeJournal(movable));
   if (!summary.ok) throw new Error(summary.error);
   return counts;
 }

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { JournalTabs } from "@/features/journal/JournalTabs";
-import { DataTransferPanel } from "@/features/journal";
+import { DataTransferPanel, MigrateToCloud } from "@/features/journal";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -18,7 +18,10 @@ export default function JournalDataPage() {
         description="日志只存在这台浏览器里。换设备、清缓存、进无痕模式都会让它消失——所以这里能把它导出成一个文件，也能把文件导回来。"
       />
       <JournalTabs />
-      <DataTransferPanel />
+      <div className="mt-6 space-y-6">
+        <MigrateToCloud />
+        <DataTransferPanel />
+      </div>
     </>
   );
 }
