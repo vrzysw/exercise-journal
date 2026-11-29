@@ -1,4 +1,27 @@
 /** @type {import('next').NextConfig} */
+import { execSync } from "node:child_process";
+
+/**
+ * 构建号：让「线上到底跑的是哪一版」变成一眼能看见的事。
+ *
+ * 2026-11-29 踩过：本地已修、线上产物也已更新，但用户浏览器还拿着旧 chunk，
+ * 报错停留在旧文案上，双方都对、却互相说服不了。页脚显示 commit 短哈希之后，
+ * 「你看到的是哪一版」可以用一句话确认，不用靠猜。
+ *
+ * Vercel 上优先用它的环境变量（不依赖仓库里有没有 .git）。
+ */
+const BUILD_ID = (() => {
+  const fromVercel = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (fromVercel) return fromVercel.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "unknown";
+  }
+})();
+
 const nextConfig = {
   reactStrictMode: true,
 
@@ -25,6 +48,7 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_SUPABASE_URL: "https://tjjlisbiqlfgiaxchsqn.supabase.co",
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_YHNbVpJHUm0x2oi8TI1XEw_VFsa69OT",
+    NEXT_PUBLIC_BUILD_ID: BUILD_ID,
   },
 };
 
