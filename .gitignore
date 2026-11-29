@@ -38,3 +38,6 @@ yarn-error.log*
 /playwright-report/
 /blob-report/
 /.playwright/
+
+# 手工登录后保存的会话（含真实 token，绝不能进仓库）
+/tests/e2e/.auth/

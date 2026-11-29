@@ -100,5 +100,24 @@ SW 也去重试会变成两套逻辑抢同一件事——这是最难查的一�
 - `tests/e2e/pwa.spec.ts` 第 4 条：断网打开**没访问过**的 `/privacy` → 地址栏变成 `/offline` → 标题是「现在连不上网」。
 - 红验证：把兜底改回「先给首页」、把订阅改成空操作 → 两条测试各红一次；还原后 16 条全绿。
 
-顺带把 `VERSION` 从 `exercise-shell-v1` 升到 `v3`（v2 只是超时的一次中间态）：用户装过的 SW 只有换版本号才会清旧缓存、拿新策略。
+### 6.5 离线时把 RSC 预取静音（docs/17 #23，2026-11-30）
+
+页面里每个 `<Link>` 在空闲时都会预取目标路由的 RSC 数据。断网时这些请求只能 503/504，
+控制台会刷一片红——不影响可用性，但会**淹掉真错误**：M4-3a 排查时就被它误导过一次。
+
+修法在 `public/sw.js` 的 fetch 处理器里，位置很关键：**在「只处理 GET + 同源」之后、`request.mode === "navigate"` 之前**加一段 ⓪：
+
+```js
+if (self.navigator && self.navigator.onLine === false && request.headers.get("rsc") === "1") {
+  event.respondWith(new Response(null, { status: 204 }));
+  return;
+}
+```
+
+- **必须 `respondWith`**：只 `return` 等于放行给浏览器，网络照发、控制台照样红——那就等于没做。
+- 204 是「成功但没内容」：Next 的预取拿到它会安静放弃，不会跳到错误边界。
+- 只拦 `rsc: 1` 的请求，普通导航与非 GET 完全不受影响。
+
+守门在 `tests/unit/pwa.test.ts` 的 describe「离线时的 RSC 预取静音」：断言这条短路存在、用的是 `respondWith(...204)`、且位置早于 `navigate` 分支。`VERSION` 因此升到 `exercise-shell-v5`（再升一版才能让老用户换到新策略）。
+
 

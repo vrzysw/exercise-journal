@@ -19,7 +19,7 @@
  * 不升，装过的浏览器不会重新安装 SW（脚本字节没变），
  * 新逻辑永远到不了老用户手里。v4 = 2026-11-29 自动刷新（配合 ServiceWorkerRegistrar 的 controllerchange）。
  */
-const VERSION = "exercise-shell-v4";
+const VERSION = "exercise-shell-v5";
 // 清单里声明了三个图标，就缓存三个：装到桌面那一刻常常是弱网，
 // 少缓存一个 maskable 就等于让安装流程多一次网络往返（甚至失败）。
 const PRECACHE = [
@@ -95,6 +95,18 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // ⓪ RSC 预取静音（docs/17 #23）：
+  // Next 的 `<Link>` 会在空闲时预取下一跳的 RSC 数据。断网时这些请求必然失败，
+  // 控制台会刷一片 504/ERR_INTERNET_DISCONNECTED，把真正的错误埋掉。
+  // 这种情况没有任何用户可见的后果（真点进去时导航请求会走 ① 的兜底），
+  // 所以直接回 204 —— 预取安静地失败，控制台干净。
+  if (self.navigator && self.navigator.onLine === false && request.headers.get("rsc") === "1") {
+    // 必须 respondWith，不能只是 return —— 直接 return 等于交给浏览器去发，
+    // 依旧会打网络、依旧刷控制台错误（那就等于没做）。
+    event.respondWith(new Response(null, { status: 204 }));
+    return;
+  }
 
   // ① 页面：网络优先
   if (request.mode === "navigate") {

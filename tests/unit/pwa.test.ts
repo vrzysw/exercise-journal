@@ -104,3 +104,19 @@ describe("布局巡检的范围", () => {
     expect(pkg).toContain("/offline");
   });
 });
+
+describe("离线时的 RSC 预取静音（docs/17 #23）", () => {
+  it("断网时把 RSC 预取直接回 204，而且必须 respondWith", () => {
+    expect(swSource).toContain('request.headers.get("rsc") === "1"');
+    expect(swSource).toContain("self.navigator.onLine === false");
+    // 只 return 不 respondWith 等于放行给浏览器——网络照发、控制台照样红
+    expect(swSource).toMatch(/respondWith\(new Response\(null, \{ status: 204 \}\)\)/);
+  });
+
+  it("这条短路排在导航与静态策略之前（否则预取已经被别的分支接走）", () => {
+    const rscIndex = swSource.indexOf('request.headers.get("rsc")');
+    const navigateIndex = swSource.indexOf('request.mode === "navigate"');
+    expect(rscIndex).toBeGreaterThan(0);
+    expect(navigateIndex).toBeGreaterThan(rscIndex);
+  });
+});

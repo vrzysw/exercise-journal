@@ -163,6 +163,35 @@ Supabase 控制台 → 左侧最下面齿轮 **Project Settings** → 左侧栏 
 - [ ] 第 3 步：写/删各一次，角标出现
 - [ ] 第 4 步：恢复联网后角标清零、改动仍在
 
+### 4.5 照做清单：存一次登录态给 e2e 用（可选，10 分钟一次、管几周）
+
+> 为什么需要你：云端模式的自动化用例要一条**真会话**，而生成登录链接需要 `service_role`——
+> 那与本项目「secret 永不见」的纪律冲突（§2 第五条）。所以改成「你登录一次、我把浏览器状态存下来」。
+> **不跑也不影响任何事**：`tests/e2e/cloud.spec.ts` 会因为缺状态文件自动 skip，不会假装通过。
+
+1. 开一个终端跑 `npm run dev`（或 `npm run build && npm start`），让 `http://localhost:3000` 能打开。
+2. 另开一个终端：
+   ```powershell
+   cd D:\exercise
+   $env:CLOUD_E2E_BASE='http://localhost:3000'
+   npm run auth:state
+   ```
+   会弹一个有头浏览器停在 `/login`。
+3. 在那个窗口里填邮箱 → 等邮件 → 点链接 → **页头右上出现你的邮箱**（这就是登录成功的标志）。
+   脚本会自动发现它、存下状态、关掉窗口，并打印 `✓ 已保存登录态：tests/e2e/.auth/state.json`。
+4. 之后要跑云端用例：
+   ```powershell
+   $env:CLOUD_E2E_BASE='http://localhost:3000'
+   npx playwright test tests/e2e/cloud.spec.ts
+   ```
+   用例做四件事：页头是云端模式 → 记一笔 42 kg → 刷新后还在（证明数据在云端）→ 删掉并看到撤销条。
+
+- [ ] 第 3 步：看到 `✓ 已保存登录态`
+- [ ] 第 4 步：`cloud.spec.ts` 1 passed（不是 skipped）
+
+> 两点要记住：① `localhost` 与 `127.0.0.1` 是两个不同站点，**存与跑必须用同一个 origin**；
+> ② `tests/e2e/.auth/` 里是真实会话，已在 `.gitignore` 里，别手动复制进仓库。
+
 ## 5. 这条约定以后怎么落地
 - 每个里程碑的 7 段式报告里，凡涉及人操作的部分都指向本文件的对应小节；
 - 新的"人要做的事"直接追加到第 4 节，旧的做完打勾保留（能看出踩过什么坑）；

@@ -316,3 +316,5 @@
 | 2026-11-29 | M4-4/4b/4c | 部署：Vercel 上线 + Supabase 回调换域名；`NEXT_PUBLIC_*` 控制台不生效 → 改由 `next.config.mjs` 的 `env` 内联（只放 publishable 级）；断网错误形状修复（`describeError`/`isTransportFailure`）；页脚构建号 + SW v4 接管自动刷新 |
 | 2026-11-29 | M4-5 | CI：`.github/workflows/ci.yml`（verify+build / e2e+Chromium），首次运行两 job 全绿；`docs/21` 阶段二总结 |
 | 2026-11-29 | 食物反查（docs/17 #17） | `/nutrition` 支持 `minProtein` / `maxKcal` 两个 URL 条件：`matchesMacroFilter()` 纯函数（每 100g 口径、缺失与 NaN 不放行）；表单 GET、条件写进 URL 可分享；单测 13 条 + e2e 2 条；首页「还不能做什么」删掉这条 |
+| 2026-11-30 | #23 离线 RSC 预取静音 | `public/sw.js` 升 `exercise-shell-v5`：离线且 `rsc: 1` 的请求直接 `respondWith(204)`（只 `return` 等于放行，控制台照样红）；位置必须在 navigate 分支之前；`pwa.test.ts` 加 2 条守门 |
+| 2026-11-30 | #29 云端 e2e（A 方案就绪） | `npm run auth:state`（`scripts/save-auth-state.mjs`）手工登录一次存 `tests/e2e/.auth/state.json`（已 gitignore）；`tests/e2e/cloud.spec.ts` 缺 `CLOUD_E2E_BASE` 或状态文件就 skip、不假装通过；用法写进 `docs/15` §4.5；本轮 364 单测 / 53 e2e（1 skipped）/ 103 kB |
