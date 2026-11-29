@@ -73,6 +73,14 @@
 | 27 | CI（GitHub Actions 跑 verify + e2e） | 仓库还在本地、没有 remote；建了 workflow 也没有触发器。`precommit` 只能靠人记得敲 | 推上 GitHub 后加一个 `ci.yml`：`npm ci` → `npm run verify` → `npm run build` → `npx playwright test`（用 `npx playwright install --with-deps msedge` 或换用 chromium 镜像） |
 | 28 | 自定义域名 / staging 环境 | 目前只有 Vercel 默认域名；自定义域名要备案（国内）或 DNS 托管，staging 要先有第二个 Supabase 项目 | 先定域名与 DNS，再在 Vercel Domains 加 A/CNAME；staging 用 `PREVIEW_*` 变量指向第二个项目，并把 `Site URL`/`Redirect URLs` 加一条 preview 通配 |
 
+## 九、断网演练暴露的增量（M4-4b 新增）
+
+| # | 想做的 | 为什么现在做不了（缺什么） | 前置到齐后怎么补 |
+|---|---|---|---|
+| 29 | 断网写穿队列的**自动** e2e（断网记一笔 → 队列 1 → 联网清零） | 需要一条**真会话**（Supabase 真发的魔法链接），而 e2e 不该在 CI 里发真邮件、也不该伪造登录态 | 用一个专门的测试账号 + 一次性 token 生成脚本（`generateLink` 管理端接口）拿真实会话，再在 Playwright 里 `storageState` 复用；或做「本机模式 + 假适配器」的第二条用例，覆盖队列本身而不覆盖登录 |
+| 30 | 离线新增/删除后的界面提示更明确（现在只说「已离线排队」） | 现有文案依赖 `OutboxBadge` 的「待同步 n 条」，单条操作完成后没有针对这条记录的说明 | 等 29 的 e2e 就位后一起做：操作成功 → toast「已记在本机，联网后自动补」，并用 e2e 锁住文案 |
+| 31 | 失败的记录进「失败箱」（现在只记 `lastError`，且永不出队） | 队列设计刻意「永不出队」（避免静默丢数据），但用户没有「这条彻底失败，我要删掉」的出口 | 先在 `/journal/data` 的队列面板加「丢弃这条」+ 二次确认，再考虑自动归档到失败箱；需要一并想清楚「丢弃」与「撤销删除」的语义冲突 |
+
 
 ## 维护方式
 

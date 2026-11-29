@@ -11,6 +11,7 @@ import {
   NOT_SIGNED_IN_MESSAGE,
   createRemoteJournalAdapter,
 } from "@/data/adapters/remote-journal-adapter";
+import { isNetworkError } from "@/data/sync/queued-adapter";
 
 /**
  * 远程适配器的单测：**不联网**，注入一个假的 Supabase client。
@@ -320,5 +321,81 @@ describe("远程适配器：导入是先清后写", () => {
     const summary = await adapter.importJournalText("{ 这不是 JSON");
     expect(summary.ok).toBe(false);
     expect(calls).toHaveLength(0);
+  });
+});
+
+/**
+ * 2026-11-29 真实断网演练抓到的两个缺陷（M4-4b）：
+ *  ① 断网时 supabase 交回的是 `{ message: "", details: "", hint: "", code: "" }`，
+ *     旧实现 `String(cause)` 把它变成「[object Object]」，用户看不懂；
+ *  ② 更严重：包装成普通 Error 后，离线队列的 isNetworkError 认不出这是网络问题，
+ *     于是那条记录既没进队列、也没落本机 —— 等于「断网记一笔，数据消失」。
+ */
+describe("远程适配器：断网错误的形状（M4-4b）", () => {
+  const emptyPostgrestError = { message: "", details: "", hint: "", code: "" };
+  const input = {
+    date: "2026-11-29",
+    sessionName: "断网演练",
+    durationMin: 30,
+    note: null,
+    sets: [{ exerciseId: "x-bench-press", reps: 8, weightKg: 60 }],
+  };
+
+  it("保存失败时不再出现 [object Object]", async () => {
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "insert") return { error: emptyPostgrestError };
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    const error = await adapter.createWorkout(input).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message).toContain("保存训练记录失败");
+    expect(message).not.toContain("[object Object]");
+  });
+
+  it("抛出的错要能被离线队列认成「网络断了」", () => {
+    // 这一条是上面那个 bug 的守门：队列靠 isNetworkError 决定入不入队。
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "insert") return { error: emptyPostgrestError };
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    return adapter
+      .createWorkout(input)
+      .then(() => {
+        throw new Error("应该抛错");
+      })
+      .catch((err: unknown) => {
+        expect(isNetworkError(err)).toBe(true);
+      });
+  });
+
+  it("服务端明确拒绝（有 code）不冒充网络错误", async () => {
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "insert") {
+        return { error: { message: "permission denied for table workouts", code: "42501" } };
+      }
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    const error = await adapter.createWorkout(input).catch((err: unknown) => err);
+    expect(isNetworkError(error)).toBe(false);
+    expect((error as Error).message).toContain("permission denied");
+  });
+
+  it("删除失败也抛（不能返回 false，否则队列分不清）", async () => {
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "delete") return { error: emptyPostgrestError };
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    const error = await adapter.deleteWorkout("w-1").catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(Error);
+    expect(isNetworkError(error)).toBe(true);
   });
 });

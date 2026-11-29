@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { JournalAdapter } from "@/data/adapters/journal-adapter";
 import { OFFLINE_EDIT_MESSAGE, OutboxRejectedError, isNetworkError, withOfflineQueue } from "@/data/sync/queued-adapter";
 import { OUTBOX_STORAGE_KEY } from "@/data/sync/outbox-runner";
+import { TransportFailure } from "@/data/sync/transport-error";
 import type { OutboxState } from "@/data/sync/outbox";
 
 /**
@@ -109,9 +110,32 @@ describe("isNetworkError：只认网络，不认服务端拒绝", () => {
     expect(isNetworkError(new TypeError("input.sets is not iterable"))).toBe(false);
     expect(isNetworkError(null)).toBe(false);
   });
+
+  it("空的 PostgREST 外壳也算网络错误（2026-11-29 真实断网演练的形状）", () => {
+    // supabase-js 断网时交回的是这个：既没有 message 也没有 code
+    expect(isNetworkError({ message: "", details: "", hint: "", code: "" })).toBe(true);
+  });
 });
 
 describe("断网写：入队 + 乐观返回", () => {
+  it("远程适配器抛的 TransportFailure 也会被认成断网并入队", async () => {
+    // 模拟"远程适配器已经把空壳包装成 TransportFailure"之后的路径
+    const queued = withOfflineQueue(adapterThatThrows(new TransportFailure("保存训练记录失败")), {
+      now: () => "2026-11-29T10:00:00.000Z",
+    });
+
+    const log = await queued.createWorkout({
+      date: "2026-11-29",
+      sessionName: "断网演练",
+      durationMin: 30,
+      note: null,
+      sets: [{ exerciseId: "x-bench-press", reps: 8, weightKg: 60 }],
+    });
+
+    expect(log.sessionName).toBe("断网演练");
+    expect(storedQueue().operations).toHaveLength(1);
+  });
+
   it("createWorkout 断网时返回一条完整记录，并排进队列", async () => {
     const queued = withOfflineQueue(adapterThatThrows(NETWORK_ERROR), {
       now: () => "2026-11-28T12:00:00.000Z",

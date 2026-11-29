@@ -29,6 +29,7 @@ import {
   type EnqueueRejectReason,
 } from "./outbox-limits";
 import type { OutboxKind } from "./outbox";
+import { isTransportFailure } from "./transport-error";
 
 export const OFFLINE_EDIT_MESSAGE = "现在连不上云端，修改先做不了——等联网后再改这一条。";
 
@@ -40,25 +41,15 @@ export class OutboxRejectedError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 /**
  * 只认这几类"网络够不着"的错误：`TypeError: Failed to fetch`、`AbortError`、
- * Supabase 客户端在断网时抛的 `{ message: "TypeError: fetch failed" }`、以及带 `status: 0` 的对象。
+ * Supabase 客户端在断网时交回来的 `{ message: "", code: "" }`、以及带 `status: 0` 的对象。
  * **不把 4xx/5xx 当网络错误**——那是服务端在明确拒绝，重放一百次也一样。
+ *
+ * 具体形状判断集中在 `transport-error.ts`，这里只是给老调用方留的名字。
  */
 export function isNetworkError(error: unknown): boolean {
-  if (typeof error === "string") {
-    return /failed to fetch|network ?error|fetch failed|load failed|aborted/i.test(error);
-  }
-  if (!isRecord(error)) return false;
-  if (isRecord(error) && "status" in error && error.status === 0) return true;
-  const name = typeof error.name === "string" ? error.name : "";
-  if (name === "AbortError") return true;
-  const message = typeof error.message === "string" ? error.message : "";
-  return /failed to fetch|network ?error|fetch failed|load failed|aborted/i.test(message);
+  return isTransportFailure(error);
 }
 
 export interface QueuedAdapterOptions {

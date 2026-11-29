@@ -222,6 +222,24 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 读数：`npm run verify` exit 0（291 单测 / 27 文件）、`lint` 干净、`build` 103 kB 不变、`playwright` 31 passed。
 **未做**：断网 e2e（拦截 `/rest/v1/**`）——需要真会话，不伪造。
 
+#### 8.1.1 断网时「认不出网络错误」的两次事故（M4-3b / M4-4b）
+
+这两条都是**真实演练**抓到的，不是推演：
+
+| 时间 | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 2026-11-29 M4-3b | 登录后断网保存，提示「还没登录」 | `ownerId()` 用 `auth.getUser()`（发网络请求），断网必失败 → 抛的不是网络错 | 改 **session 优先**：先 `auth.getSession()`（纯本地读 cookie） |
+| 2026-11-29 M4-4b | 提示「保存训练记录失败（**\[object Object\]**）」，且队列没进、本机也没落 | ① `fail()` 里 `String(cause)` 对 PostgREST 的空壳 `{message:"",details:"",hint:"",code:""}` 只得到 `[object Object]`；② 包装成普通 `Error` 后，`isNetworkError` 只认 message 关键词 → 认不出，于是既不入队也不落盘 | ① `describeError()` 兜底链（message→details→name→code→HTTP→JSON），永不返回 `[object Object]`；② `isTransportFailure()` 增加一条判据：**有 `code` 字段但为空且无 HTTP status ⇒ 传输失败**（真实业务错误一定带 code，如 `42501`）；命中时抛 `TransportFailure`，队列直接认得 |
+
+顺带修的第三处：远程适配器的四个 `delete*` 原本 `return !error`（断网时返回 `false`），队列分不清「删失败」和「网络断」——改成 `if (error) await fail(...)` 后抛，让队列能接手。
+
+守门测试：`tests/unit/transport-error.test.ts`（19 条，含「空壳算网络错误 / 有 code 不算」）、
+`tests/unit/remote-adapter.test.ts` 的「断网错误的形状（M4-4b）」4 条（含「删除也要抛」）。
+红验证：把 `describeError` 退回 `String(cause)` + 把空 code 判据改坏 → 5 failed；还原后全绿。
+
+**教训**：错误对象**不能直接当字符串用**。任何「把 cause 拼进人话」的地方，都必须先归一化；
+更重要的是，分类（该不该入队）必须看**原始形状**，不能看包装过的那句话。
+
 ### 8.1 「把本机记录搬到云端」卡片（M3-4b）
 
 `/journal/data` 顶部，只在**云端模式**且本机还有真实记录时出现；一键「带到云端」。

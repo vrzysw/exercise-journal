@@ -1,0 +1,122 @@
+/**
+ * 错误的「形状」判断与描述——`queued-adapter` 与 `remote-journal-adapter` 共用。
+ *
+ * 为什么单独一个文件：
+ *  1. 断网时 supabase-js 交回来的不是 `Error`，而是 `{ message, details, hint, code }` 这样的普通对象，
+ *     甚至三个字符串全空。M4 的第一次真实断网演练就撞到了：界面弹出
+ *     「保存训练记录失败（[object Object]）」——因为 `String(那个对象)` 就是 "[object Object]"。
+ *  2. 更严重的是：这层包装把「网络断了」这件事的原始形状丢掉了，离线队列因此认不出它，
+ *     于是一条记录既没进队列、也没落本机，只给用户看一句看不懂的话。
+ *
+ * 所以这里只做两件事：**把原因描述成人话**，以及**判断它是不是"够不着服务器"**。
+ * 不判断「业务错误」（4xx/5xx 有明确 code）——那种重放一百次也一样，不该进队列。
+ */
+
+export const TRANSPORT_MESSAGE_PATTERN =
+  /failed to fetch|network ?error|fetch failed|load failed|aborted|offline|internet disconnected|err_internet/i;
+
+/** 断网类错误：抛它，离线队列才认得出「这是网络问题，不是记录有问题」。 */
+export class TransportFailure extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message);
+    this.name = "TransportFailure";
+    if (options && "cause" in options) this.cause = options.cause;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * 把任意异常描述成一句能读的话。**永远不返回 "[object Object]"**。
+ *
+ * 优先级：message → name → code → JSON（截断）→ 兜底文案。
+ * PostgREST 的错误常常只有 `code`（如 "42501"），这时候把 code 带出来比"未知错误"有用。
+ */
+export function describeError(cause: unknown): string {
+  if (cause == null) return "未知错误";
+  if (typeof cause === "string") return cause.trim() || "未知错误";
+
+  if (cause instanceof Error) {
+    const message = text(cause.message);
+    if (message) return message;
+    const name = text(cause.name);
+    return name && name !== "Error" ? name : "未知错误";
+  }
+
+  if (isRecord(cause)) {
+    const message = text(cause.message);
+    if (message) return message;
+    const details = text(cause.details);
+    if (details) return details;
+    const name = text(cause.name);
+    if (name) return name;
+    const code = text(cause.code);
+    if (code) return `错误码 ${code}`;
+    const status = typeof cause.status === "number" ? cause.status : null;
+    if (status !== null) return `HTTP ${status}`;
+    try {
+      const json = JSON.stringify(cause);
+      if (json && json !== "{}") return json.length > 160 ? `${json.slice(0, 157)}…` : json;
+    } catch {
+      // 循环引用之类：走兜底
+    }
+  }
+
+  return "未知错误";
+}
+
+/**
+ * 这个错误是不是「够不着服务器」。
+ *
+ * 认这几类：
+ *  - `TransportFailure`（我们自己抛的）
+ *  - 字符串 / `Error` / 普通对象里的 `message` 命中网络关键词
+ *  - `name === "AbortError"`（请求被浏览器取消）
+ *  - `status === 0`（XHR 风格的成功/失败哨兵）
+ *  - **PostgREST 把传输失败包装成 `{ code: "", message: "" }`**：有 `code` 字段但为空、且没有 HTTP 状态
+ *    —— 真实业务错误一定带 code（如 "42501" permission denied），空 code 意味着请求根本没到 PostgREST
+ *  - `cause` 链上的任意一层满足上述条件
+ */
+export function isTransportFailure(cause: unknown): boolean {
+  return checkTransportFailure(cause, 0);
+}
+
+function checkTransportFailure(cause: unknown, depth: number): boolean {
+  if (depth > 4) return false;
+
+  if (cause instanceof TransportFailure) return true;
+
+  if (typeof cause === "string") return TRANSPORT_MESSAGE_PATTERN.test(cause);
+
+  if (cause instanceof Error) {
+    if (cause.name === "AbortError") return true;
+    if (TRANSPORT_MESSAGE_PATTERN.test(cause.message)) return true;
+    const nested = (cause as { cause?: unknown }).cause;
+    return nested !== undefined && checkTransportFailure(nested, depth + 1);
+  }
+
+  if (!isRecord(cause)) return false;
+
+  const name = text(cause.name);
+  if (name === "AbortError") return true;
+
+  if (typeof cause.status === "number" && cause.status === 0) return true;
+
+  const message = text(cause.message);
+  if (message && TRANSPORT_MESSAGE_PATTERN.test(message)) return true;
+
+  // PostgREST 传输失败：有 code 字段但为空，且没有 HTTP 状态
+  const hasCodeField = "code" in cause;
+  const code = text(cause.code);
+  const hasStatus = typeof cause.status === "number";
+  if (hasCodeField && code === "" && !hasStatus) return true;
+
+  const nested = cause.cause;
+  return nested !== undefined && checkTransportFailure(nested, depth + 1);
+}

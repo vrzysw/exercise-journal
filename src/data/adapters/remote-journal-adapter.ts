@@ -21,6 +21,7 @@ import type {
 } from "@/data/repositories/journal.local";
 import type { CsvKind } from "@/data/storage/journal-transfer";
 import { parseJournalFile, serializeJournal, toCsv } from "@/data/storage/journal-transfer";
+import { describeError, isTransportFailure, TransportFailure } from "@/data/sync/transport-error";
 
 import type { JournalAdapter } from "./journal-adapter";
 
@@ -184,8 +185,12 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
   }
 
   async function fail(message: string, cause: unknown): Promise<never> {
-    const detail = cause instanceof Error ? cause.message : String(cause);
-    throw new Error(`${message}（${detail}）`);
+    const detail = describeError(cause);
+    const text = detail === "未知错误" ? message : `${message}（${detail}）`;
+    // 断网时把「够不着服务器」标出来，离线队列才认得出该入队。
+    // 否则用户只会看到一句「保存训练记录失败（[object Object]）」，记录却没进队列。
+    if (isTransportFailure(cause)) throw new TransportFailure(text, { cause });
+    throw new Error(text);
   }
 
   async function readWorkouts(): Promise<WorkoutLog[]> {
@@ -437,7 +442,10 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     async deleteWorkout(id: string) {
       const uid = await ownerId();
       const { error } = await client.from("workouts").delete().eq("owner_id", uid).eq("id", id);
-      return !error;
+      // 断网必须抛，不能返回 false：返回 false 时离线队列分不清「删失败了」和「网络断了」，
+      // 这条删除就既进不了队列、也不会被重放。
+      if (error) await fail("删除训练记录失败", error);
+      return true;
     },
 
     async restoreWorkout(log: WorkoutLog) {
@@ -522,7 +530,8 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     async deleteBodyMetric(id: string) {
       const uid = await ownerId();
       const { error } = await client.from("body_metrics").delete().eq("owner_id", uid).eq("id", id);
-      return !error;
+      if (error) await fail("删除身体指标失败", error);
+      return true;
     },
 
     async restoreBodyMetric(metric: BodyMetric) {
@@ -576,7 +585,8 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     async deleteDietEntry(id: string) {
       const uid = await ownerId();
       const { error } = await client.from("diet_entries").delete().eq("owner_id", uid).eq("id", id);
-      return !error;
+      if (error) await fail("删除饮食条目失败", error);
+      return true;
     },
 
     async restoreDietEntry(entry: DietLogEntry) {
@@ -677,7 +687,8 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     async deleteRoutine(id: string) {
       const uid = await ownerId();
       const { error } = await client.from("routines").delete().eq("owner_id", uid).eq("id", id);
-      return !error;
+      if (error) await fail("删除训练计划失败", error);
+      return true;
     },
 
     async restoreRoutine(routine: Routine) {
