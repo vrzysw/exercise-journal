@@ -181,6 +181,14 @@ describe("首页：过期文案不许回来", () => {
     expect(disclaimer, "免责声明没写单次训练可导出 .ics").toContain(".ics");
   });
 
+  it("食物能按营养素反查了，首页不许再把它算进「还不能做什么」", () => {
+    expect(
+      HOME_SRC.includes("食物库里按营养素反查"),
+      "首页还把营养素反查算进「还不能做」，但 docs/17 #17 已经做了",
+    ).toBe(false);
+    expect(HOME_SRC, "首页「现在能做什么」没提营养素反查").toContain("按营养素反查");
+  });
+
   it("云端同步与 PWA 都能用了，首页不许再说没有（M3/M4 已落地）", () => {
     expect(HOME_SRC.includes("登录与云同步"), "首页还把云同步算进「还不能做」").toBe(false);
     expect(HOME_SRC.includes("装成 App"), "首页还把装成 App 算进「还不能做」").toBe(false);

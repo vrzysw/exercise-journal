@@ -167,6 +167,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-4b | 断网错误形状修复：`describeError` + `isTransportFailure`（`[object Object]` 与「认不出网络错误」两个真 bug） | ✅ |
 | M4-4c | 构建号（页脚 `v0.1 · <hash>`）+ SW v4 接管自动刷新（解决「线上修好了、浏览器还跑旧 JS」） | ✅ |
 | M4-5 | CI（`.github/workflows/ci.yml`：verify + build + e2e）+ 阶段二总结（[docs/21](docs/21-phase2-summary.md)） | ✅ |
+| — | 食物按营养素反查（`/nutrition` 的 `minProtein` / `maxKcal`，每 100g 口径，条件在 URL 上） | ✅ |
 
 ## 日志数据存在哪
 

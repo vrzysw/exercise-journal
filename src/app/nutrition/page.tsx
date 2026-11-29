@@ -7,6 +7,7 @@ import {
   FOOD_CATEGORY_LABELS,
   FOOD_SUITABILITY_LABELS,
   MEAL_SLOT_LABELS,
+  matchesMacroFilter,
   type FoodCategory,
   type FoodSuitability,
   type MealSlot,
@@ -29,19 +30,37 @@ const isFit = (v?: string): v is FoodSuitability | "neutral" =>
 export default async function NutritionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ slot?: string; category?: string; fit?: string }>;
+  searchParams: Promise<{
+    slot?: string;
+    category?: string;
+    fit?: string;
+    minProtein?: string;
+    maxKcal?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const slot = isSlot(sp.slot) ? sp.slot : undefined;
   const category = isCategory(sp.category) ? sp.category : undefined;
   const fit = isFit(sp.fit) ? sp.fit : undefined;
 
+  // 反查条件：只接受有限非负数，别的一律当没填（不报错、不 silently 变 0）
+  const positive = (raw?: string): number | undefined => {
+    if (!raw) return undefined;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
+  const minProtein = positive(sp.minProtein);
+  const maxKcal = positive(sp.maxKcal);
+  const macroFilter = { minProteinPer100g: minProtein, maxKcalPer100g: maxKcal };
+  const macroActive = minProtein !== undefined || maxKcal !== undefined;
+
   const [allFoods, allMeals] = await Promise.all([listFoods(), listMealTemplates()]);
 
   const foods = allFoods.filter(
     (f) =>
       (!category || f.category === category) &&
-      (!fit || (fit === "neutral" ? f.fitFor.length === 0 : f.fitFor.includes(fit))),
+      (!fit || (fit === "neutral" ? f.fitFor.length === 0 : f.fitFor.includes(fit))) &&
+      matchesMacroFilter(f, macroFilter),
   );
   const meals = allMeals.filter((m) => !slot || m.slots.includes(slot));
 
@@ -60,7 +79,11 @@ export default async function NutritionPage({
   const emptyHints: string[] = [];
   if (meals.length === 0) emptyHints.push("这个餐次下还没有餐食组合——现有 20 组按四档目标 × 五个餐位组织，覆盖早餐/午餐/晚餐/练前/练后。");
   if (foods.length === 0) {
-    emptyHints.push("这个「类别 × 适用性」组合下没有食物。这是内容缺口，不是筛选写错了。");
+    emptyHints.push(
+      macroActive
+        ? "没有食物能同时满足这几个条件——把蛋白要求降一点、或热量上限提高一点再试。数字口径是每 100g。"
+        : "这个「类别 × 适用性」组合下没有食物。这是内容缺口，不是筛选写错了。",
+    );
   }
 
   return (
@@ -115,6 +138,73 @@ export default async function NutritionPage({
         />
       </section>
 
+      {/* 按营养素反查（先做前端筛选：200 条这个量级不需要服务端索引）。
+          条件全在 URL 上：刷新、分享链接、后退都不会丢。 */}
+      <form
+        action={ROUTES.nutrition}
+        method="get"
+        aria-label="按营养素反查食物"
+        className="flex flex-wrap items-end gap-4 border border-line p-4"
+        data-macro-filter
+      >
+        {slot && <input type="hidden" name="slot" value={slot} />}
+        {category && <input type="hidden" name="category" value={category} />}
+        {fit && <input type="hidden" name="fit" value={fit} />}
+        <label htmlFor="minProtein" className="flex flex-col gap-1 text-[11px] text-muted">
+          蛋白 ≥（g / 100g）
+          <input
+            id="minProtein"
+            name="minProtein"
+            type="number"
+            min={0}
+            step="0.1"
+            inputMode="decimal"
+            defaultValue={minProtein ?? ""}
+            placeholder="20"
+            className="w-28 border border-line bg-transparent px-2 py-1.5 font-mono text-[13px] text-ink placeholder:text-muted"
+          />
+        </label>
+        <label htmlFor="maxKcal" className="flex flex-col gap-1 text-[11px] text-muted">
+          热量 ≤（kcal / 100g）
+          <input
+            id="maxKcal"
+            name="maxKcal"
+            type="number"
+            min={0}
+            step="1"
+            inputMode="numeric"
+            defaultValue={maxKcal ?? ""}
+            placeholder="150"
+            className="w-28 border border-line bg-transparent px-2 py-1.5 font-mono text-[13px] text-ink placeholder:text-muted"
+          />
+        </label>
+        <button
+          type="submit"
+          className="tap border border-accent bg-accent px-3 py-1.5 text-[12px] font-bold text-[rgb(var(--accent-ink))]"
+        >
+          按这个条件反查
+        </button>
+        {macroActive && (
+          <a
+            href={ROUTES.nutrition}
+            className="tap border border-line px-3 py-1.5 text-[12px] text-muted hover:text-accent"
+          >
+            清掉反查条件
+          </a>
+        )}
+        <p className="w-full text-[11px] leading-relaxed text-muted">
+          都是每 100g 的口径，和卡片上的数字一致；两个条件同时填就是「且」。
+          {macroActive && (
+            <span className="text-accent" data-macro-active>
+              {" "}
+              当前：{minProtein !== undefined ? `蛋白 ≥ ${minProtein}g` : ""}
+              {minProtein !== undefined && maxKcal !== undefined ? " · " : ""}
+              {maxKcal !== undefined ? `热量 ≤ ${maxKcal}kcal` : ""}
+            </span>
+          )}
+        </p>
+      </form>
+
       {/* 餐食组合 */}
       <section className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
@@ -143,7 +233,7 @@ export default async function NutritionPage({
           </span>
         </div>
         {foods.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-food-grid>
             {foods.map((f) => (
               <FoodCard key={f.id} food={f} />
             ))}

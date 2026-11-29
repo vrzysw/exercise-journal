@@ -308,3 +308,11 @@
 | 2026-11-27 | M2 收尾 | 首页「现在能做什么」从一段长句拆成 7 条清单（`home-copy.test.ts` 加一条「≥6 条且每条 <80 字」的守门，并把变更记录表补上 M2-2…M2-6 五行） |
 | 2026-11-27 | M3-1 | 日志仓储适配器化：`JournalAdapter` 契约 29 方法全 async，`journal.ts` 降成出口薄壳、实现改名 `journal.local.ts`；工厂 `getJournalAdapter()` 是唯一切换点；契约按 store 切不按表切 |
 | 2026-11-27 | M3-2 | 云端表结构：7 张表（多 `routine_items`）+ 28 条 RLS 策略 + 7 条 grant + 4 个 `updated_at` 触发器；`id` 用 text、主键 `(owner_id, id)`；远程适配器只做骨架（29 方法全抛），不写半成品；文档落在 `docs/14-backend.md` |
+| 2026-11-27 | M3-3 | 远程适配器 29 方法真接线（`createRemoteJournalAdapter(client)`，单测注入假 client）；登录骨架 `/login` + `/auth/callback`；`NEXT_PUBLIC_*` 由 `src/lib/supabase/env.ts` 判有效 |
+| 2026-11-28 | M3-4a/M3-4b | 离线写队列：`outbox.ts`（create+update 合并、指数退避、LWW）+ `withOfflineQueue()`（断网 create/delete 排队、**离线不修改**）+ `sync-engine`（启动/上线/30 秒兜底）+ 未同步角标 |
+| 2026-11-28 | M4-1 | PWA：`manifest.ts` + 手写 `sw.js`（导航网络优先、静态缓存优先、不碰写与跨域）+ `/offline` 兜底；只在生产注册 SW |
+| 2026-11-28 | M4-2 | 隐私/条款页 + 「删除我的全部记录」（云端先删行再清本机，并 `clearOutbox()` 否则队列会把删掉的写回来） |
+| 2026-11-29 | M4-3 | 无障碍：跳过导航 + `.tap` 44px（仅粗指针）+ axe 7 页门禁；204 处半透明文字改实色（对比度 4.32/3.19/2.44 → 全过） |
+| 2026-11-29 | M4-4/4b/4c | 部署：Vercel 上线 + Supabase 回调换域名；`NEXT_PUBLIC_*` 控制台不生效 → 改由 `next.config.mjs` 的 `env` 内联（只放 publishable 级）；断网错误形状修复（`describeError`/`isTransportFailure`）；页脚构建号 + SW v4 接管自动刷新 |
+| 2026-11-29 | M4-5 | CI：`.github/workflows/ci.yml`（verify+build / e2e+Chromium），首次运行两 job 全绿；`docs/21` 阶段二总结 |
+| 2026-11-29 | 食物反查（docs/17 #17） | `/nutrition` 支持 `minProtein` / `maxKcal` 两个 URL 条件：`matchesMacroFilter()` 纯函数（每 100g 口径、缺失与 NaN 不放行）；表单 GET、条件写进 URL 可分享；单测 13 条 + e2e 2 条；首页「还不能做什么」删掉这条 |

@@ -96,8 +96,34 @@ export interface Food {
   data: Provenance;
 }
 
-/** 餐食组合中的一项：只存 foodId + 克数，不复制食物字段 */
-export interface MealItem {
+/**
+ * 按营养素反查的条件（「蛋白 ≥ 20g/100g」「热量 ≤ 150kcal/100g」这类问题）。
+ *
+ * 口径一律是**每 100g**，和食物卡片上显示的数字同一口径——否则会出现
+ * 「按份算」和「按 100g 算」两套标准互相打架的问题。
+ * 缺省（undefined / null）表示不加这个条件；`0` 是有效条件（等价于不过滤）。
+ */
+export interface MacroFilter {
+  /** 蛋白 ≥ N 克 / 100g */
+  minProteinPer100g?: number | null;
+  /** 热量 ≤ N kcal / 100g */
+  maxKcalPer100g?: number | null;
+}
+
+/**
+ * 单条食物是否满足反查条件。
+ * 纯函数：不排序、不抛错；数字缺失或 NaN 视为「不满足」而不是「放行」——
+ * 放行会让「蛋白 ≥ 20」的结果里混进没有蛋白数据的条目，比漏掉更误导。
+ */
+export function matchesMacroFilter(food: Food, filter: MacroFilter): boolean {
+  const minProtein = filter.minProteinPer100g;
+  const maxKcal = filter.maxKcalPer100g;
+  if (minProtein != null && !(food.macrosPer100g.proteinG >= minProtein)) return false;
+  if (maxKcal != null && !(food.macrosPer100g.kcal <= maxKcal)) return false;
+  return true;
+}
+
+/** 餐食组合中的一项：只存 foodId + 克数，不复制食物字段 */export interface MealItem {
   foodId: FoodId;
   grams: number;
 }

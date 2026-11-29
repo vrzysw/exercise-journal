@@ -51,6 +51,7 @@ export type {
   FoodCategory,
   FoodId,
   FoodSuitability,
+  MacroFilter,
   MacroPer100g,
   MealItem,
   MealSlot,
@@ -62,6 +63,7 @@ export {
   FOOD_SUITABILITY_LABELS,
   FOOD_SUITABILITY_NOTE,
   MEAL_SLOT_LABELS,
+  matchesMacroFilter,
 } from "./nutrition";
 
 export type {
