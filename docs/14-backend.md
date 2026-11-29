@@ -261,6 +261,19 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 > 根因：在根布局外包一层客户端组件 = 把整棵树塞进客户端边界，客户端导航时旧树残留。
 
 
+## 8.5 时长 0 让离线队列永久卡住（2026-11-30）
+
+线上真实事故，两处根因、都不在"网络"上：
+
+| 症状 | 根因 | 修法 |
+|---|---|---|
+| 断网记一笔、联网后数据页一直显示「待同步 1 条」、页头是「同步中…」不灭，数据页写着 **「上一次没成功：云端拒绝了这条训练记录」** | 界面允许「时长不填」（= 0），而 `workouts` 表上有 `duration_min between 1 and 600`，重放时 insert 被约束直接拒掉；队列按设计**永不出队**（只有网络错误才该退避重试，业务拒绝该暴露给人看） | `src/data/repositories/journal.local.ts` 的 `normalizeDuration()` 与 `remote-journal-adapter.ts` 的 `durationOrNull()`：`<= 0` 一律写 `null`（= 不知道时长），本地与云端口径一致 |
+| 队列只报「云端拒绝了这条训练记录」，查不出是哪条约束 | `upsertWorkout` 把 PostgREST 错误 `return "failed"` 吞掉了，`dispatch()` 只能硬编一句话 | 改成 `await fail("保存训练记录失败", error)`：断网 → `TransportFailure`（可重试）；业务拒绝 → 带 PostgREST 原文抛出，显示在「上一次没成功」那行 |
+
+守门测试：`tests/unit/journal-edit.test.ts`（0 → null、45.6 → 46）、`tests/unit/remote-adapter.test.ts`（upsert 后 `duration_min` 是 `null`；约束错误必须 `rejects.toThrow(/workouts_duration_range/)`，不许吞成 `"failed"`）。
+
+教训一句话：**「不填」和「填 0」在界面上是同一件事，在数据库里是两件事**——收口要在数据层，别指望用户永远不填 0。
+
 ## 9. 验收读数
 
 ### 9.1 M3-2（表结构与 RLS）

@@ -279,6 +279,35 @@ describe("远程适配器：撤销的三态", () => {
     expect(upsert).toBeDefined();
     expect((upsert?.payload as Record<string, unknown>).session_name).toBe("快照");
   });
+
+  // 2026-11-30 线上事故：时长填 0 的那条被云端约束拒掉，队列永久卡在「待同步 1 条」。
+  // 两个修复各钉一条：①写出去之前把 0 归一成 null ②失败必须带上原文，不能只回一个 "failed"。
+  it("时长 0 写出去要变成 null（云端约束是 1–600）", async () => {
+    const { client, calls } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "select") return { data: null };
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    await adapter.restoreWorkout({ ...snapshot, durationMin: 0 });
+    const upsert = calls.find((call) => call.table === "workouts" && call.op === "upsert");
+    expect((upsert?.payload as Record<string, unknown>).duration_min).toBeNull();
+  });
+
+  it("upsert 被云端拒掉时抛出原文，而不是吞成 \"failed\"", async () => {
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "select") return { data: null };
+      if (call.table === "workouts" && call.op === "upsert") {
+        return { error: { message: 'new row violates check constraint "workouts_duration_range"' } };
+      }
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    await expect(adapter.restoreWorkout({ ...snapshot, durationMin: 0 })).rejects.toThrow(
+      /workouts_duration_range/,
+    );
+  });
 });
 
 describe("远程适配器：导入是先清后写", () => {

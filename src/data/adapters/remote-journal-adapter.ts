@@ -236,6 +236,16 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     if (error) await fail("写组次失败", error);
   }
 
+  /**
+   * 时长写进云端前必须归一：表上有 `duration_min between 1 and 600`，
+   * 而界面允许「不填」（= 0）。留着 0 会让 insert 被约束直接拒掉——
+   * 离线队列里那条就永远重放失败（2026-11-30 线上事故的真因）。
+   */
+  function durationOrNull(minutes: number | null | undefined): number | null {
+    if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes <= 0) return null;
+    return Math.round(minutes);
+  }
+
   async function upsertWorkout(uid: string, log: WorkoutLog): Promise<"restored" | "failed"> {
     const { error } = await client.from("workouts").upsert(
       {
@@ -243,7 +253,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         id: log.id,
         date: log.date,
         session_name: log.sessionName,
-        duration_min: log.durationMin,
+        duration_min: durationOrNull(log.durationMin),
         note: log.note,
         revision: log.revision,
         created_at: log.createdAt,
@@ -251,7 +261,10 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       },
       { onConflict: "owner_id,id" },
     );
-    if (error) return "failed";
+    // 这里原来写 `return "failed"`，把约束错误吞成一句空话：
+    // 队列只知道"失败了"，用户只看到"云端拒绝了这条训练记录"，查不出是哪条约束。
+    // 现在原样抛出（断网会变成 TransportFailure，其它错误带 PostgREST 原文）。
+    if (error) await fail("保存训练记录失败", error);
     await saveWorkoutSets(uid, log);
     return "restored";
   }
@@ -393,7 +406,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         id: log.id,
         date: log.date,
         session_name: log.sessionName,
-        duration_min: log.durationMin,
+        duration_min: durationOrNull(log.durationMin),
         note: log.note,
         revision: log.revision,
       });
@@ -423,7 +436,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         .update({
           date: next.date,
           session_name: next.sessionName,
-          duration_min: next.durationMin,
+          duration_min: durationOrNull(next.durationMin),
           note: next.note,
           revision: next.revision,
           updated_at: next.updatedAt,

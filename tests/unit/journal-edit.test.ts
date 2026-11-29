@@ -92,6 +92,28 @@ describe("编辑：updateWorkout 整组替换", () => {
   });
 });
 
+describe("时长 0 要归一成 null（2026-11-30 线上事故）", () => {
+  // 云端表上有 `duration_min between 1 and 600`。界面允许"不填"（= 0），
+  // 如果把 0 原样写到云端，insert 会被约束拒掉，离线队列里那条永远重放失败。
+  // 本地也归一，才能保证"本机看到的"与"云端能存下的"是同一种东西。
+  it("新建时时长填 0 → 存成 null", async () => {
+    const created = await createWorkout({ ...input, durationMin: 0 });
+    expect(created.durationMin).toBeNull();
+    expect((await getWorkoutById(created.id))?.durationMin).toBeNull();
+  });
+
+  it("编辑时时长从 45 改成 0 → 也变 null（不保留旧值）", async () => {
+    const created = await createWorkout(input);
+    const edited = await updateWorkout(created.id, { ...input, durationMin: 0 });
+    expect(edited?.durationMin).toBeNull();
+  });
+
+  it("正常时长保留整数", async () => {
+    const created = await createWorkout({ ...input, durationMin: 45.6 });
+    expect(created.durationMin).toBe(46);
+  });
+});
+
 describe("撤销删除：把整条记录原样放回", () => {
   it("删掉再撤销：id / createdAt / updatedAt / 组次全部一致", async () => {
     const created = await createWorkout(input);

@@ -193,11 +193,22 @@ export async function listDietEntries(): Promise<readonly DietLogEntry[]> {
  * 写
  * ------------------------------------------------------------------ */
 
+/**
+ * 时长的两种"没有值"写法：0 与空白。统一成 null。
+ *
+ * 为什么不是留着 0：云端表上有 `duration_min between 1 and 600` 的约束，
+ * 0 会被 PostgREST 直接拒掉（2026-11-30 的线上事故：断网记一笔时长填 0，
+ * 联网重放永远失败、队列永久卡住）。本地也跟着归一，才不至于"本机能看、云端上传不上去"。
+ */
+function normalizeDuration(value: number): number | null {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return Math.round(value);
+}
+
 export async function createWorkout(input: WorkoutInput): Promise<WorkoutLog> {
   if (!input.date) throw new Error("训练日期不能为空");
   if (!input.sessionName.trim()) throw new Error("训练主题不能为空");
   if (input.sets.length === 0) throw new Error("至少要有一组");
-
   const sets: WorkoutSet[] = input.sets.map((s) => ({
     exerciseId: s.exerciseId,
     reps: s.reps,
@@ -210,7 +221,7 @@ export async function createWorkout(input: WorkoutInput): Promise<WorkoutLog> {
     date: input.date,
     sessionName: input.sessionName.trim(),
     sets,
-    durationMin: input.durationMin,
+    durationMin: normalizeDuration(input.durationMin),
     note: input.note?.trim() ? input.note.trim() : null,
     createdAt: nowIso(),
     updatedAt: nowIso(),
@@ -237,7 +248,7 @@ export async function updateWorkout(id: string, input: WorkoutInput): Promise<Wo
       weightKg: s.weightKg,
       ...(typeof s.rpe === "number" ? { rpe: s.rpe } : {}),
     })),
-    durationMin: input.durationMin,
+    durationMin: normalizeDuration(input.durationMin),
     note: input.note?.trim() ? input.note.trim() : null,
     updatedAt: nowIso(),
     revision: (existing.revision ?? 1) + 1,
