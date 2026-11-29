@@ -248,7 +248,7 @@
   - 为什么 CI 值得单列一步：这之前「提交前跑什么」只写在一个 npm script 里（`precommit`），靠人记得敲；CI 把它变成**服务器每次自动执行**，也让 PR 有门禁。
   - 实测：`npm run verify` exit 0（**348 单测 / 32 文件**）、`npx playwright test` **51 passed**、`build` exit 0（静态页 **264**、首屏共享 **103 kB**）。
   - 偏差 1 条：CI 里跑的是 Chromium 而不是 Edge，因为 ubuntu runner 没有 Edge；本机仍用 Edge（`channel` 因此不能写死）。
-  - 已知限制：GitHub Actions 需要仓库权限与额度，本地无法验证 workflow 真跑起来；第一次推上去后要在 Actions 页面确认两个 job 都是绿的（这条写进了 `docs/21` §4 的「未验证」清单）。
+  - **首次真跑（2026-11-29，push 后自动触发）**：两个 job 全绿 —— `静态检查与单测` 1m17s、`浏览器端到端` 2m24s（[run 46262278480](https://github.com/vrzysw/exercise-journal/actions/runs/46262278480)）。命令按顺序是 `npm ci` → `npm run verify` → `npm run build`，e2e job 先 `npx playwright install --with-deps chromium` 再跑 51 条。
 
 ## 2. 公共接口与数据流变化
 

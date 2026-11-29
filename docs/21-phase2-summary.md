@@ -46,6 +46,7 @@ npx playwright test   # 浏览器端到端
 - 存储与迁移：v1→v2 迁移幂等、坏 JSON 不丢数据、配额满不静默、导入导出往返逐条相等；
 - 内容纪律：所有解剖字段「有出处或全空」、动作要点 ≥3 条、食物 200/200 可追溯到 USDA、每个器械都被动作引用；
 - 无障碍：7 页 axe（只拦 critical/serious）+ 触控 44px + 键盘可完成「记一笔」；
+- CI：push 到 `main` 自动跑 `verify` + `build` + 51 条 e2e（Chromium），首次运行两个 job 全绿（1m17s / 2m24s）；
 - 线上：`/`、`/manifest.webmanifest`、`/sw.js`、`/offline`、`/login`、`/journal/data` 全 200；manifest/SW 在正式域名生效；断网开未访问过的页会落到 `/offline`。
 
 **人工验过、机器还没覆盖的**：
