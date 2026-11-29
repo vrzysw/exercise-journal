@@ -14,7 +14,12 @@
  *   让 SW 也去管会变成两套重试逻辑打架）。
  */
 
-const VERSION = "exercise-shell-v3";
+/**
+ * 版本号：**改了 SW 的行为就升这个字**。
+ * 不升，装过的浏览器不会重新安装 SW（脚本字节没变），
+ * 新逻辑永远到不了老用户手里。v4 = 2026-11-29 自动刷新（配合 ServiceWorkerRegistrar 的 controllerchange）。
+ */
+const VERSION = "exercise-shell-v4";
 // 清单里声明了三个图标，就缓存三个：装到桌面那一刻常常是弱网，
 // 少缓存一个 maskable 就等于让安装流程多一次网络往返（甚至失败）。
 const PRECACHE = [

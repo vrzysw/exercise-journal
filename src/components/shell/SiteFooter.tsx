@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BuildId } from "./BuildId";
 import { ROUTES } from "@/lib/routes";
 
 export function SiteFooter() {
@@ -22,10 +23,8 @@ export function SiteFooter() {
           <Link href={ROUTES.disclaimer} className="tap hover:text-ink">
             免责声明
           </Link>
-          {/* 构建号：线上报了什么错、看到的是哪一版，用它对齐（见 next.config.mjs） */}
-          <span className="font-mono text-[11px]" data-build-id>
-            v0.1 · {process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}
-          </span>
+          {/* 构建号：线上报了什么错、看到的是哪一版，用它对齐（见 components/shell/BuildId.tsx） */}
+          <BuildId />
         </div>
       </div>
     </footer>
