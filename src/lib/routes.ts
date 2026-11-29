@@ -29,6 +29,8 @@ export const ROUTES = {
   journalNew: "/journal/new",
   journalRoutines: "/journal/routines",
   journalData: "/journal/data",
+  /** 训练进度：按动作把历史记录并排比（M4-6），与按日期的列表互补 */
+  journalProgress: "/journal/progress",
   /** 登录页：邮箱魔法链接（M3-3）。没登录也能用，这里只是"要不要把记录放到云端"的入口 */
   login: "/login",
   /** Supabase 魔法链接的落点，只做换会话然后跳回去 */

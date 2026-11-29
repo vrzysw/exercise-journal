@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const start = ["/", "/muscles", "/muscles/pectoralis-major", "/muscles/deltoid", "/equipment", "/equipment/parallel-bars", "/exercises", "/exercises/dip", "/nutrition", "/nutrition/meals/high-protein-lunch", "/nutrition/meals/training-breakfast", "/journal", "/journal/workout", "/journal/workout/demo-workout-1", "/journal/new", "/journal/body", "/journal/diet", "/disclaimer"];
+const start = ["/", "/muscles", "/muscles/pectoralis-major", "/muscles/deltoid", "/equipment", "/equipment/parallel-bars", "/exercises", "/exercises/dip", "/nutrition", "/nutrition/meals/high-protein-lunch", "/nutrition/meals/training-breakfast", "/journal", "/journal/workout", "/journal/workout/demo-workout-1", "/journal/new", "/journal/body", "/journal/diet", "/journal/progress", "/disclaimer"];
 
 const b = await puppeteer.launch({ executablePath: EDGE, headless: true });
 const page = await b.newPage();

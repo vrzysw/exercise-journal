@@ -27,6 +27,7 @@ const PAGES = [
   ["nutrition", "健身用餐", "/nutrition"],
   ["meal-detail", "餐食详情（减脂早餐）", "/nutrition/meals/cut-breakfast"],
   ["journal-new", "记一笔", "/journal/new"],
+  ["journal-progress", "训练进度", "/journal/progress"],
 ];
 
 const stamp = new Date()

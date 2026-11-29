@@ -1,0 +1,335 @@
+import type { IsoDate } from "./common";
+import type { ExerciseId } from "./exercise";
+import type { IsoDateTime } from "./common";
+import { isDemoId } from "./journal";
+import type { LogId, WorkoutLog, WorkoutSet } from "./journal";
+
+/**
+ * 训练进度（M4-6）：从「已经记下来的组次」里算出个人纪录与走势。
+ *
+ * 为什么单独成模块而不是塞进页面：
+ * 这些是纯算术，没有 IO、没有 React，可以拿一堆刁钻的日志（自重、0 次、重复重量、
+ * 同一天两练）直接测；放在组件里就只能靠点页面来验，注释里的每条口径都会慢慢失真。
+ *
+ * 三条口径先说清（它们决定了数字为什么长这样）：
+ *   1. **容量 volume = 重量 × 次数**，自重动作重量填 0 → 容量恒为 0。
+ *      所以自重动作不能比容量，只能比「单组次数」。这不是缺陷，是重量的定义。
+ *   2. **次数 ≤ 0 的组不算数**：记错/手滑留下的 0 次组会把平均值往下拽，
+ *      而它并不是「练了一组」。整组丢掉比修正它安全（修正等于替用户编数据）。
+ *   3. **并列纪录取更早的那一天**：PR 的语义是「第一次做到」，不是「最近一次做到」。
+ */
+
+/** 单组容量：重量 × 次数。任一为非正数都记 0（自重、空杆、0 次）。 */
+export function setVolume(weightKg: number, reps: number): number {
+  if (!Number.isFinite(weightKg) || !Number.isFinite(reps)) return 0;
+  if (weightKg <= 0 || reps <= 0) return 0;
+  return weightKg * reps;
+}
+
+/**
+ * Epley 公式估算 1RM：`w × (1 + reps / 30)`。
+ *
+ * 只在 1–12 次区间给值：次数再多，估算误差会大到没有参考价值，
+ * 与其给个看起来精确的数字，不如给 null 让界面显示「—」。
+ * 另：自重动作（重量 0）也给 null——没有重量就没有 1RM 这回事。
+ */
+export function estimateOneRm(weightKg: number, reps: number): number | null {
+  if (!Number.isFinite(weightKg) || !Number.isFinite(reps)) return null;
+  if (weightKg <= 0 || reps < 1 || reps > 12) return null;
+  // Epley 在 r=1 时会给 1.033w，这在定义上说不通：单次极限就是举起来的那个重量。
+  // 所以 1 次直接返回原重量，其余按公式——这是所有实现都会打的那个补丁。
+  if (reps === 1) return weightKg;
+  return weightKg * (1 + reps / 30);
+}
+
+/** 一次训练里，某一个动作的汇总 */
+export interface ExerciseSession {
+  workoutId: LogId;
+  date: IsoDate;
+  createdAt: IsoDateTime;
+  /** 有效组数（次数 > 0 的组） */
+  setCount: number;
+  /** 总次数 */
+  reps: number;
+  /** 总容量（自重动作恒为 0） */
+  volumeKg: number;
+  /** 负重最大的一组的重量；全自重时为 0 */
+  topSetKg: number;
+  /** 负重最大的那一组做了多少次（PR 卡片上「80 kg × 5」的那个 5） */
+  topSetReps: number;
+  /** 最佳单组容量 */
+  bestSetVolumeKg: number;
+  /** 单组最多做了多少次 */
+  maxReps: number;
+  /** 这一练里最好的 1RM 估算（没有负重或次数超区间时为 null） */
+  estimatedOneRmKg: number | null;
+}
+
+/** 一组数据算不算数（次数正整数、重量有限非负）——单动作与全动作共用同一套规则 */
+function isCountableSet(set: WorkoutSet): boolean {
+  return (
+    Number.isInteger(set.reps) &&
+    set.reps > 0 &&
+    typeof set.weightKg === "number" &&
+    Number.isFinite(set.weightKg) &&
+    set.weightKg >= 0
+  );
+}
+
+/** 把一个动作在某次训练里的所有组抽出来（过滤掉不算数的组） */
+function countableSets(workout: WorkoutLog, exerciseId: ExerciseId): WorkoutSet[] {
+  return workout.sets.filter((s) => isCountableSet(s) && s.exerciseId === exerciseId);
+}
+
+/** 一次训练里所有算数的组（不带动作过滤） */
+function countableSetsOfAll(workout: WorkoutLog): WorkoutSet[] {
+  return workout.sets.filter(isCountableSet);
+}
+
+/**
+ * 单个动作的完整历史，按日期升序（同一天两次训练按 createdAt 排）。
+ * 没有任何有效组时返回空数组——调用方据此显示空态，而不是显示一排 0。
+ */
+export function buildExerciseHistory(
+  workouts: readonly WorkoutLog[],
+  exerciseId: ExerciseId,
+): ExerciseSession[] {
+  const sessions: ExerciseSession[] = [];
+
+  for (const workout of workouts) {
+    // 示例数据（demo- 前缀）不进任何统计。这条口径放在域层而不是各个组件里：
+    // 组件会漏、导出/分享/未来页面会各写一遍，而「80 kg 是示例」算成 PR 是用户会当真的错。
+    if (isDemoId(workout.id)) continue;
+    const sets = countableSets(workout, exerciseId);
+    if (sets.length === 0) continue;
+
+    let reps = 0;
+    let volumeKg = 0;
+    let topSetKg = 0;
+    let topSetReps = 0;
+    let bestSetVolumeKg = 0;
+    let maxReps = 0;
+    let estimatedOneRmKg: number | null = null;
+
+    for (const set of sets) {
+      const weight = set.weightKg;
+      reps += set.reps;
+      const volume = setVolume(weight, set.reps);
+      volumeKg += volume;
+      if (weight > topSetKg) {
+        topSetKg = weight;
+        topSetReps = set.reps;
+      }
+      if (volume > bestSetVolumeKg) bestSetVolumeKg = volume;
+      if (set.reps > maxReps) maxReps = set.reps;
+      const oneRm = estimateOneRm(weight, set.reps);
+      if (oneRm != null && (estimatedOneRmKg == null || oneRm > estimatedOneRmKg)) {
+        estimatedOneRmKg = oneRm;
+      }
+    }
+
+    sessions.push({
+      workoutId: workout.id,
+      date: workout.date,
+      createdAt: workout.createdAt,
+      setCount: sets.length,
+      reps,
+      volumeKg,
+      topSetKg,
+      topSetReps,
+      bestSetVolumeKg,
+      maxReps,
+      // 存**原始值**，不在域层四舍五入：0.5 刻度只属于显示。
+      // 曾经在这里 Math.round(x*2)/2，结果 82.5×6=99.00 与 85×5=99.17 都被舍成 99.0，
+      // 比较时被当成并列，「并列取更早」于是报出更早那天的日期，用户看到的是「没进步」。
+      estimatedOneRmKg,
+    });
+  }
+
+  return sortSessions(sessions);
+}
+
+/** 同一个动作的训练先后：先按训练日，再按「当天几点练的」，最后用 id 兜底 */
+export function compareSessions(a: ExerciseSession, b: ExerciseSession): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  // createdAt 是 ISO 8601 带时区的时间戳：比字符串会在「+08:00」与「Z」混用时排错，
+  // 因为字典序比的是钟面文字而不是时刻。解析失败才退回字符串比较。
+  const ta = Date.parse(a.createdAt);
+  const tb = Date.parse(b.createdAt);
+  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta < tb ? -1 : 1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.workoutId < b.workoutId ? -1 : a.workoutId > b.workoutId ? 1 : 0;
+}
+
+function sortSessions(sessions: ExerciseSession[]): ExerciseSession[] {
+  return sessions.sort(compareSessions);
+}
+
+export interface RecordEntry<T> {
+  value: T;
+  date: IsoDate;
+}
+
+export interface PersonalRecords {
+  /** 单组最大重量；全自重记录时是 null（不是 0） */
+  maxWeight: RecordEntry<number> | null;
+  /** 创下最大重量那一组的次数 */
+  maxWeightReps: number | null;
+  /** 最佳单组容量 */
+  bestSetVolume: RecordEntry<number> | null;
+  /** 单次训练最佳总容量 */
+  bestSessionVolume: RecordEntry<number> | null;
+  /** 单组最多次数（自重动作唯一能比的数） */
+  maxReps: RecordEntry<number> | null;
+  /** 1RM 估算峰值 */
+  bestOneRm: RecordEntry<number> | null;
+  sessions: number;
+  setCount: number;
+  reps: number;
+  volumeKg: number;
+  firstDate: IsoDate | null;
+  lastDate: IsoDate | null;
+}
+
+/**
+ * 从历史里挑出纪录。
+ *
+ * **不依赖调用方排序**：内部先按 `compareSessions` 排一遍副本，再顺序扫。
+ * 这样「只在严格更大时替换」才等价于「并列取更早」——(历史上这里是隐含约定，
+ * 而它是公开函数，导出/分享/图表都能传进倒序数组，顺序一变就会静默取错日期。）
+ */
+export function computePersonalRecords(history: readonly ExerciseSession[]): PersonalRecords {
+  const empty: PersonalRecords = {
+    maxWeight: null,
+    maxWeightReps: null,
+    bestSetVolume: null,
+    bestSessionVolume: null,
+    maxReps: null,
+    bestOneRm: null,
+    sessions: 0,
+    setCount: 0,
+    reps: 0,
+    volumeKg: 0,
+    firstDate: null,
+    lastDate: null,
+  };
+  if (history.length === 0) return empty;
+
+  let maxWeight: RecordEntry<number> | null = null;
+  let maxWeightReps: number | null = null;
+  let bestSetVolume: RecordEntry<number> | null = null;
+  let bestSessionVolume: RecordEntry<number> | null = null;
+  let maxReps: RecordEntry<number> | null = null;
+  let bestOneRm: RecordEntry<number> | null = null;
+  let setCount = 0;
+  let reps = 0;
+  let volumeKg = 0;
+
+  const ordered = sortSessions([...history]);
+
+  for (const session of ordered) {
+    setCount += session.setCount;
+    reps += session.reps;
+    volumeKg += session.volumeKg;
+
+    // topSetKg > 0 才算「举起过重量」；0 是自重的占位值，不进纪录
+    if (session.topSetKg > 0 && (maxWeight == null || session.topSetKg > maxWeight.value)) {
+      maxWeight = { value: session.topSetKg, date: session.date };
+      maxWeightReps = session.topSetReps;
+    }
+    if (
+      session.bestSetVolumeKg > 0 &&
+      (bestSetVolume == null || session.bestSetVolumeKg > bestSetVolume.value)
+    ) {
+      bestSetVolume = { value: session.bestSetVolumeKg, date: session.date };
+    }
+    if (
+      session.volumeKg > 0 &&
+      (bestSessionVolume == null || session.volumeKg > bestSessionVolume.value)
+    ) {
+      bestSessionVolume = { value: session.volumeKg, date: session.date };
+    }
+    if (session.maxReps > 0 && (maxReps == null || session.maxReps > maxReps.value)) {
+      maxReps = { value: session.maxReps, date: session.date };
+    }
+    if (
+      session.estimatedOneRmKg != null &&
+      (bestOneRm == null || session.estimatedOneRmKg > bestOneRm.value)
+    ) {
+      bestOneRm = { value: session.estimatedOneRmKg, date: session.date };
+    }
+  }
+
+  return {
+    maxWeight,
+    maxWeightReps,
+    bestSetVolume,
+    bestSessionVolume,
+    maxReps,
+    bestOneRm,
+    sessions: ordered.length,
+    setCount,
+    reps,
+    // 不做舍入：格子里的「1.3 + 1.3 = 3」那种对不平，就是这么来的。精度交给显示层一次成型。
+    volumeKg,
+    firstDate: ordered[0]?.date ?? null,
+    lastDate: ordered[ordered.length - 1]?.date ?? null,
+  };
+}
+
+/** 进度页一行：练过的动作 + 它的关键读数 */
+export interface TrainedExercise {
+  exerciseId: ExerciseId;
+  sessions: number;
+  setCount: number;
+  volumeKg: number;
+  topSetKg: number;
+  maxReps: number;
+  lastDate: IsoDate;
+}
+
+/**
+ * 练过哪些动作（按最近一次训练倒序）。
+ * 只返回「有有效组」的动作——空动作不该出现在进度页里。
+ */
+export function listTrainedExercises(workouts: readonly WorkoutLog[]): TrainedExercise[] {
+  const byExercise = new Map<ExerciseId, TrainedExercise>();
+  /** 每次训练里一个动作只算一次「练了几次」，用 id 去重 */
+  const seen = new Set<string>();
+
+  for (const workout of workouts) {
+    if (isDemoId(workout.id)) continue;
+    for (const set of countableSetsOfAll(workout)) {
+      const weight = set.weightKg;
+      const key = `${workout.id}::${set.exerciseId}`;
+      const firstInSession = !seen.has(key);
+      if (firstInSession) seen.add(key);
+
+      const current = byExercise.get(set.exerciseId);
+      if (!current) {
+        byExercise.set(set.exerciseId, {
+          exerciseId: set.exerciseId,
+          sessions: 1,
+          setCount: 1,
+          volumeKg: setVolume(weight, set.reps),
+          topSetKg: weight > 0 ? weight : 0,
+          maxReps: set.reps,
+          lastDate: workout.date,
+        });
+        continue;
+      }
+      if (firstInSession) current.sessions += 1;
+      current.setCount += 1;
+      current.volumeKg += setVolume(weight, set.reps);
+      if (weight > current.topSetKg) current.topSetKg = weight;
+      if (set.reps > current.maxReps) current.maxReps = set.reps;
+      if (workout.date > current.lastDate) current.lastDate = workout.date;
+    }
+  }
+
+  // 不舍入：行与总计要在同一种精度上，否则「1.3 + 1.3 = 3」这种对不平会出现在页面上
+  return [...byExercise.values()].sort((a, b) => {
+    if (a.lastDate !== b.lastDate) return a.lastDate < b.lastDate ? 1 : -1;
+    return a.exerciseId < b.exerciseId ? -1 : 1;
+  });
+}

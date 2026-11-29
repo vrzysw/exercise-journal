@@ -11,6 +11,7 @@ const TABS = [
   { href: ROUTES.journalDiet, label: "饮食", en: "Diet" },
   { href: ROUTES.journalBody, label: "身体", en: "Body" },
   { href: ROUTES.journalRoutines, label: "计划", en: "Routine" },
+  { href: ROUTES.journalProgress, label: "进度", en: "Progress" },
   { href: ROUTES.journalData, label: "数据", en: "Data" },
 ] as const;
 
@@ -32,6 +33,7 @@ export function JournalTabs() {
     pathname.startsWith(ROUTES.journalDiet) ||
     pathname.startsWith(ROUTES.journalBody) ||
     pathname.startsWith(ROUTES.journalRoutines) ||
+    pathname.startsWith(ROUTES.journalProgress) ||
     pathname.startsWith(ROUTES.journalData)
       ? null
       : {

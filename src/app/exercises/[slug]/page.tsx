@@ -15,6 +15,7 @@ import {
   resolvePrimaryMuscles,
   resolveSecondaryMuscles,
 } from "@/data/repositories";
+import { ExerciseRecordsLazy } from "@/features/journal/ExerciseRecordsLazy";
 import { ROUTES } from "@/lib/routes";
 
 export async function generateStaticParams() {
@@ -171,6 +172,9 @@ export default async function ExerciseDetailPage({
           </section>
         </div>
       </div>
+
+      {/* 知识与个人数据的唯一交叉点：左边讲怎么做，这里说「我做到多少」 */}
+      <ExerciseRecordsLazy exerciseId={exercise.id} exerciseNameZh={exercise.nameZh} />
 
       <footer className="border-t border-line pt-5">
         <p className="max-w-prose text-[13px] leading-relaxed text-muted">

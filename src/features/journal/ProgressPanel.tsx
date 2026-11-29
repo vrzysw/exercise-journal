@@ -1,0 +1,260 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { ROUTES } from "@/lib/routes";
+import { isDemoId, listTrainedExercises } from "@/domain";
+import {
+  EmptyState,
+  SectionTitle,
+  StatStrip,
+  formatDateShort,
+  formatVolume,
+} from "./Parts";
+import { useWorkouts } from "./useJournal";
+
+/**
+ * 进度页：把所有训练记录按「动作」重新聚一次。
+ *
+ * 为什么值得单独一页：训练日志是按**日期**存的，天然回答「那天练了什么」；
+ * 但练三个月之后真正想知道的是「卧推涨了没有」。这两个问题的切法是正交的，
+ * 挤在一个列表里只会互相妨碍，所以列表页按日期、这里按动作。
+ *
+ * 口径与动作详情页的「你的记录」完全一致（都走 `@/domain` 的 progress 模块），
+ * 唯一差别是这里一次列出所有动作，那边只看一个。
+ */
+
+export interface ProgressExercise {
+  id: string;
+  slug: string;
+  nameZh: string;
+}
+
+export function ProgressPanel({ exercises }: { exercises: readonly ProgressExercise[] }) {
+  const { items: workouts, loading } = useWorkouts();
+
+  const { real, demoWorkouts } = useMemo(
+    () => ({
+      real: workouts.filter((w) => !isDemoId(w.id)),
+      demoWorkouts: workouts.filter((w) => isDemoId(w.id)).length,
+    }),
+    [workouts],
+  );
+
+  const rows = useMemo(() => listTrainedExercises(real), [real]);
+
+  const totals = useMemo(() => {
+    return rows.reduce(
+      (acc, row) => ({
+        setCount: acc.setCount + row.setCount,
+        volumeKg: acc.volumeKg + row.volumeKg,
+      }),
+      { setCount: 0, volumeKg: 0 },
+    );
+  }, [rows]);
+
+  const nameOf = useMemo(() => {
+    const map = new Map(exercises.map((e) => [e.id, e]));
+    return (id: string) => map.get(id) ?? null;
+  }, [exercises]);
+
+  const weeks = useMemo(() => countRecentWeeks(real, 12), [real]);
+
+  return (
+    <div className="flex flex-col gap-7">
+      {/*
+        加载中不显示 0：那是编出来的读数（用户真有 30 组，先被告知 0 组再跳变）。
+        统一显示 —，让「还没有数据」和「还在读」在视觉上说得清。
+      */}
+      <StatStrip
+        items={[
+          { label: "个动作有记录", value: loading ? "—" : rows.length },
+          { label: "组", value: loading ? "—" : totals.setCount },
+          {
+            label: "总容量",
+            value: loading ? "—" : formatVolume(Math.round(totals.volumeKg)),
+          },
+          { label: "次训练", value: loading ? "—" : real.length },
+        ]}
+      />
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle
+          index="01"
+          label="按动作看进度"
+          en="By exercise"
+          aside={loading ? "" : `${rows.length} 个动作`}
+        />
+        {loading ? (
+          <p className="py-6 text-center text-[12px] text-muted">读取本地日志…</p>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title="还没有可以比较的训练记录"
+            hint={
+              demoWorkouts > 0
+                ? "库里那几条是示例数据，不计入进度。记下你自己的第一次训练后，这里会按动作列出最大重量与总容量。"
+                : "记下第一次真实训练，这里就会按动作列出最大重量与总容量；同一个动作练过两次以上，才看得出涨没涨。"
+            }
+          />
+        ) : (
+          <div
+            className="overflow-x-auto"
+            // 手机上表格横向溢出时，键盘/读屏用户也要能滚进来（overflow 容器默认不可聚焦）
+            tabIndex={0}
+            role="group"
+            aria-label="训练进度表，内容较宽时可横向滚动"
+          >
+            <table className="w-full min-w-[560px] border-collapse text-left" data-progress-table>
+              <caption className="sr-only">
+                按动作汇总的训练进度：最近一次日期、练了几次、单组最大重量、单组最多次数、累计容量
+              </caption>
+              <thead>
+                <tr className="border-b border-line font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <th scope="col" className="py-2 pr-3 font-normal">
+                    动作
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-normal">
+                    最近一次
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    练了几次
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    最大重量
+                  </th>
+                  <th scope="col" className="hidden py-2 pr-3 text-right font-normal sm:table-cell">
+                    单组最多次数
+                  </th>
+                  <th scope="col" className="hidden py-2 text-right font-normal sm:table-cell">
+                    累计容量
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const exercise = nameOf(row.exerciseId);
+                  return (
+                    <tr key={row.exerciseId} className="border-b border-line/60 align-baseline">
+                      <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                        {exercise ? (
+                          <Link
+                            href={ROUTES.exercise(exercise.slug)}
+                            className="text-[13px] text-ink transition-colors hover:text-accent"
+                          >
+                            {exercise.nameZh}
+                          </Link>
+                        ) : (
+                          // 动作库里查不到的 id（历史数据、导入的旧记录）也要照样显示，不能整行消失
+                          <span className="text-[13px] text-muted">{row.exerciseId}</span>
+                        )}
+                      </th>
+                      <td className="py-2.5 pr-3 font-mono text-[11px] text-muted">
+                        {formatDateShort(row.lastDate)}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-mono text-[11px] text-ink">
+                        {row.sessions}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-mono text-[11px] text-ink">
+                        {row.topSetKg > 0 ? `${row.topSetKg} kg` : "自重"}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-mono text-[11px] text-ink">
+                        {row.maxReps} 次
+                      </td>
+                      <td className="py-2.5 text-right font-mono text-[11px] text-muted">
+                        {row.volumeKg > 0 ? formatVolume(Math.round(row.volumeKg)) : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {/* 窄屏上表格是横向滚动的：得先说出来，否则用户以为「就这两列」 */}
+        {!loading && rows.length > 0 && (
+          <p className="text-[10px] text-muted sm:hidden">这张表有 6 列，左右滑动看全。</p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle index="02" label="最近 12 周训练频率" en="Frequency" aside={`${weeks.reduce((s, w) => s + w.count, 0)} 次`} />
+        <WeeklyBars weeks={weeks} />
+      </section>
+
+      <p className="text-[11px] leading-relaxed text-muted">
+        进度只按「次数与重量」这两个你自己填的数算，不含体感与心率。示例数据不计入。
+        容量 = 重量 × 次数，所以自重动作的容量是 0——那不是没练，是没有重量可乘。
+      </p>
+    </div>
+  );
+}
+
+interface WeekBucket {
+  /** 周一日期 YYYY-MM-DD */
+  startIso: string;
+  count: number;
+}
+
+/**
+ * 最近 N 周（周一起算）的训练次数。
+ *
+ * 之所以不写进存储：这类统计一旦落盘，删一条记录不同步更新就会对不上，
+ * 派生永远是对的、缓存字段会撒谎（和「今日状态」同一条理由）。
+ */
+function countRecentWeeks(
+  workouts: readonly { date: string }[],
+  weekCount: number,
+): WeekBucket[] {
+  const todayWeekdayIndex = (new Date().getDay() + 6) % 7; // 周一 = 0
+  const monday = new Date();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - todayWeekdayIndex);
+
+  const buckets: WeekBucket[] = [];
+  for (let i = weekCount - 1; i >= 0; i -= 1) {
+    const start = new Date(monday);
+    start.setDate(start.getDate() - i * 7);
+    buckets.push({ startIso: start.toLocaleDateString("sv-SE"), count: 0 });
+  }
+
+  for (const workout of workouts) {
+    const day = new Date(`${workout.date}T00:00:00`);
+    if (Number.isNaN(day.getTime())) continue;
+    const diffDays = Math.floor((monday.getTime() - day.getTime()) / (24 * 60 * 60 * 1000));
+    if (diffDays < 0) continue; // 未来的日期不进统计
+    const index = buckets.length - 1 - Math.floor(diffDays / 7);
+    if (index < 0 || index >= buckets.length) continue;
+    buckets[index].count += 1;
+  }
+
+  return buckets;
+}
+
+function WeeklyBars({ weeks }: { weeks: readonly WeekBucket[] }) {
+  const peak = Math.max(0, ...weeks.map((w) => w.count));
+  // 柱子的比例尺至少为 1，避免全 0 时除零；但文案要说真话（0 次时不许写「最多一周 1 次」）
+  const scale = Math.max(1, peak);
+  const total = weeks.reduce((sum, w) => sum + w.count, 0);
+
+  return (
+    <figure data-weekly-weeks={weeks.length}>
+      {/* 柱子限宽：12 根摊满 1140px 会变成 12 块砖，读不出「哪周在练」 */}
+      <div className="flex h-[72px] items-end justify-between gap-2 border-b border-line" aria-hidden>
+        {weeks.map((week) => (
+          <div key={week.startIso} className="flex h-full w-full max-w-[36px] flex-col justify-end">
+            <div
+              className={week.count === 0 ? "w-full bg-muted/30" : "w-full bg-accent/70"}
+              style={{ height: week.count === 0 ? 3 : `${Math.round((week.count / scale) * 100)}%` }}
+            />
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-1.5 flex items-baseline justify-between font-mono text-[10px] text-muted">
+        <span>{formatDateShort(weeks[0]?.startIso ?? "")} 起</span>
+        <span>
+          共 {total} 次{peak > 0 ? ` · 最多一周 ${peak} 次` : ""}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}

@@ -18,6 +18,7 @@ const PAGES = [
   { path: "/nutrition", name: "用餐" },
   { path: "/journal", name: "日志概览" },
   { path: "/journal/data", name: "数据与备份" },
+  { path: "/journal/progress", name: "训练进度" },
   { path: "/privacy", name: "隐私说明" },
   // /offline 是断网时唯一能到的页：它自己要是读不了，兜底就白做了
   { path: "/offline", name: "离线兜底页" },

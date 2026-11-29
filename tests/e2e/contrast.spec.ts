@@ -24,11 +24,51 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** 量一个元素的「文字色 / 背景色」对比度 */
+/**
+ * 量一个元素的「文字色 / 有效背景色」对比度。
+ *
+ * 两个坑（M4-6 都踩过）：
+ *   · `getComputedStyle(el).backgroundColor` 对大多数链接是透明的，直接算会报 1.00:1 的假红；
+ *   · 激活态标签页用 `rgba(accent, 0.08)` 的半透明底，只取 RGB 会把「文字色」当成「底色」——
+ *     必须把半透明层逐层叠到真正的页面底色上，才是人眼看到的那块颜色。
+ */
 async function measure(locator: import("@playwright/test").Locator) {
   const { color, background } = await locator.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { color: cs.color, background: cs.backgroundColor };
+    const parse = (value: string) => {
+      const m = /rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(value);
+      if (!m) return null;
+      return {
+        r: Number(m[1]),
+        g: Number(m[2]),
+        b: Number(m[3]),
+        a: m[4] === undefined ? 1 : Number(m[4]),
+      };
+    };
+
+    // 从页面底色开始，把祖先到自己的半透明层一层层叠上去
+    const layers: { r: number; g: number; b: number; a: number }[] = [];
+    let node: HTMLElement | null = el as HTMLElement;
+    while (node) {
+      const parsed = parse(getComputedStyle(node).backgroundColor);
+      if (parsed && parsed.a > 0) layers.push(parsed);
+      node = node.parentElement;
+    }
+    layers.reverse();
+
+    let base = { r: 11, g: 11, b: 12 }; // --bg 的兜底值：真·页面底色总是不透明的
+    for (const layer of layers) {
+      base = {
+        r: layer.r * layer.a + base.r * (1 - layer.a),
+        g: layer.g * layer.a + base.g * (1 - layer.a),
+        b: layer.b * layer.a + base.b * (1 - layer.a),
+      };
+    }
+
+    const text = parse(getComputedStyle(el).color) ?? { r: 0, g: 0, b: 0, a: 1 };
+    return {
+      color: `rgb(${Math.round(text.r)}, ${Math.round(text.g)}, ${Math.round(text.b)})`,
+      background: `rgb(${Math.round(base.r)}, ${Math.round(base.g)}, ${Math.round(base.b)})`,
+    };
   });
   return { color, background, ratio: contrast(color, background) };
 }
@@ -100,5 +140,27 @@ test.describe("实心按钮/激活态：字必须看得见", () => {
     expect(d.color, `「删除我的全部记录」文字色与底色相同（${d.color} / ${d.background}）`).not.toBe(d.background);
     // 删除是危险动作：它用 --danger 描边/文字，底色仍是 surface，所以 4.5:1 的正文线也扛得住
     expect(d.ratio, `「删除我的全部记录」对比度只有 ${d.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  });
+
+  test("进度页：空态文案与标签页的对比度（M4-6 新增页面）", async ({ page }) => {
+    // 空库进页面：这时页面只有文字，没有表格与图形，正好检查最容易被写成 text-muted/50 的那几行
+    await page.goto("/journal/progress");
+
+    const emptyTitle = page.getByText("还没有可以比较的训练记录").first();
+    await expect(emptyTitle).toBeVisible();
+    const e = await measure(emptyTitle);
+    expect(e.color, `「还没有可以比较的训练记录」文字色与底色相同（${e.color} / ${e.background}）`).not.toBe(e.background);
+    expect(e.ratio, `「还没有可以比较的训练记录」对比度只有 ${e.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+
+    // 新浏览器里日志页会播种三条示例训练，所以空态说明是「库里那几条是示例数据…」这一支
+    const hint = page.getByText(/库里那几条是示例数据/).first();
+    await expect(hint).toBeVisible();
+    const h = await measure(hint);
+    expect(h.ratio, `空态说明文字对比度只有 ${h.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+
+    const activeTab = page.getByRole("link", { name: /进度/ }).first();
+    await expect(activeTab).toBeVisible();
+    const t = await measure(activeTab);
+    expect(t.ratio, `「进度」标签页对比度只有 ${t.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
   });
 });

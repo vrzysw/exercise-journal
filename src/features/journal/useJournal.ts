@@ -73,3 +73,30 @@ export function useDietEntries() {
 
   return { items, loading, reload };
 }
+
+/**
+ * 只读、**不播种**的训练记录。
+ *
+ * 为什么要单独一个：`useWorkouts` 会先 `ensureSeeded()`——在日志页那是应该的，
+ * 但动作详情页属于知识库，用户只是来查一个动作怎么做，不该顺手往 localStorage 里
+ * 塞三条示例训练。查资料留下数据，是那种「用着用着就被污染」的小毛病。
+ */
+export function useStoredWorkouts() {
+  const [items, setItems] = useState<readonly WorkoutLog[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const next = await listWorkouts();
+      if (!alive) return;
+      setItems(next);
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return { items, loading };
+}

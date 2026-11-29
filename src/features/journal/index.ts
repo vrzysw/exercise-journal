@@ -10,6 +10,7 @@ export { FoodPicker } from "./FoodPicker";
 export { RoutineForm } from "./RoutineForm";
 export { RoutinesPanel } from "./RoutinesPanel";
 export { DataTransferPanel } from "./DataTransferPanel";
+export { ProgressPanel } from "./ProgressPanel";
 export { MigrateToCloud } from "./MigrateToCloud";
 export { OutboxPanel } from "./OutboxPanel";
 export { StorageNotice } from "./StorageNotice";

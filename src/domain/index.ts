@@ -77,3 +77,17 @@ export type {
   WorkoutSet,
 } from "./journal";
 export { DEMO_ID_PREFIX, EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, isDemoId } from "./journal";
+
+export type {
+  ExerciseSession,
+  PersonalRecords,
+  RecordEntry,
+  TrainedExercise,
+} from "./progress";
+export {
+  buildExerciseHistory,
+  computePersonalRecords,
+  estimateOneRm,
+  listTrainedExercises,
+  setVolume,
+} from "./progress";
