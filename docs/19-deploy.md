@@ -71,12 +71,47 @@ git push -u origin main
 
 推送成功后可以用这条核对：`git ls-remote origin -h refs/heads/main`，输出应等于 `git rev-parse HEAD`。
 
+### 3.2 部署侧：`NEXT_PUBLIC_*` 在 Vercel 上没被内联怎么办（2026-11-29 实测）
+
+现象：控制台里两个变量都配成了 `Config` / `Production`，Redeploy 也 `Ready`，但线上 `/login` 仍显示「还没配置 Supabase」。
+
+诊断（不用登录 Vercel，直接看线上产物）：
+
+```bash
+# 1. 抓首页 HTML，拿到 /login 的 chunk 文件名
+curl -sS -x http://127.0.0.1:7897 https://<域名>/login | grep -o '/_next/static/chunks/app/login/page-[a-z0-9]*\.js'
+# 2. 看这个 chunk 里变量是字面量还是运行时查表
+curl -sS -x http://127.0.0.1:7897 https://<域名>/_next/static/chunks/app/login/page-XXXX.js | grep -o 'sb_publishable_[A-Za-z0-9_-]\{6\}'
+```
+
+| chunk 里的形态 | 含义 |
+|---|---|
+| `let a = "https://xxx.supabase.co"` | 已内联 ✅ |
+| `r=(null!=(i=l.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)?i:"")` | **没有内联** ❌ 浏览器读不到，`hasSupabaseEnv()` 恒为 false |
+
+当时的实况：URL 内联了、ANON KEY 没内联（同一个文件里两种形态并存），所以线上一直是「本机模式」。换类型、补存、清缓存 Redeploy 都没改善。
+
+兜底办法（本项目采用）：把两个**公开值**写进 `next.config.mjs` 的 `env` 字段——
+
+```js
+env: {
+  NEXT_PUBLIC_SUPABASE_URL: "https://<ref>.supabase.co",
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_…",
+}
+```
+
+理由：这两个值**本来就要进浏览器**（URL 谁都能看，publishable key 的权限由 RLS 兜底），部署后的 JS 包里本来就有字面量，写进仓库不构成新暴露。`next.config.mjs` 的 `env` 是确定性内联，不依赖控制台的 Secret/Config 类型。代价：轮换 key 时要改代码（而不是只改控制台）。
+
+**这条只适用于 publishable 级别。** `sb_secret_…` / service_role 永远不进 `next.config.mjs`、不进任何仓库文件。
+
+部署后验收（两条都要中）：chunk 哈希变了 + chunk 里出现 `sb_publishable_` 字面量 + `/login` HTML 里没有 `data-login-unconfigured`。
+
 ## 4. 步骤 B：Vercel 导入
 
 1. <https://vercel.com/new> → 选刚推上去的仓库 → Import。
 2. Framework 会自动识别为 **Next.js**，构建命令 `npm run build`、输出 `.next`（默认值就对）。
 3. Node 版本选 **20.x 或更高**（Supabase SDK 需要 fetch / TextEncoder）。
-4. **Environment Variables** 里填 §2 的前两个变量（Production + Preview 都填）。
+4. **Environment Variables** 里填 §2 的前两个变量（Production + Preview 都填）。若控制台写法不生效（见 §3.2），改由 `next.config.mjs` 的 `env` 提供。
 5. Deploy。
 6. **确认它成了**：部署成功页给出一个 `https://<项目名>.vercel.app`，打开首页能看到「先读懂身体，再动。」
 

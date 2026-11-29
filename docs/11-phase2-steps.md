@@ -236,7 +236,8 @@
   - 顺带落地上一轮的 Q4/Q6/Q8：`/offline` 纳入 axe 巡检（`a11y.spec.ts` 的 `PAGES` 加一条）；`MacroRow` 的读屏文案从「每 / 100g」改成「每 100 克」（可见那半标 `aria-hidden`，避免念成两遍）。
   - 实测（2026-11-28）：`npm run verify` exit 0（**320 单测 / 30 文件**）；`npx playwright test` **51 passed / 1.3 m**（axe 8 页 + 3 触控 + 2 键盘 + 38 其他）；`build` exit 0（First Load JS shared **103 kB**）。
   - 线上抽检（2026-11-28，真部署 `https://exercise-journal.vercel.app`，经本机代理访问）：`/`、`/manifest.webmanifest`、`/sw.js`、`/offline`、`/login`、`/journal/data` 全部 **200**；首页 h1「先读懂身体，再动。」；manifest `name/short_name/start_url=/ /display=standalone/theme_color=#0B0B0C` + 三个 icon（192 any / 512 any / 512 maskable）；`sw.js` 是 `exercise-shell-v3` 且含 `/offline`；**Service Worker 已在正式域名上注册**（scope `https://exercise-journal.vercel.app/`）；真断网后打开没访问过的 `/privacy` → 地址变 `/offline`、h1「现在连不上网」——**兜底链路在生产环境成立**。
-  - 线上缺口（如实记）：`/login` 的 `data-login-unconfigured` 仍在 DOM 里（`hasSupabaseEnv()` 为 false）→ **Vercel 上还没配那两个 `NEXT_PUBLIC_*` 环境变量**，所以线上是「本机模式」，云端登录要到补完变量 + Redeploy 之后才算验收完。
+  - 线上缺口（已解决，2026-11-29）：`/login` 的 `data-login-unconfigured` 起初仍在 DOM 里（`hasSupabaseEnv()` 为 false）——根因是 Vercel 控制台里 `NEXT_PUBLIC_SUPABASE_ANON_KEY` 没被内联进客户端包（chunk 里是 `l.env.NEXT_PUBLIC_SUPABASE_ANON_KEY` 的运行时查表写法，而同文件的 URL 已经是字面量）。改类型 / 补存 / 清缓存 Redeploy 都没用 → **改用 `next.config.mjs` 的 `env` 字段注入这两个公开值**（提交 `d96e957`）。修后线上 `/login` 的 `unconfigured = 0`、chunk 里出现 `sb_publishable_…` 字面量。诊断与兜底写进 `docs/19` §3.2。
+  - 线上仍未验：**真登录一次**（邮箱点链接 → 回来变云端模式 → 数据来自云端 → 迁移卡片出现 → 退出回本机），以及断网演练最后两项（「待同步 1」→ 清零）。
   - 偏差 2 条：①施工图写的文件名是 `docs/13/14`，实际被 adapter 与 backend 占了，改用 `docs/19/20`；②线上抽检从本机做必须走本地代理（直连 `*.vercel.app` 会 21 s 超时），这条已写进 `docs/19` §3.1。
   - 等用户：Vercel → Settings → Environment Variables 补 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`（Production）→ Redeploy → 再按 `docs/19` §5 把 Supabase 的 Site URL / Redirect URLs 换成 `https://exercise-journal.vercel.app`（保留 localhost 两条）。
 
