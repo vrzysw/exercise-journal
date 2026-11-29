@@ -136,6 +136,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **无障碍与性能**（axe 守门、半透明文字为什么不合格、44px 触控策略）→ [docs/18-a11y.md](docs/18-a11y.md) | ✅ |
 | — | **部署**（Vercel / 自托管、env 清单、Supabase 回调换域名、部署后 7 条验收）→ [docs/19-deploy.md](docs/19-deploy.md) | ✅ 文档完成，等真机部署 |
 | — | **运维手册**（RLS 串号、配额满、迁移失败、队列卡住、缓存旧版本怎么处置）→ [docs/20-runbook.md](docs/20-runbook.md) | ✅ |
+| — | **阶段二总结**（做到哪、验到什么程度、九个坑、下一步最值的六件事）→ [docs/21-phase2-summary.md](docs/21-phase2-summary.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
@@ -162,7 +163,10 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-1 | PWA：`manifest.ts`（standalone + 三图标）+ 手写 `public/sw.js`（导航网络优先 / 静态缓存优先 / 不碰写与跨域）+ `/offline` 兜底页；e2e 含真断网 `reload()` | ✅ |
 | M4-2 | 隐私与条款：`/privacy`（存哪 / 谁能看 / 怎么删，逐条对应实现）+ `/terms`；「删除我的全部记录」在云端模式下真删云端行再清本机 | ✅ |
 | M4-3 | 无障碍：跳过导航 + 44px 触控目标（仅粗指针）+ axe 扫 7 页；对比度把 204 处半透明文字改实色（原本 7 页全红） | ✅ |
-| M4-4 | 部署与运维文档：Vercel 步骤 + env 清单 + 部署后 7 条验收 + 9 类故障的运维手册（真机部署等你推仓库） | 🚧 文档完成 |
+| M4-4 | 部署与运维：Vercel 上线（`https://exercise-journal.vercel.app`）+ env 清单 + 部署后 7 条验收 + 9 类故障的运维手册；线上登录可用、PWA 与兜底页在正式域名验过 | ✅ |
+| M4-4b | 断网错误形状修复：`describeError` + `isTransportFailure`（`[object Object]` 与「认不出网络错误」两个真 bug） | ✅ |
+| M4-4c | 构建号（页脚 `v0.1 · <hash>`）+ SW v4 接管自动刷新（解决「线上修好了、浏览器还跑旧 JS」） | ✅ |
+| M4-5 | CI（`.github/workflows/ci.yml`：verify + build + e2e）+ 阶段二总结（[docs/21](docs/21-phase2-summary.md)） | ✅ |
 
 ## 日志数据存在哪
 

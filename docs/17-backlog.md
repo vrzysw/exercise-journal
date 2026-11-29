@@ -70,7 +70,7 @@
 |---|---|---|---|
 | 25 | 历史列表改用真正的 `<table>` + `<th scope>` | 现在训练/体重/饮食历史是 div 网格（`grid` 布局）：语义上不是表格，读屏听到的是「一堆 div」。改成真表格要重排移动端（表格横向滚动或卡片化） | 先做一页（体重历史）做对比：真表格 vs `role="table"`，量读屏播报与 390 视口是否溢出，再决定全站铺不铺 |
 | 26 | 把 axe 只拦 critical 提到也拦 moderate | 现在只拦 critical/serious；moderate 里主要是「标题层级跳级」「链接文字重复」这类，一次性收紧会摊出几十条历史欠账 | 先跑一次 `moderate` 全量并记账，按页分批修完再升级门禁 |
-| 27 | CI（GitHub Actions 跑 verify + e2e） | 仓库还在本地、没有 remote；建了 workflow 也没有触发器。`precommit` 只能靠人记得敲 | 推上 GitHub 后加一个 `ci.yml`：`npm ci` → `npm run verify` → `npm run build` → `npx playwright test`（用 `npx playwright install --with-deps msedge` 或换用 chromium 镜像） |
+| 27 | ~~CI（GitHub Actions 跑 verify + e2e）~~ **已落地（M4-5）** | 仓库已推上 GitHub，`.github/workflows/ci.yml` 两个 job（verify+build / e2e+Chromium）已提交 | 剩下的只是「第一次跑通并看一次绿」；若要矩阵化再按 Node 版本 / 浏览器展开 |
 | 28 | 自定义域名 / staging 环境 | 目前只有 Vercel 默认域名；自定义域名要备案（国内）或 DNS 托管，staging 要先有第二个 Supabase 项目 | 先定域名与 DNS，再在 Vercel Domains 加 A/CNAME；staging 用 `PREVIEW_*` 变量指向第二个项目，并把 `Site URL`/`Redirect URLs` 加一条 preview 通配 |
 
 ## 九、断网演练暴露的增量（M4-4b 新增）

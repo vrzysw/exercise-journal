@@ -239,8 +239,16 @@
   - 线上缺口（已解决，2026-11-29）：`/login` 的 `data-login-unconfigured` 起初仍在 DOM 里（`hasSupabaseEnv()` 为 false）——根因是 Vercel 控制台里 `NEXT_PUBLIC_SUPABASE_ANON_KEY` 没被内联进客户端包（chunk 里是 `l.env.NEXT_PUBLIC_SUPABASE_ANON_KEY` 的运行时查表写法，而同文件的 URL 已经是字面量）。改类型 / 补存 / 清缓存 Redeploy 都没用 → **改用 `next.config.mjs` 的 `env` 字段注入这两个公开值**（提交 `d96e957`）。修后线上 `/login` 的 `unconfigured = 0`、chunk 里出现 `sb_publishable_…` 字面量。诊断与兜底写进 `docs/19` §3.2。
   - 线上仍未验：**真登录一次**（邮箱点链接 → 回来变云端模式 → 数据来自云端 → 迁移卡片出现 → 退出回本机），以及断网演练最后两项（「待同步 1」→ 清零）。
   - **M4-4b（2026-11-29，断网演练抓到的真 bug）**：线上登录已成功；但登录后断网保存提示「保存训练记录失败（**\[object Object\]**）」，而且记录既不进队列也不落本机。根因两层：① `fail()` 用 `String(cause)` 描述 PostgREST 的空壳错误 `{message:"",details:"",hint:"",code:""}` → 只得到 `[object Object]`；② 包装成普通 `Error` 后 `isNetworkError` 认不出是网络问题，于是队列不接手。修法：新增 `src/data/sync/transport-error.ts`（`describeError` 兜底链 + `isTransportFailure`，后者把「有 `code` 字段但为空且无 HTTP status」判为传输失败）+ 远程适配器 `fail()` 命中时抛 `TransportFailure`；顺带把四个 `delete*` 从 `return !error` 改成抛错（否则断网删除同样分不清）。守门：`tests/unit/transport-error.test.ts` 19 条、`remote-adapter.test.ts` 新增 4 条。读数：**345 单测 / 31 文件**、`playwright` **51 passed / 1.4 m**、`build` 103 kB 不变；红验证（退回 `String(cause)` + 改坏空 code 判据）→ 5 failed，还原后全绿。
+  - **M4-4c（2026-11-29，为什么「修好了用户还看到旧报错」）**：线上产物核对确认 `/_next/static/chunks/4449-*.js` 已含新代码（`未知错误` / `TransportFailure`），但用户浏览器仍在跑部署前的旧 chunk，界面因此停留在旧文案上——**双方都没错，缺的是「怎么确认对方看到的是哪一版」**。补两件事：① `next.config.mjs` 注入 `NEXT_PUBLIC_BUILD_ID`（Vercel 上用 `VERCEL_GIT_COMMIT_SHA`，本地退回 `git rev-parse --short HEAD`），页脚渲染 `v0.1 · <hash>`（`src/components/shell/BuildId.tsx`：`next.config` 的 `env` 只内联客户端包，SSR 阶段是空值，所以等挂载后再显示，初始 `…` 避免 hydration 不一致）；② `public/sw.js` 升到 `exercise-shell-v4`，`ServiceWorkerRegistrar` 监听 `controllerchange`——**本来就有 controller 时才自动刷新一次**（首次安装不刷新）。守门 `tests/unit/build-id.test.ts` 3 条。用户复测截图确认页脚显示 `v0.1 · e10d958`、断网落到 `/offline`，构建号纪律成立。
+  - **仍未取到的读数（如实记账）**：断网云端记一笔后的「待同步 n」与联网后的清零，用户判断「应该是可以了」但没有回贴这两个数字；`docs/11` 的 M3-4 因此保持 `[~]`，M4-4 记「线上链路已验、队列读数待补」。
   - 偏差 2 条：①施工图写的文件名是 `docs/13/14`，实际被 adapter 与 backend 占了，改用 `docs/19/20`；②线上抽检从本机做必须走本地代理（直连 `*.vercel.app` 会 21 s 超时），这条已写进 `docs/19` §3.1。
   - 等用户：Vercel → Settings → Environment Variables 补 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`（Production）→ Redeploy → 再按 `docs/19` §5 把 Supabase 的 Site URL / Redirect URLs 换成 `https://exercise-journal.vercel.app`（保留 localhost 两条）。
+- [x] **M4-5 阶段二收尾：CI 工作流 + 总结文档**（施工图外插入步，`docs/17` #27 的前置「仓库已在 GitHub」已满足）。
+  - 交付：`.github/workflows/ci.yml`（两个 job：`verify` 跑 `npm ci` → `npm run verify` → `npm run build`；`e2e` 装 `--with-deps chromium` 后跑 `npx playwright test`，失败时上传 `playwright-report/` 与 `test-results/`；`concurrency` 按分支取消旧跑）；`playwright.config.ts` 改成**按环境选通道**（本机 `msedge`、CI 用自带 Chromium，并把 `reuseExistingServer`/`forbidOnly` 跟着 `CI` 走）；`docs/21-phase2-summary.md`（10 节交接文档：里程碑表、最终数字、**已验证 / 未验证的诚实边界**、三层架构与两条缝、内容纪律、九个坑的对照表、从哪读起、下一步最值的六件事）。
+  - 为什么 CI 值得单列一步：这之前「提交前跑什么」只写在一个 npm script 里（`precommit`），靠人记得敲；CI 把它变成**服务器每次自动执行**，也让 PR 有门禁。
+  - 实测：`npm run verify` exit 0（**348 单测 / 32 文件**）、`npx playwright test` **51 passed**、`build` exit 0（静态页 **264**、首屏共享 **103 kB**）。
+  - 偏差 1 条：CI 里跑的是 Chromium 而不是 Edge，因为 ubuntu runner 没有 Edge；本机仍用 Edge（`channel` 因此不能写死）。
+  - 已知限制：GitHub Actions 需要仓库权限与额度，本地无法验证 workflow 真跑起来；第一次推上去后要在 Actions 页面确认两个 job 都是绿的（这条写进了 `docs/21` §4 的「未验证」清单）。
 
 ## 2. 公共接口与数据流变化
 

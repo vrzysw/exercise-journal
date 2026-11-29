@@ -1,0 +1,73 @@
+name: CI
+
+# 阶段二收尾（M4-5）：把「提交前要跑什么」从人的记忆里搬到服务器上。
+#
+# 分两个 job 而不是一个：
+#   - verify：lint / typecheck / 数据校验 / 单测 / 构建 —— 快，几十秒；
+#   - e2e：装 Playwright + Chromium + 真跑 51 条浏览器用例 —— 慢（约 2 分钟）。
+# 分开的好处是：单测挂了不用等 e2e；e2e 挂了也能一眼看出「编译是过的」。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: 静态检查与单测
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: lint + typecheck + check:data + 单测
+        run: npm run verify
+
+      - name: 生产构建
+        run: npm run build
+
+  e2e:
+    name: 浏览器端到端
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      # CI 里用 Playwright 自带 Chromium（runner 上没有 Edge）。
+      # playwright.config.ts 会看 CI 环境变量切浏览器通道。
+      - name: 安装 Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 跑 e2e
+        run: npx playwright test
+
+      - name: 失败时带走报告
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
