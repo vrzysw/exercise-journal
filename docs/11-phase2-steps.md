@@ -184,7 +184,7 @@
   - 偏差 ② e2e 没加登录用例（同上原因）；页面行为与 M2-6 完全一致，31 条 e2e 沿用。
   - 偏差 ③ 迁移卡片当时没做，已在 M3-4b 补上（`MigrateToCloud.tsx`）。
   - 真库联调（已完成）：SMTP 走 QQ 邮箱（`smtp.qq.com:465`），踩掉两个坑——① Supabase 的 SMTP **Username 必须是完整邮箱**（当时填成了显示名 `Exercise`，QQ 回 `535 Login fail…`）② 发信成功前 magic link 无法兑现，所以先把 dev 服务起在 **3000** 再点信里的链接。修好后 `POST /auth/v1/otp` → `200 {}`，用户点链接完成登录（用户口头确认；未逐项回读 `data-account-mode` 等读数）。
-- [~] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
+- [x] **M3-4 离线写穿队列** — 写操作先落本地并标 `pending`，联网按时间序重放；冲突 LWW（`updatedAt` 大者胜，**不上 CRDT**）；UI 显示"待同步 n 条"。
   - **已完成的一半（队列内核）**：
     - `src/data/sync/outbox.ts`（纯逻辑，16 条单测）：15 种操作类型；`appendOperation` 的**两条合并规则**（同一行的 create 后跟 update → 就地替换成 update 并保留 create 的操作 id 与入队时间，保证顺序；连改两次只留最后一次）；`dueOperations`（按入队序、受 `limit` 限制）；`recordFailure`（`attempts + 1`、指数退避 1s→2s→4s…上限 60s，**永不出队**——出队等于静默丢数据）；`conflictWinner`（LWW：本地晚于云端则本地赢，时间相同判 `tie` 由调用方按云端处理，**时间戳解析不了判云端赢**，宁丢一次本机编辑也不拿坏时间戳覆盖好数据）；`coerceOutbox` 坏一条只丢一条。
     - `src/data/sync/outbox-runner.ts`：读写 `exercise.outbox.v1`、按 kind 分派到适配器的 `restore*/update*/delete*`（create 与 restore 都走 `restore*`——**用 upsert 保留本地 id**，这样重放不会造重复行）、`replayOutbox` 一条失败不阻塞后面的。
@@ -200,6 +200,8 @@
   - 读数（M3-4b）：`npm run verify` exit 0（**291 单测 / 27 文件**，新增 `queued-adapter.test.ts` 10 条）、`npm run lint` 干净、`npm run build` exit 0（首屏共享 103 kB 不变）、`npx playwright test` **31 passed / 47.6 s**（页头多了一个「队列为空就不渲染」的角标，e2e 无回归）。
   - **M3-4b 还差的**：断网 e2e（拦截 `/rest/v1/**` 造 503，验「记一笔 → 角标出现 → 放开拦截 → 角标消失且云端有这条」）。**它必须在真会话里跑**，我没有你的登录 cookie，不伪造。
   - 验收：断网记一笔 → 刷新仍在 → 恢复网络自动同步；双方都改过 → 后改的赢且无重复行。
+  - **真机演练（2026-11-30，用户操作、有截图）**：登录云端模式 → DevTools 离线 → 记一笔（时长填 0）→ 页头出现「同步中…」、数据页显示「待同步 1 条」+「上一次没成功：云端拒绝了这条训练记录」→ 查明真因：`workouts.duration_min` 有 `between 1 and 600` 约束，而界面允许"不填"（= 0），重放时 insert 被约束拒掉、队列按设计不出队 → 修 `normalizeDuration()`/`durationOrNull()`（`<= 0` 写 `null`）+ `upsertWorkout` 不再把云端错误吞成 `"failed"`（提交 `d5a54df`，369 单测 / 33 文件全绿）→ 硬刷新后点「立即重试」→ **「待同步 1 条」与「同步中…」双双消失，记录进云端**。
+  - 结论：队列语义（入队、重放、暴露原因、清零）在正式域名上跑通；**自动化版本仍缺**（需要真会话 cookie，`tests/e2e/cloud.spec.ts` 保持 skip，见 `docs/17` #29）。
 - [ ] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。
   - 验收：本机 5 条迁移后云端 5 条且 id 不变；再导一次不翻倍。
 
@@ -240,9 +242,9 @@
   - 线上仍未验：**真登录一次**（邮箱点链接 → 回来变云端模式 → 数据来自云端 → 迁移卡片出现 → 退出回本机），以及断网演练最后两项（「待同步 1」→ 清零）。
   - **M4-4b（2026-11-29，断网演练抓到的真 bug）**：线上登录已成功；但登录后断网保存提示「保存训练记录失败（**\[object Object\]**）」，而且记录既不进队列也不落本机。根因两层：① `fail()` 用 `String(cause)` 描述 PostgREST 的空壳错误 `{message:"",details:"",hint:"",code:""}` → 只得到 `[object Object]`；② 包装成普通 `Error` 后 `isNetworkError` 认不出是网络问题，于是队列不接手。修法：新增 `src/data/sync/transport-error.ts`（`describeError` 兜底链 + `isTransportFailure`，后者把「有 `code` 字段但为空且无 HTTP status」判为传输失败）+ 远程适配器 `fail()` 命中时抛 `TransportFailure`；顺带把四个 `delete*` 从 `return !error` 改成抛错（否则断网删除同样分不清）。守门：`tests/unit/transport-error.test.ts` 19 条、`remote-adapter.test.ts` 新增 4 条。读数：**345 单测 / 31 文件**、`playwright` **51 passed / 1.4 m**、`build` 103 kB 不变；红验证（退回 `String(cause)` + 改坏空 code 判据）→ 5 failed，还原后全绿。
   - **M4-4c（2026-11-29，为什么「修好了用户还看到旧报错」）**：线上产物核对确认 `/_next/static/chunks/4449-*.js` 已含新代码（`未知错误` / `TransportFailure`），但用户浏览器仍在跑部署前的旧 chunk，界面因此停留在旧文案上——**双方都没错，缺的是「怎么确认对方看到的是哪一版」**。补两件事：① `next.config.mjs` 注入 `NEXT_PUBLIC_BUILD_ID`（Vercel 上用 `VERCEL_GIT_COMMIT_SHA`，本地退回 `git rev-parse --short HEAD`），页脚渲染 `v0.1 · <hash>`（`src/components/shell/BuildId.tsx`：`next.config` 的 `env` 只内联客户端包，SSR 阶段是空值，所以等挂载后再显示，初始 `…` 避免 hydration 不一致）；② `public/sw.js` 升到 `exercise-shell-v4`，`ServiceWorkerRegistrar` 监听 `controllerchange`——**本来就有 controller 时才自动刷新一次**（首次安装不刷新）。守门 `tests/unit/build-id.test.ts` 3 条。用户复测截图确认页脚显示 `v0.1 · e10d958`、断网落到 `/offline`，构建号纪律成立。
-  - **仍未取到的读数（如实记账）**：断网云端记一笔后的「待同步 n」与联网后的清零，用户判断「应该是可以了」但没有回贴这两个数字；`docs/11` 的 M3-4 因此保持 `[~]`，M4-4 记「线上链路已验、队列读数待补」。
+  - **读数已补齐（2026-11-30）**：用户按五步演练，断网记一笔 → 「待同步 1 条」+「同步中…」出现（截图）；修掉时长 0 触发云端约束的那个 bug（提交 `d5a54df`）后点「立即重试」→ 两个提示都消失、记录进云端。M3-4 因此标 ✅、M4-4 线上验收也补齐。
   - 偏差 2 条：①施工图写的文件名是 `docs/13/14`，实际被 adapter 与 backend 占了，改用 `docs/19/20`；②线上抽检从本机做必须走本地代理（直连 `*.vercel.app` 会 21 s 超时），这条已写进 `docs/19` §3.1。
-  - 等用户：Vercel → Settings → Environment Variables 补 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`（Production）→ Redeploy → 再按 `docs/19` §5 把 Supabase 的 Site URL / Redirect URLs 换成 `https://exercise-journal.vercel.app`（保留 localhost 两条）。
+  - 等用户：~~Vercel 环境变量~~ 已由 `next.config.mjs` 的 `env` 兜底解决（`docs/19` §3.2）；Supabase 的 Site URL / Redirect URLs 已换成 `https://exercise-journal.vercel.app`（保留 localhost 两条）。
 - [x] **M4-5 阶段二收尾：CI 工作流 + 总结文档**（施工图外插入步，`docs/17` #27 的前置「仓库已在 GitHub」已满足）。
   - 交付：`.github/workflows/ci.yml`（两个 job：`verify` 跑 `npm ci` → `npm run verify` → `npm run build`；`e2e` 装 `--with-deps chromium` 后跑 `npx playwright test`，失败时上传 `playwright-report/` 与 `test-results/`；`concurrency` 按分支取消旧跑）；`playwright.config.ts` 改成**按环境选通道**（本机 `msedge`、CI 用自带 Chromium，并把 `reuseExistingServer`/`forbidOnly` 跟着 `CI` 走）；`docs/21-phase2-summary.md`（10 节交接文档：里程碑表、最终数字、**已验证 / 未验证的诚实边界**、三层架构与两条缝、内容纪律、九个坑的对照表、从哪读起、下一步最值的六件事）。
   - 为什么 CI 值得单列一步：这之前「提交前跑什么」只写在一个 npm script 里（`precommit`），靠人记得敲；CI 把它变成**服务器每次自动执行**，也让 PR 有门禁。
