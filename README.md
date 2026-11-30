@@ -31,6 +31,7 @@ npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬�
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
 npm run shots         # 三档截图 + 画廊：8 页面 × 390/768/1440，首屏+整页，产出可切换视口的 index.html
 npm run auth:state    # 手工登录一次并存下会话，给 tests/e2e/cloud.spec.ts 复用（不跑则该用例自动 skip；用法见 docs/15 §4.5）
+npm run test:e2e:cloud  # 先自检登录态（过期会直接告诉你「重跑 auth:state」），再跑两条真会话用例
 ```
 
 **提交前跑一条就行**：`npm run precommit`（= `verify` → `build`，即 `lint` → `typecheck` → `check:data` → `test` → `build`）。

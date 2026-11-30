@@ -80,7 +80,7 @@
 
 | # | 想做的 | 为什么现在做不了（缺什么） | 前置到齐后怎么补 |
 |---|---|---|---|
-| 29 | 断网写穿队列的**自动** e2e（断网记一笔 → 队列 1 → 联网清零）**已落地（2026-11-30，真会话可跑）** | 需要一条**真会话**（Supabase 真发的魔法链接），而 e2e 不该在 CI 里发真邮件、也不该伪造登录态；`generateLink` 要 `service_role`，与本项目「secret 永不见」的纪律冲突 | 已入库：`scripts/save-auth-state.mjs`（`npm run auth:state`，有头浏览器等你在页头看到邮箱，存 `tests/e2e/.auth/state.json`，目录已 gitignore）+ `tests/e2e/cloud.spec.ts`（缺 `CLOUD_E2E_BASE` 或状态文件就 skip，不假装通过）。用法见 `docs/15` §4.5 |
+| 29 | 断网写穿队列的**自动** e2e（断网记一笔 → 队列 1 → 联网清零）**已落地（2026-11-30，真会话可跑；2026-12-01 补跑前自检）** | 需要一条**真会话**（Supabase 真发的魔法链接），而 e2e 不该在 CI 里发真邮件、也不该伪造登录态；`generateLink` 要 `service_role`，与本项目「secret 永不见」的纪律冲突 | 已入库：`scripts/save-auth-state.mjs`（`npm run auth:state`，有头浏览器等你在页头看到邮箱，存 `tests/e2e/.auth/state.json`，目录已 gitignore）+ `tests/e2e/cloud.spec.ts`（缺 `CLOUD_E2E_BASE` 或状态文件就 skip，不假装通过）+ **`scripts/check-auth-state.mts`（`npm run check:auth`，跑前用 refresh_token 探一次，过期就明说「重跑 auth:state」而不是让用例红得莫名）**。用法见 `docs/15` §4.5、判定表见 `docs/14` §10 |
 | 30 | ~~离线新增/删除后的界面提示更明确~~ **已落地（M4-8 训练 / M4-9 体重与饮食）** | `QueuedNotice`（详情页 `data-queued-state`，pending/failed 两套文案）+ `QueuedChip`（三张表格的行内角标：训练、体重、饮食）；文案写清「存在这台设备、联网后自动补、本机记录不会丢」 | 三处都挂了：`WorkoutListPanel`/`WorkoutDetailPanel`、`BodyMetricPanel`、`DietLogPanel`（都按 `targetId` 查队列） |
 | 31 | ~~失败的记录进「失败箱」~~ **已落地（2026-11-30）** | 队列设计刻意「永不出队」（避免静默丢数据），但用户没有「这条彻底失败，我要删掉」的出口 | `/journal/data` 加「同步不了的 n 条」区块：逐条显示动作名 + 人类可读目标 + 试了几次 + 云端原话，带「重试这条」「丢弃这条」「全部再试一次」。判据在 `isTerminalFailure()`（4xx 非 408/429、或 PostgREST `code` 非空），试满 `MAX_DELIVERY_ATTEMPTS = 5` 也转 failed；老数据缺 `status` 一律按 `pending` 读。「丢弃」只放弃同步、本机记录不动（与撤销删除的语义分开）。见 `docs/23-failure-box.md` |
 

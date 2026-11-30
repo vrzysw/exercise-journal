@@ -182,12 +182,15 @@ Supabase 控制台 → 左侧最下面齿轮 **Project Settings** → 左侧栏 
 4. 之后要跑云端用例：
    ```powershell
    $env:CLOUD_E2E_BASE='http://localhost:3000'
-   npx playwright test tests/e2e/cloud.spec.ts
+   npm run test:e2e:cloud
    ```
+   它先跑一次**登录态自检**（`npm run check:auth`）：拿 `refresh_token` 换一次新 token，换得到就打印
+   `✓ 会话可用（已换到新 token）` 再进 Playwright；换不到就直接明说「会话已失效，重跑 `npm run auth:state`」并停住——
+   不会让你对着一堆「怎么读不到云端数据」的红去猜。判定表见 `docs/14` §10。
    用例做四件事：页头是云端模式 → 记一笔 42 kg → 刷新后还在（证明数据在云端）→ 删掉并看到撤销条。
 
 - [ ] 第 3 步：看到 `✓ 已保存登录态`
-- [ ] 第 4 步：`cloud.spec.ts` 1 passed（不是 skipped）
+- [ ] 第 4 步：`npm run test:e2e:cloud` 先打印 `✓ 会话可用`，然后 2 passed（不是 skipped）
 
 > 两点要记住：① `localhost` 与 `127.0.0.1` 是两个不同站点，**存与跑必须用同一个 origin**；
 > ② `tests/e2e/.auth/` 里是真实会话，已在 `.gitignore` 里，别手动复制进仓库。

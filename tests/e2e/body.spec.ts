@@ -12,7 +12,61 @@ import { expect, test } from "@playwright/test";
 test.describe("身体指标", () => {
   const weightInput = (page: import("@playwright/test").Page) => page.getByPlaceholder("77.9");
 
+  /**
+   * 种三条体重，日期按「今天往前推」算。
+   *
+   * 为什么不用仓库里那三条示例（`src/data/mock/journal-seed.ts`）：它们的日期是写死的
+   * `2026-11-10 / 11-17 / 11-24`，30 天窗口一滑过去就会凭空少点——2026-12-01 这天
+   * 「切到 7 天窗口」那条就是这么红的（窗口从 11-25 起算，11-24 正好被排在外面，count 变 0）。
+   * 示例数据是给人看的，测试的锚点必须跟着「今天」走。
+   *
+   * 同时写 `exercise.journal.seeded=1`，让应用别再往里播种，条数才可断。
+   */
+  async function seedMetrics(page: import("@playwright/test").Page) {
+    const daysAgo = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${d.getFullYear()}-${mm}-${dd}`;
+    };
+    const metric = (id: string, date: string, weightKg: number) => ({
+      id,
+      date,
+      weightKg,
+      bodyFatPct: null,
+      waistCm: 84,
+      note: null,
+      createdAt: new Date(`${date}T07:20:00+08:00`).toISOString(),
+      revision: 1,
+    });
+    const seeded = [
+      metric("m-early", daysAgo(16), 78.4),
+      metric("m-mid", daysAgo(9), 78.1),
+      metric("m-late", daysAgo(2), 77.9),
+    ];
+
+    await page.addInitScript(
+      ([key, seededKey, json]) => {
+        window.localStorage.setItem(key as string, json as string);
+        window.localStorage.setItem(seededKey as string, "1");
+      },
+      [
+        "exercise.journal.v2",
+        "exercise.journal.seeded",
+        JSON.stringify({
+          version: 2,
+          workouts: {},
+          dietEntries: {},
+          bodyMetrics: Object.fromEntries(seeded.map((m) => [m.id, m])),
+          routines: {},
+        }),
+      ],
+    );
+  }
+
   test("30 天窗口画出种子的 3 条，记一条后变 4 条", async ({ page }) => {
+    await seedMetrics(page);
     await page.goto("/journal/body");
 
     const trend = page.locator("[data-trend-window='30']");
@@ -32,18 +86,20 @@ test.describe("身体指标", () => {
   });
 
   test("切到 7 天窗口只保留窗口内的点", async ({ page }) => {
+    await seedMetrics(page);
     await page.goto("/journal/body");
     await expect(page.locator("[data-trend-window='30']")).toHaveAttribute("data-trend-count", "3");
 
     await page.getByRole("button", { name: "近 7 天" }).click();
 
-    // 种子是 11-10 / 11-17 / 11-24；今天 11-26，7 天窗口从 11-20 起算 → 只剩 11-24
+    // 种子是今天往前 16 / 9 / 2 天；7 天窗口只装得下最近那条
     const trend = page.locator("[data-trend-window='7']");
     await expect(trend).toHaveAttribute("data-trend-count", "1");
     await expect(trend).toContainText("只有 1 条记录");
   });
 
   test("改一次：表里数值跟着变；删一条能撤回", async ({ page }) => {
+    await seedMetrics(page);
     await page.goto("/journal/body");
 
     // 先记一条今天的数据，方便定位
@@ -77,6 +133,7 @@ test.describe("身体指标", () => {
   });
 
   test("只剩两点时明说「只是两点连线」，三点时不出现", async ({ page }) => {
+    await seedMetrics(page);
     await page.goto("/journal/body");
 
     const trend = page.locator("[data-trend-window='30']");

@@ -315,3 +315,23 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 | 真库联调 | **尚未做**：需要邮箱 SMTP 配好、能真登录取到会话；M3-4 第一件事就是它 |
 
 
+## 10. 云端 e2e 的登录态自检（2026-12-01）
+
+`tests/e2e/cloud.spec.ts` 要真会话才能跑，而 `tests/e2e/.auth/state.json` 是**某一次登录**的快照：access token 1 小时就过期。过期之后的表现很难看——用例红，但红的是「怎么读不到云端数据」，看着像功能坏了。
+
+`npm run test:e2e:cloud` 现在先跑 `scripts/check-auth-state.mts`（`node --experimental-strip-types` 直接执行 TS）：
+
+| 情形 | 输出 | 退出码 |
+|---|---|---|
+| 没设 `CLOUD_E2E_BASE` | 「云端用例会被跳过，不用自检」 | 0 |
+| 没有 `state.json` | 「要真跑一次：npm run auth:state」 | 0 |
+| 有会话、refresh 成功 | 「✓ 会话可用（已换到新 token，可用 N 分钟）」 | 0 |
+| 有会话、refresh 被拒 | 「✗ 会话已失效（HTTP 400）」+ `error_code` + 修法 | **1** |
+| 连不上 Supabase | 「⚠️ 自检跳过（先看网络/代理）」 | 0 |
+
+设计取舍：
+
+- **判据是「能不能换到新 token」，不是「expires_at 有没有过」**。2026-12-01 实测：快照里 access token 已过期 46 分钟，但 refresh token 还能用，supabase-js 自己会续——按过期时间判会把人骗去重新登录。
+- **网络不通不拦**（exit 0）。沙箱/地铁里连不上 Supabase 不等于登录态坏了，硬拦只会让人白折腾。
+- 解析逻辑放在 `src/lib/session-cookie.ts`（有 11 条单测），脚本只做「读文件 + 打网络 + 打人话」。脚本用 `.mts` 是因为 `tsc --noEmit` 不接受 `import "./x.ts"` 的写法（TS5097），`.mts` 不在 `tsconfig` 的 `**/*.ts` 里、又被 Node 当 ESM，正好绕开。
+- cookie 有三种真实形状都要认：`base64-<b64>` 单条、`.0/.1` 分片、旧版数组；`sb-…-auth-token-flow-…-code-verifier` 那种流程 cookie **不算会话**（认错名字就会解出一堆数字键）。
