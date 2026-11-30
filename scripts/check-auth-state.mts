@@ -13,9 +13,15 @@
  *
  * 用 `node --experimental-strip-types` 直接跑 TS（本机 Node v26.13.1 实测可用）。
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { existsSync } from "node:fs";
-import { minutesLeft, parseSessionCookie, type CookieLike } from "../src/lib/session-cookie.ts";
+import {
+  encodeSessionCookie,
+  minutesLeft,
+  parseSessionCookie,
+  readSessionPayload,
+  type CookieLike,
+} from "../src/lib/session-cookie.ts";
 
 const STATE_PATH = process.env.CLOUD_E2E_STATE ?? "tests/e2e/.auth/state.json";
 const BASE = process.env.CLOUD_E2E_BASE ?? "";
@@ -23,6 +29,9 @@ const BASE = process.env.CLOUD_E2E_BASE ?? "";
 interface StorageState {
   cookies?: CookieLike[];
 }
+
+/** 只认会话 cookie，别把 `…-auth-token-code-verifier` 也当会话（登录流程的红鲱鱼）。 */
+const AUTH_COOKIE_NAME = /^sb-.+-auth-token(?:\.\d+)?$/;
 
 function note(message: string): void {
   console.log(message);
@@ -61,6 +70,45 @@ function loadSupabase(): { url: string; key: string } | null {
 
   if (url === "" || key === "") return null;
   return { url: url.replace(/\/$/, ""), key };
+}
+
+/**
+ * 把刷新得到的新 token 写回 state.json 里那条会话 cookie。
+ * 返回 false 表示结构认不出来（不抛，让调用方决定怎么说）。
+ */
+function writeBack(
+  state: StorageState,
+  fresh: { access_token?: string; refresh_token?: string; expires_at?: number; expires_in?: number; token_type?: string },
+): boolean {
+  const cookies = state.cookies ?? [];
+  const found = readSessionPayload(cookies);
+  if (!found || typeof fresh.access_token !== "string" || typeof fresh.refresh_token !== "string") {
+    return false;
+  }
+
+  const payload = {
+    ...found.payload,
+    access_token: fresh.access_token,
+    refresh_token: fresh.refresh_token,
+    expires_at: fresh.expires_at ?? found.payload.expires_at,
+    expires_in: fresh.expires_in ?? found.payload.expires_in,
+    token_type: fresh.token_type ?? found.payload.token_type,
+  };
+  const value = encodeSessionCookie(payload);
+
+  const next = {
+    ...state,
+    cookies: cookies.map((cookie) =>
+      AUTH_COOKIE_NAME.test(cookie.name) ? { ...cookie, value } : cookie,
+    ),
+  };
+
+  try {
+    writeFileSync(STATE_PATH, JSON.stringify(next, null, 2), "utf8");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function main(): Promise<number> {
@@ -104,10 +152,25 @@ async function main(): Promise<number> {
   }
 
   if (response.ok) {
-    const body = (await response.json()) as { expires_at?: number };
+    const body = (await response.json()) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_at?: number;
+      expires_in?: number;
+      token_type?: string;
+    };
     const fresh = typeof body.expires_at === "number" ? body.expires_at * 1000 : null;
     const freshLeft = minutesLeft(fresh, Date.now());
+
+    // ⚠️ 关键一步：Supabase 的 refresh token 一次一换，换完必须写回，
+    // 否则这份 state.json 当场变成废票（下次只会得到 refresh_token_already_used）。
+    const written = writeBack(state, body);
     note(`✓ 会话可用（已换到新 token${freshLeft === null ? "" : `，可用 ${freshLeft} 分钟`}）——可以跑云端用例。`);
+    note(
+      written
+        ? `  · 新 token 已写回 ${STATE_PATH}（refresh token 是一次一换的，不写回就等于把这份登录态用废了）`
+        : "  · 写回失败（state.json 结构认不出来），下次可能需要重新登录",
+    );
     return 0;
   }
 

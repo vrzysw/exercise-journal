@@ -16,6 +16,18 @@ const swSource = readFileSync(resolve(ROOT, "public/sw.js"), "utf8");
 const manifestSource = readFileSync(resolve(ROOT, "src/app/manifest.ts"), "utf8");
 
 describe("public/sw.js", () => {
+  it("兜底页的资源清单来自构建产物，而不是运行时用正则扫 HTML（docs/17 #24）", () => {
+    // 清单优先读 /offline-assets.json（构建期算好的），正则只作 dev 兜底。
+    // 断言必须盯住**真正的 fetch 调用**：注释里也提到了这个文件名，
+    // 只写 toContain 会被注释蒙过去（红验证时踩到过）。
+    expect(swSource).toMatch(/fetch\("\/offline-assets\.json"/);
+    expect(swSource).toContain("Array.isArray(body?.assets)");
+    expect(swSource).toContain("assets === null");
+
+    // 构建命令里必须真的生成它，否则线上永远走不到清单这条路
+    const pkg = readFileSync(resolve(ROOT, "package.json"), "utf8");
+    expect(pkg).toContain("scripts/gen-offline-assets.mjs");
+  });
   it("预缓存里有离线兜底页与清单", () => {
     expect(swSource).toContain('"/offline"');
     expect(swSource).toContain('"/manifest.webmanifest"');
@@ -67,8 +79,9 @@ describe("public/sw.js", () => {
     expect(swSource).toContain('fetch("/offline", { cache: "reload" })');
     expect(swSource).toContain("/_next/static/");
     // 必须把命中的静态资源逐个 cache.add，而不是只 put 一个 HTML
-    expect(swSource).toMatch(/assets\.add\(match\[0\]\)/);
-    expect(swSource).toMatch(/\[\.\.\.assets\]\.map/);
+    // （M4-13 之后集合名从 assets 改成 set：清单与正则兜底两条路都往这个集合里加）
+    expect(swSource).toMatch(/set\.add\(match\[0\]\)/);
+    expect(swSource).toMatch(/\[\.\.\.set\]\.map/);
   });
 });
 

@@ -121,3 +121,48 @@ export function minutesLeft(expiresAtMs: number | null, nowMs: number): number |
   if (expiresAtMs === null) return null;
   return Math.round((expiresAtMs - nowMs) / 60_000);
 }
+
+/**
+ * 把刷新回来的 token 写回 cookie 值（`base64-<b64(JSON)>`）。
+ *
+ * 为什么需要写回：Supabase 的 refresh token **一次一换**——用一次，旧的立刻作废。
+ * 自检脚本为了判断「还能不能用」必须真的去换一次，换完如果不写回，
+ * 那份 state.json 就当场变成废票，下一次跑只会得到
+ * `refresh_token_already_used`，然后被迫再手工登录一次。
+ *
+ * 只改 token 三件套，其余字段（user、token_type…）原样保留。
+ */
+export function encodeSessionCookie(payload: Record<string, unknown>): string {
+  return `base64-${Buffer.from(JSON.stringify(payload), "utf8").toString("base64")}`;
+}
+
+/** 把 storageState 里那条会话 cookie 的原始 JSON 取出来（写回时要改它，不能只拿解出来的字段）。 */
+export function readSessionPayload(cookies: readonly CookieLike[]): {
+  projectRef: string;
+  payload: Record<string, unknown>;
+} | null {
+  const groups = new Map<string, { order: number; value: string }[]>();
+
+  for (const cookie of cookies) {
+    const match = AUTH_COOKIE.exec(cookie.name);
+    if (!match) continue;
+    const [, base, chunkIndexRaw] = match;
+    const order = chunkIndexRaw === undefined ? -1 : Number(chunkIndexRaw);
+    const parts = groups.get(base) ?? [];
+    parts.push({ order, value: cookie.value });
+    groups.set(base, parts);
+  }
+
+  if (groups.size === 0) return null;
+  const [base, parts] = groups.entries().next().value as [string, { order: number; value: string }[]];
+  const joined = [...parts].sort((a, b) => a.order - b.order).map((p) => p.value).join("");
+
+  try {
+    const parsed: unknown = JSON.parse(decodeValue(joined));
+    const session = (Array.isArray(parsed) ? parsed[0] : parsed) as unknown;
+    if (!session || typeof session !== "object") return null;
+    return { projectRef: base.replace(/^sb-/, ""), payload: session as Record<string, unknown> };
+  } catch {
+    return null;
+  }
+}

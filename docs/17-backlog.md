@@ -19,8 +19,8 @@
 |---|---|---|---|
 | 4 | ~~axe 无障碍扫描进 CI~~ **已落地（M4-5 覆盖）** | 现在 `npm run test:e2e` 已包含 `tests/e2e/a11y.spec.ts`（7 页 + 触控 + 键盘），CI 的 e2e job 跑的就是它 | 若要更严，见 #26（收紧到 moderate） |
 | 5 | ~~Lighthouse 报告进验收~~ | — | — | **P3 ✅ 已完成（2026-12-01）**：Lighthouse 本体不进 CI（分数会漂、机器敏感），改成两道闸：`npm run check:budget` 体积预算（确定性，进 CI）+ `tests/e2e/perf.spec.ts` 量 LCP/CLS/TBT（门槛放宽只抓塌方），见 [docs/24](24-performance.md) |
-| 6 | 云端模式的自动化 e2e（真会话） | 每次登录都要真人点邮件里的链接；没有可重复使用的测试账号与固定 token | 用 Supabase 测试项目 + 预置用户，或用 `storageState` 存档手工登录一次的结果 |
-| 7 | 断网链路的自动化 e2e（入队→重放→角标清零） | 同上：需要真会话；没有会话时队列根本不被启用 | 同 6，之后再写一条「断网写 → 联网补」的完整链路 |
+| 6 · ✅ 已落地（2026-12-01） | ~~云端模式的自动化 e2e（真会话）~~ | 已落地：`tests/e2e/cloud.spec.ts`（缺 `CLOUD_E2E_BASE`/`state.json` 就 skip，不假装通过）+ `npm run auth:state` 存一次登录态 + `npm run check:auth` 跑前自检；每场结束把最新的 storageState 写回（refresh token 一次一换，不写回等于把登录态用废） | 用法见 [docs/15](15-collaboration.md) §4.5、判定表见 [docs/14](14-backend.md) §10 |
+| 7 · ⏳ 用例已写、待一次登录验证 | 断网链路的自动化 e2e（入队→重放→角标清零） | 依赖同 #6 的会话。用例 `tests/e2e/cloud.spec.ts` 的「断网记的一笔：进队列 → 联网自动补 → 云端能读到」已写好（断网 → 记一笔 → 待同步 1 → 联网 → 角标清零 → 刷新后云端能读到 → 收尾删掉） | **缺的只是一次有效登录态**：跑 `npm run auth:state` 登录一次，再 `$env:CLOUD_E2E_BASE='http://localhost:3000'; npx playwright test tests/e2e/cloud.spec.ts` |
 
 ## 三、PWA 与安装
 
@@ -65,7 +65,7 @@
 | # | 想做的 | 为什么现在做不了（缺什么） | 前置到齐后怎么补 |
 |---|---|---|---|
 | 23 | ~~离线时禁用页面内链接的 RSC 预取~~ **已落地（2026-11-30）** | `public/sw.js` 升到 `exercise-shell-v5`：fetch 处理器在「GET+同源」之后、`navigate` 之前加了 ⓪ 段——离线且 `request.headers.get("rsc") === "1"` 时 `respondWith(new Response(null, { status: 204 }))`。**必须是 respondWith**，只 `return` 等于放行给浏览器，网络照发、控制台照样红 | 守门：`tests/unit/pwa.test.ts` 断言这条短路存在且排在 navigate 之前 |
-| 24 | 兜底页资源清单不再靠正则扫 HTML | 现在 install 时用 `/_next\/static\/[^"'\\\s>]+` 扫 `/offline` 的 HTML 拿 chunk；如果将来 Next 改成相对路径、或引入 CSS-in-JS，这条正则会静默漏缓存（症状又是「整个壳子崩了」） | 上升为构建产物清单（生成一份 offline-assets.json），或改用 Workbox 的 precache manifest |
+| 24 · ✅ 已落地（2026-12-01，见 [docs/16](16-pwa.md) §6.6） | ~~兜底页资源清单不再靠正则扫 HTML~~ | 已改：`npm run build` 末尾跑 `scripts/gen-offline-assets.mjs`，从 `.next/app-build-manifest.json` 的 `/offline/page` 取 chunk、从 `offline.html` 取 CSS，写 `public/offline-assets.json`；SW install 先读清单，dev 下没有才退回旧正则；任何一步算不出来就 exit 1（绝不写空清单） | 守门：`tests/unit/pwa.test.ts` 断言 SW 里真正的 `fetch("/offline-assets.json")` 调用 + 构建命令含生成脚本；红验证两条（改 URL → 单测红；改错路由键 → 生成脚本 exit 1） |
 
 ## 八、无障碍的增量（M4-3 新增）
 

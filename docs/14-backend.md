@@ -335,3 +335,26 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 - **网络不通不拦**（exit 0）。沙箱/地铁里连不上 Supabase 不等于登录态坏了，硬拦只会让人白折腾。
 - 解析逻辑放在 `src/lib/session-cookie.ts`（有 11 条单测），脚本只做「读文件 + 打网络 + 打人话」。脚本用 `.mts` 是因为 `tsc --noEmit` 不接受 `import "./x.ts"` 的写法（TS5097），`.mts` 不在 `tsconfig` 的 `**/*.ts` 里、又被 Node 当 ESM，正好绕开。
 - cookie 有三种真实形状都要认：`base64-<b64>` 单条、`.0/.1` 分片、旧版数组；`sb-…-auth-token-flow-…-code-verifier` 那种流程 cookie **不算会话**（认错名字就会解出一堆数字键）。
+
+### 10.1 换完必须写回（2026-12-01 的真事故）
+
+自检为了判断「还能不能用」，必须**真的**拿 refresh token 去换一次。而 Supabase 的 refresh token 是**一次一换**的：换成功的同时旧的就作废。
+
+第一版自检只换不写回，后果是：自检一跑，那份 `state.json` 当场变成废票；下一次无论自检还是用例，得到的都是
+
+```
+{"code":400,"error_code":"refresh_token_already_used","msg":"Invalid Refresh Token: Already Used"}
+```
+
+然后被迫再手工登录一次——「跑一次就没」比不检查更糟。
+
+现在的修法两处：
+
+| 位置 | 做什么 |
+|---|---|
+| `scripts/check-auth-state.mts` | refresh 成功后把新 token **写回** `state.json`：只改 `access_token / refresh_token / expires_at / expires_in / token_type`，其余字段（`user` 等）原样保留，值重新 `base64-` 编码 |
+| `tests/e2e/cloud.spec.ts` 的 `test.afterEach` | 每场跑完 `context.storageState({ path: AUTH_STATE })` 存回原处——用例跑的过程中浏览器也轮换过一次，不存回同样会废 |
+
+写回时**只在真有会话时才写**（`parseSessionCookie` 认不出来就不写），免得某场「登出类」用例把文件写成空的。
+
+配套单测在 `tests/unit/session-cookie.test.ts` 的 describe「换完要能写回」：原始 JSON 取得出来、编码后能读回、只换 token 三件套而 `user` 不丢、坏结构返回 `null`、只有 flow cookie 时不算会话。

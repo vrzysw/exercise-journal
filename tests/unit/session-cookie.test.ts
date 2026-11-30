@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { minutesLeft, parseSessionCookie, type CookieLike } from "@/lib/session-cookie";
+import {
+  encodeSessionCookie,
+  minutesLeft,
+  parseSessionCookie,
+  readSessionPayload,
+  type CookieLike,
+} from "@/lib/session-cookie";
 
 const REF = "tjjlisbiqlfgiaxchsqn";
 const SESSION_NAME = `sb-${REF}-auth-token`;
@@ -101,5 +107,47 @@ describe("minutesLeft", () => {
 
   it("没有到期时间就返回 null（别假装知道）", () => {
     expect(minutesLeft(null, 1_000_000)).toBeNull();
+  });
+});
+
+/**
+ * 「换完写回」这一对（2026-12-01 的真事故）：
+ * refresh token 是一次一换的，自检为了判断能不能用必须真换一次，
+ * 换完不写回，state.json 当场变废票，下一次只会得到 `refresh_token_already_used`。
+ */
+describe("readSessionPayload / encodeSessionCookie（换完要能写回）", () => {
+  it("把原始 JSON 取出来，字段一个不少", () => {
+    const found = readSessionPayload([cookie(SESSION_NAME, encode(SAMPLE))]);
+
+    expect(found?.projectRef).toBe(REF);
+    expect(found?.payload.access_token).toBe("access-abc");
+    expect(found?.payload.refresh_token).toBe("refresh-xyz");
+  });
+
+  it("encode 出来的值能被 parse 读回来（往返不丢字段）", () => {
+    const encoded = encodeSessionCookie({ ...SAMPLE, refresh_token: "refresh-new" });
+    const session = parseSessionCookie([cookie(SESSION_NAME, encoded)]);
+
+    expect(session?.refreshToken).toBe("refresh-new");
+    expect(session?.email).toBe("1502673072@qq.com");
+  });
+
+  it("换新 token 后，只改 token 三件套，user 等字段原样保留", () => {
+    const found = readSessionPayload([cookie(SESSION_NAME, encode(SAMPLE))]);
+    const merged = { ...found!.payload, access_token: "a2", refresh_token: "r2" };
+    const session = parseSessionCookie([cookie(SESSION_NAME, encodeSessionCookie(merged))]);
+
+    expect(session?.accessToken).toBe("a2");
+    expect(session?.refreshToken).toBe("r2");
+    expect(session?.email).toBe("1502673072@qq.com");
+  });
+
+  it("认不出结构就返回 null（不抛）", () => {
+    expect(readSessionPayload([cookie(SESSION_NAME, "base64-不是JSON")])).toBeNull();
+    expect(readSessionPayload([])).toBeNull();
+  });
+
+  it("只有 code-verifier 那种 flow cookie 时不算会话", () => {
+    expect(readSessionPayload([cookie(`${SESSION_NAME}-code-verifier`, "x")])).toBeNull();
   });
 });

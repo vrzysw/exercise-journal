@@ -42,3 +42,6 @@ yarn-error.log*
 
 # 手工登录后保存的会话（含真实 token，绝不能进仓库）
 /tests/e2e/.auth/
+
+# 构建产物：由 scripts/gen-offline-assets.mjs 生成（docs/17 #24）
+/public/offline-assets.json

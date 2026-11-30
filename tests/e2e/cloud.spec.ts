@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
+import { parseSessionCookie } from "../../src/lib/session-cookie";
+
 /**
  * 云端模式的真会话用例（docs/17 #29 的 A 方案）。
  *
@@ -32,6 +34,21 @@ test.describe("云端模式（真会话，手动准备）", () => {
   );
 
   test.use({ baseURL: BASE, storageState: hasAuth ? AUTH_STATE : undefined });
+
+  /**
+   * 跑完把**最新的** cookie 写回去。
+   *
+   * 为什么：Supabase 的 refresh token 一次一换。用例跑一场，浏览器里的会话已经被轮换过，
+   * 而 state.json 还停在跑之前那一版——下一场就直接 `refresh_token_already_used`，
+   * 被迫再手工登录。所以每场结束把 context 的现状存回原处（只在真有会话时才写，
+   * 免得某场「登出」类的用例把文件写成空的）。
+   */
+  test.afterEach(async ({ context }) => {
+    const state = await context.storageState();
+    const session = parseSessionCookie(state.cookies);
+    if (!session) return;
+    await context.storageState({ path: AUTH_STATE });
+  });
 
   test("已登录：页头显示邮箱，记的一笔写到云端并能读回", async ({ page }) => {
     const session = `云端 E2E ${Date.now()}`;
@@ -133,5 +150,55 @@ test.describe("云端模式（真会话，手动准备）", () => {
       await expect(page.locator("[data-migrate-start]")).toBeVisible();
       await expect(card).toContainText("备份");
     }
+  });
+
+  /**
+   * docs/17 #7：断网链路的**完整**自动验收（真会话）。
+   *
+   * 演练的是 M3-4 那次真机事故的同一条路径：
+   *   断网 → 记一笔（走队列、本机留乐观记录）→ 页头出现「待同步 1」→ 联网自动重放 → 清零 → 记录在云端。
+   *
+   * 为什么放在真会话里：队列引擎只在云端模式启动（`startSync` 由模式初始化触发），
+   * 本机模式根本没有这条链路——用本机模式「测通」等于什么都没测。
+   *
+   * 注意：`context.setOffline(true)` 只影响这个 context，不碰真网络；收尾要把那条记录删掉。
+   */
+  test("断网记的一笔：进队列 → 联网自动补 → 云端能读到", async ({ page, context }) => {
+    const session = `断网补充 ${Date.now()}`;
+
+    // 先在线打开页面，确认模式是云端（队列引擎这时才启动）
+    await page.goto("/journal/new");
+    await expect(page.locator('[data-account-mode="remote"]').first()).toBeVisible();
+
+    // 断网：填表、保存
+    await context.setOffline(true);
+    await page.getByPlaceholder("下肢 · 蹲").fill(session);
+    await page.getByLabel("重量 kg").first().fill("37");
+    await page.getByRole("button", { name: /保存这次训练/ }).click();
+
+    // 1) 页头角标说「待同步 1」（不是「保存失败」——断网不该丢数据）
+    const pending = page.locator("[data-outbox-pending]").first();
+    await expect(pending).toBeVisible({ timeout: 15_000 });
+    await expect(pending).toContainText("待同步");
+
+    // 2) 本机留了乐观记录：列表里能看见这条（离线也不许丢）
+    await page.goto("/journal/workout");
+    await expect(page.locator("table[data-workout-table]")).toBeVisible();
+    await expect(page.locator("table[data-workout-table] tr", { hasText: session })).toHaveCount(1);
+
+    // 3) 联网：引擎的 online 监听会自动重放，角标清零
+    await context.setOffline(false);
+    await expect(page.locator("[data-outbox-pending]")).toHaveCount(0, { timeout: 60_000 });
+
+    // 4) 刷新一次再从云端读：这次数据只能来自 Supabase
+    await page.reload();
+    await expect(page.locator("table[data-workout-table] tr", { hasText: session })).toHaveCount(1);
+
+    // 收尾：删掉，别在真库里留测试数据
+    await page.locator("table[data-workout-table] tr", { hasText: session }).getByRole("link").click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(session);
+    await page.getByRole("button", { name: /删除这条记录/ }).click();
+    await page.getByRole("button", { name: /确认删除/ }).click();
+    await expect(page.locator('[role="status"]').filter({ hasText: "秒内可撤销" })).toBeVisible();
   });
 });

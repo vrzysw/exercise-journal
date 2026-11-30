@@ -120,4 +120,24 @@ if (self.navigator && self.navigator.onLine === false && request.headers.get("rs
 
 守门在 `tests/unit/pwa.test.ts` 的 describe「离线时的 RSC 预取静音」：断言这条短路存在、用的是 `respondWith(...204)`、且位置早于 `navigate` 分支。`VERSION` 因此升到 `exercise-shell-v5`（再升一版才能让老用户换到新策略）。
 
+### 6.6 兜底页的资源清单改由构建期生成（docs/17 #24，2026-12-01）
+
+上面 6.2 那个「install 时用正则扫 `/offline` 的 HTML」有一个隐性风险：**它是在运行时猜构建产物**。
+Next 哪天把 chunk 换成相对路径、或改成内联脚本，正则就静默漏缓存——症状又是「断网时整个壳子崩了」，而且只在离线时复现。
+
+现在改成构建期算一次：
+
+| 步骤 | 做什么 | 为什么 |
+|---|---|---|
+| `npm run build` | `next build && node scripts/gen-offline-assets.mjs` | 清单必须紧跟构建产物，不能手写 |
+| 生成脚本 | 读 `.next/app-build-manifest.json` 里 `/offline/page` 的 chunk（App Router 的键带 `/page` 后缀），再从 `offline.html` 取 CSS | 一个来源是构建清单、一个是 HTML 里的 `<link rel=stylesheet>`；CSS 不在 app-build-manifest 里 |
+| 输出 | `public/offline-assets.json`（已 gitignore） | 构建产物，不该进仓库 |
+| SW install | 先 `fetch("/offline-assets.json")`，拿不到才退回旧正则 | dev 下没有这份清单，开发不至于断 |
+
+三条纪律：
+
+1. **任何一步拿不到东西就直接 exit 1**（`die()`），绝不写出一份空清单假装成功——空清单的后果就是白屏。
+2. 守卫断言必须盯住**真正的 `fetch("/offline-assets.json")` 调用**，不能用 `toContain("/offline-assets.json")`：注释里也有这个名字，`toContain` 会被注释蒙过去（红验证时真被蒙了一次）。
+3. 红验证两条：改 URL → 单测红；改错路由键 → 生成脚本 exit 1 并打印「构建清单里没有 /offline 的 chunk」。
+
 

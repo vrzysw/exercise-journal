@@ -53,17 +53,36 @@ self.addEventListener("install", (event) => {
       // `/offline` 不能只缓存 HTML，还要缓存它自己引用的 JS/CSS chunk。
       // 踩过的坑：只存 HTML 时，断网打开兜底页会 ChunkLoadError，
       // 被 global-error 边界接住，最后显示「整个壳子崩了」——比不兜底还糟。
+      //
+      // 清单从哪来（docs/17 #24）：构建期由 `scripts/gen-offline-assets.mjs` 算好，
+      // 写成 `/offline-assets.json`。**不在运行时用正则扫 HTML**——Next 哪天换成
+      // 相对路径或内联 chunk，正则就静默漏缓存，症状又是「整个壳子崩了」。
+      // dev 下没有这份清单（它是构建产物），此时退回旧的正则路径，开发不至于断。
       try {
+        let assets = null;
+        try {
+          const listed = await fetch("/offline-assets.json", { cache: "reload" });
+          if (listed.ok) {
+            const body = await listed.json();
+            if (Array.isArray(body?.assets) && body.assets.length > 0) assets = body.assets;
+          }
+        } catch {
+          assets = null;
+        }
+
         const response = await fetch("/offline", { cache: "reload" });
         if (response.ok) {
-          const html = await response.clone().text();
+          const html = assets === null ? await response.clone().text() : "";
           await cache.put("/offline", response);
-          const assets = new Set();
+
+          const set = new Set(assets ?? []);
           for (const match of html.matchAll(/\/_next\/static\/[^"'\\\s>]+/g)) {
-            assets.add(match[0]);
+            set.add(match[0]);
           }
+          if (set.size === 0) console.warn("[sw] 兜底页一个资源都没认出来——断网时可能白屏");
+
           await Promise.all(
-            [...assets].map((asset) =>
+            [...set].map((asset) =>
               cache.add(asset).catch((error) => {
                 console.warn("[sw] 兜底页资源没缓存上：", asset, error && error.message);
               }),
