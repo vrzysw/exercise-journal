@@ -319,7 +319,7 @@ function RelativeStrengthTable({
         role="group"
         aria-label="相对力量表，内容较宽时可横向滚动"
       >
-        <table className="w-full min-w-[520px] border-collapse text-left" data-relative-table>
+        <table className="w-full border-collapse text-left sm:min-w-[520px]" data-relative-table>
           <caption className="sr-only">
             按动作汇总的相对力量：单组最大重量、采用的体重与日期、相对倍数
           </caption>
@@ -381,7 +381,10 @@ function RelativeStrengthTable({
           </tbody>
         </table>
       </div>
-      <p className="text-[10px] text-muted sm:hidden">这张表有 4 列，左右滑动看全。</p>
+      {/* 窄屏只留「动作 / 单组最大 / 倍数」三列：倍数才是这一节的重点，不能滑出去才看见 */}
+      <p className="text-[10px] text-muted sm:hidden">
+        窄屏上只显示三列：倍数要往右看的话，横向滑动表格即可。
+      </p>
       <p className="text-[11px] leading-relaxed text-muted">
         倍数 = 单组最大重量 ÷ 那次训练当天或之前最近的一条体重。
         {hasAnyWeight
