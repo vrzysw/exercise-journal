@@ -209,6 +209,7 @@
   - 读数：`npm run verify` exit 0（**441 单测 / 37 文件**，新增 `tests/unit/migration-backup.test.ts` 8 条 + `journal-transfer` 2 条）；`build` exit 0、`shared by all` 103 kB；`npx playwright test tests/e2e/data-transfer.spec.ts` 2 passed（本次改了下载工具，回归它）。
   - 红验证 `.cache/m3-5-red.mjs break|restore`：① 备份不剔示例数据 ② 解析器又把 `null` 当坏数据 → 单测 **4 failed**；restore 后 441 全绿。
   - 仍未取到的读数：**「本机 5 条 → 云端 5 条且 id 不变、再导不翻倍」需要一条真会话**（`docs/17` #29 的 A 方案已就绪：`npm run auth:state` 存一次 `storageState`），所以这条留 `[~]`，等那次手工登录后补 `tests/e2e/cloud.spec.ts` 的验收用例再勾 `[x]`。
+  - 补的闸（2026-11-30，第二半）：`src/features/journal/migration-guard.ts` 的 `assessMigration(local, cloud)` 把迁移分成 `nothing` / `empty` / `replace` 三种；**云端非空时必须二次确认**（红框写明「云端只剩本机这 N 条、另一台记的会没掉」），**读不到云端时 fail closed**（不给继续入口）。理由：`importJournalText` 是先清后写，「带到云端」是替换不是追加。读数 450 单测、红验证 3 failed，见 `docs/07` §8.13。
 
 ### M4 发布（可用、可查、可删）
 
