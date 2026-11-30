@@ -1,0 +1,6 @@
+{
+  "//": "首屏 JS 预算（gzip 后 KB）。改这个文件等于放宽或收紧门槛，review 时看一眼数字变化。",
+  "sharedKb": 115,
+  "routeKb": 240,
+  "reportTop": 8
+}

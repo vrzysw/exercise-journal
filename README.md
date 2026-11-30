@@ -141,6 +141,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **阶段二总结**（做到哪、验到什么程度、九个坑、下一步最值的六件事）→ [docs/21-phase2-summary.md](docs/21-phase2-summary.md) | ✅ |
 | — | **训练进度**（容量与 1RM 的口径、并列纪录怎么算、为什么示例数据不算、踩过的四个坑）→ [docs/22-progress.md](docs/22-progress.md) | ✅ |
 | — | **失败箱**（为什么要把「等会儿会好」和「再试也没用」分开、判据表、老数据兼容、踩过的四个坑）→ [docs/23-failure-box.md](docs/23-failure-box.md) | ✅ |
+| — | **性能守门**（为什么不用 Lighthouse 当门槛、体积预算怎么读、运行时三项怎么量、三个坑）→ [docs/24-performance.md](docs/24-performance.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
@@ -172,6 +173,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-4b | 断网错误形状修复：`describeError` + `isTransportFailure`（`[object Object]` 与「认不出网络错误」两个真 bug） | ✅ |
 | M4-4c | 构建号（页脚 `v0.1 · <hash>`）+ SW v4 接管自动刷新（解决「线上修好了、浏览器还跑旧 JS」） | ✅ |
 | M4-5 | CI（`.github/workflows/ci.yml`：verify + build + e2e）+ 阶段二总结（[docs/21](docs/21-phase2-summary.md)） | ✅ |
+| M4-12 | 性能守门（`npm run check:budget` 首屏 JS 体积预算进 CI + `tests/e2e/perf.spec.ts` 量 LCP/CLS/TBT，[docs/24](docs/24-performance.md)） | ✅ |
 | — | 食物按营养素反查（`/nutrition` 的 `minProtein` / `maxKcal`，每 100g 口径，条件在 URL 上） | ✅ |
 | M4-8 | 失败箱打磨：人话原因（权限给「去登录」）+ 云端原文收进展开项、断网不计重试次数、丢弃两击确认、页头拆成「待同步 N / 失败 M」；离线写入后详情页与列表逐条说明「存在本机、联网自动补」（#30）；训练列表改真 `<table>` + `th scope`（#25），[docs/07](docs/07-journal.md) §8.9 | ✅ |
 | M4-9 | 体重历史与饮食列表也换成真表格（`data-metric-table` / `data-diet-table`，`caption` + `th scope` + 可聚焦滚动容器 + 列数提示），离线角标铺到这三张表（#25/#30 收口），[docs/07](docs/07-journal.md) §8.10 | ✅ |
