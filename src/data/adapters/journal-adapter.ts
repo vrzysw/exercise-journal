@@ -17,6 +17,18 @@ import type {
 import type { CsvKind } from "@/data/storage/journal-transfer";
 
 /**
+ * 迁移/导入探测用的轻量清单：只需要「认出这条是什么」的字段。
+ * 结构与 `features/journal/migration-guard.ts` 里的 `LabeledBag` 一致（结构兼容即可，
+ * 数据层不许反向 import 视图层）。
+ */
+export interface JournalLabels {
+  workouts: readonly { id: string; date: string; sessionName: string }[];
+  dietEntries: readonly { id: string; date: string }[];
+  bodyMetrics: readonly { id: string; date: string }[];
+  routines: readonly { id: string; name: string }[];
+}
+
+/**
  * 日志仓储的**适配器契约**（M3-1）。
  *
  * 为什么要有这一层：现在日志存在 localStorage，M3-2 之后同一份数据要能存到 Supabase。
@@ -36,6 +48,14 @@ export interface JournalAdapter {
   ensureSeeded(): Promise<void>;
   /** 只读快照，用于导出与调试 */
   getJournalStore(): Promise<JournalStore>;
+  /**
+   * 轻量清单（docs/17 #35）：只取「认得出这条是什么」的几个字段。
+   *
+   * 迁移卡片的「逐条比过」只需要 id；「会没掉的那几条」还需要一处人话标签
+   * （训练要日期+主题、体重只要日期、计划要名字）。这些字段加起来不到整条记录的一成，
+   * 却让云端每次探测都要下载四张全量表——以前就是那么干的。
+   */
+  listJournalLabels(): Promise<JournalLabels>;
 
   // ── 训练记录 ──────────────────────────────────────────────
   listWorkouts(): Promise<readonly WorkoutLog[]>;

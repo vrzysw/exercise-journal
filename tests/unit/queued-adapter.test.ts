@@ -49,6 +49,7 @@ function adapterThatThrows(error: unknown): JournalAdapter {
   return {
     ensureSeeded: boom,
     getJournalStore: boom,
+    listJournalLabels: boom,
     listWorkouts: boom,
     getWorkoutById: boom,
     createWorkout: boom,

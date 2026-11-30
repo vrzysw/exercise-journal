@@ -11,7 +11,20 @@ import * as local from "@/data/repositories/journal.local";
 export const localJournalAdapter: JournalAdapter = {
   ensureSeeded: () => local.ensureSeeded(),
   getJournalStore: () => local.getJournalStore(),
-
+  // 本机数据本来就在内存里，「轻量清单」只是挑字段，不省什么；但契约要一致
+  listJournalLabels: async () => {
+    const store = await local.getJournalStore();
+    return {
+      workouts: Object.values(store.workouts).map((w) => ({
+        id: w.id,
+        date: w.date,
+        sessionName: w.sessionName,
+      })),
+      dietEntries: Object.values(store.dietEntries).map((e) => ({ id: e.id, date: e.date })),
+      bodyMetrics: Object.values(store.bodyMetrics).map((m) => ({ id: m.id, date: m.date })),
+      routines: Object.values(store.routines).map((r) => ({ id: r.id, name: r.name })),
+    };
+  },
   listWorkouts: () => local.listWorkouts(),
   getWorkoutById: (id) => local.getWorkoutById(id),
   createWorkout: (input) => local.createWorkout(input),

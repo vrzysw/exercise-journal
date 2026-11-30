@@ -358,3 +358,30 @@ isRemoteJournal();         // 界面据此提示「数据在云端」还是「�
 写回时**只在真有会话时才写**（`parseSessionCookie` 认不出来就不写），免得某场「登出类」用例把文件写成空的。
 
 配套单测在 `tests/unit/session-cookie.test.ts` 的 describe「换完要能写回」：原始 JSON 取得出来、编码后能读回、只换 token 三件套而 `user` 不丢、坏结构返回 `null`、只有 flow cookie 时不算会话。
+
+﻿### 10.2 探测云端的「轻量清单」（docs/17 #35，M4-16）
+
+迁移卡片的职责有两半：**数清两边各多少条**、**说出会没掉的那几条叫什么**。
+第一版的做法是 `listWorkouts()` / `listDietEntries()` / `listBodyMetrics()` / `listRoutines()` 四路并发——
+也就是每次点开数据页，都要把整本日志（含所有组次）从云端下载一遍。几百条以内没感觉，
+上千条就是几十 MB 的浪费，而这里真正需要的只有「id + 一处人话标签」。
+
+现在契约多一个方法（30 → 31）：
+
+| 层 | 实现 |
+|---|---|
+| `JournalAdapter.listJournalLabels(): Promise<JournalLabels>` | 四张表各返回 `{ id, date, sessionName }` / `{ id, date }` / `{ id, name }` |
+| 本机实现 | 从 store 里挑字段（不省流量，但契约要一致） |
+| 云端实现 | `select("id,date,session_name")` 一类轻列，四路 `Promise.all` |
+| 调用方 | `MigrateToCloud` 的 `probeCloud()` 与 `DataTransferPanel` 的导入预览都改用它 |
+
+三条纪律：
+
+1. **结构兼容，不反向 import**：`JournalLabels` 定义在 `src/data/adapters/journal-adapter.ts`，
+   与 `features/journal/migration-guard.ts` 的 `LabeledBag` **结构一致**（能直接喂给 `diffStores` / `lostLabels`），
+   但数据层不许 import 视图层类型。
+2. **不许顺手把重字段带出来**：单测 `tests/unit/journal-labels.test.ts` 断言
+   `Object.keys(labels.workouts[0]).sort()` 恰好是 `["date", "id", "sessionName"]`——
+   一旦有人图省事改成 `...workout`，这条立刻红。
+3. **契约变更要同步守门**：`tests/unit/journal-adapter.test.ts` 的 `METHODS` 列表与长度（31）一起改，
+   否则「实现完备」这件事没人盯着。

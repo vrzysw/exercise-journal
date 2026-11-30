@@ -376,6 +376,45 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       return readWorkouts();
     },
 
+    /**
+     * 轻量清单（docs/17 #35）：只 select「认得出是哪条」的少数列。
+     * 以前迁移卡片用四个 `list*` 拉全量（含所有组次），点开数据页就要下载整本日志。
+     */
+    async listJournalLabels() {
+      const uid = await ownerId();
+      const [workouts, dietEntries, bodyMetrics, routines] = await Promise.all([
+        client
+          .from("workouts")
+          .select("id,date,session_name")
+          .eq("owner_id", uid)
+          .order("date", { ascending: false }),
+        client.from("diet_entries").select("id,date").eq("owner_id", uid),
+        client.from("body_metrics").select("id,date").eq("owner_id", uid),
+        client.from("routines").select("id,name").eq("owner_id", uid),
+      ]);
+
+      for (const result of [workouts, dietEntries, bodyMetrics, routines]) {
+        if (result.error) await fail("读取云端清单失败", result.error);
+      }
+
+      return {
+        workouts: (workouts.data ?? []).map((row) => ({
+          id: String(row.id),
+          date: String(row.date),
+          sessionName: String(row.session_name ?? ""),
+        })),
+        dietEntries: (dietEntries.data ?? []).map((row) => ({
+          id: String(row.id),
+          date: String(row.date),
+        })),
+        bodyMetrics: (bodyMetrics.data ?? []).map((row) => ({
+          id: String(row.id),
+          date: String(row.date),
+        })),
+        routines: (routines.data ?? []).map((row) => ({ id: String(row.id), name: String(row.name) })),
+      };
+    },
+
     async getWorkoutById(id: string) {
       const uid = await ownerId();
       const { data, error } = await client

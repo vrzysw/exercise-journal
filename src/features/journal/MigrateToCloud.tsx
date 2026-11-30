@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { BodyMetric, DietLogEntry, JournalStore, Routine, WorkoutLog } from "@/domain";
+import type { JournalStore } from "@/domain";
 
 import { useJournalMode, type StoreCounts } from "@/features/account";
 import { downloadText } from "@/lib/download";
@@ -34,13 +34,8 @@ import {
  *   · 搬的是「复制」，本机原样保留。
  */
 
-/** 云端四张表的完整清单：既要数条数，也要能说出「会没掉的那几条叫什么」 */
-interface CloudLists {
-  workouts: WorkoutLog[];
-  dietEntries: DietLogEntry[];
-  bodyMetrics: BodyMetric[];
-  routines: Routine[];
-}
+/** 云端四张表的轻量清单：只要 id 与一处人话标签（docs/17 #35） */
+type CloudLists = import("@/data/adapters/journal-adapter").JournalLabels;
 
 export function MigrateToCloud() {
   const { ready, mode, migrate } = useJournalMode();
@@ -61,24 +56,15 @@ export function MigrateToCloud() {
     try {
       const { getJournalAdapter } = await import("@/data/adapters");
       const adapter = getJournalAdapter();
-      const [workouts, dietEntries, bodyMetrics, routines] = await Promise.all([
-        adapter.listWorkouts(),
-        adapter.listDietEntries(),
-        adapter.listBodyMetrics(),
-        adapter.listRoutines(),
-      ]);
+      // #35：只取「认得出是哪条」的轻列，不再拉四张全量表（以前点开数据页就要下载整本日志）
+      const labels = await adapter.listJournalLabels();
       setCloud({
-        workouts: workouts.length,
-        dietEntries: dietEntries.length,
-        bodyMetrics: bodyMetrics.length,
-        routines: routines.length,
+        workouts: labels.workouts.length,
+        dietEntries: labels.dietEntries.length,
+        bodyMetrics: labels.bodyMetrics.length,
+        routines: labels.routines.length,
       });
-      setCloudLists({
-        workouts: Array.from(workouts),
-        dietEntries: Array.from(dietEntries),
-        bodyMetrics: Array.from(bodyMetrics),
-        routines: Array.from(routines),
-      });
+      setCloudLists(labels);
     } catch (cause) {
       setCloud(null);
       setCloudLists(null);

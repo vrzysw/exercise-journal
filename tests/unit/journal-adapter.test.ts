@@ -87,6 +87,7 @@ describe("契约完整性：本地实现不许漏方法", () => {
   const METHODS: (keyof JournalAdapter)[] = [
     "ensureSeeded",
     "getJournalStore",
+    "listJournalLabels",
     "listWorkouts",
     "getWorkoutById",
     "createWorkout",
@@ -118,7 +119,7 @@ describe("契约完整性：本地实现不许漏方法", () => {
   ];
 
   it("30 个方法一个不少，且都是函数", () => {
-    expect(METHODS).toHaveLength(30);
+    expect(METHODS).toHaveLength(31);
     for (const name of METHODS) {
       expect(typeof localJournalAdapter[name], `本地实现缺 ${name}`).toBe("function");
     }

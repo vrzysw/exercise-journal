@@ -119,14 +119,10 @@ export function DataTransferPanel() {
         if (parsed.ok) {
           const { getJournalAdapter } = await import("@/data/adapters");
           const adapter = getJournalAdapter();
-          const [workouts, dietEntries, bodyMetrics, routines] = await Promise.all([
-            adapter.listWorkouts(),
-            adapter.listDietEntries(),
-            adapter.listBodyMetrics(),
-            adapter.listRoutines(),
-          ]);
-          const lost = lostLabels({ workouts, dietEntries, bodyMetrics, routines }, idsOfStore(parsed.store));
-          setImportDiff(diffStores(idsOfLists({ workouts, dietEntries, bodyMetrics, routines }), idsOfStore(parsed.store)));
+          // #35：只取轻量清单（id + 一处人话标签），不再拉四张全量表
+          const labels = await adapter.listJournalLabels();
+          const lost = lostLabels(labels, idsOfStore(parsed.store));
+          setImportDiff(diffStores(idsOfLists(labels), idsOfStore(parsed.store)));
           setImportLost(lost);
         }
       } catch {
