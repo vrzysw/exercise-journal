@@ -172,6 +172,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-5 | CI（`.github/workflows/ci.yml`：verify + build + e2e）+ 阶段二总结（[docs/21](docs/21-phase2-summary.md)） | ✅ |
 | — | 食物按营养素反查（`/nutrition` 的 `minProtein` / `maxKcal`，每 100g 口径，条件在 URL 上） | ✅ |
 | M4-8 | 失败箱打磨：人话原因（权限给「去登录」）+ 云端原文收进展开项、断网不计重试次数、丢弃两击确认、页头拆成「待同步 N / 失败 M」；离线写入后详情页与列表逐条说明「存在本机、联网自动补」（#30）；训练列表改真 `<table>` + `th scope`（#25），[docs/07](docs/07-journal.md) §8.9 | ✅ |
+| M4-9 | 体重历史与饮食列表也换成真表格（`data-metric-table` / `data-diet-table`，`caption` + `th scope` + 可聚焦滚动容器 + 列数提示），离线角标铺到这三张表（#25/#30 收口），[docs/07](docs/07-journal.md) §8.10 | ✅ |
 | M4-7 | 失败箱：`/journal/data` 里「同步不了的 n 条」逐条列出（动作名 + 目标 + 试了几次 + 云端原话 + 重试/丢弃），页头角标在待同步归零时改显示「同步失败 n」，[docs/23](docs/23-failure-box.md) | ✅ |
 | M4-6 | 训练进度：动作详情页「你的记录」（最大重量 / 最佳单组容量 / 1RM 估算 / 走势）+ `/journal/progress`（按动作汇总表 + 12 周频率柱图，[docs/22](docs/22-progress.md)） | ✅ |
 

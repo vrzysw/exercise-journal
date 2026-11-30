@@ -421,3 +421,30 @@ M2-3 报告里提了 13 条疑问，本轮落地其中 5 条，其余按结论�
 | 截图复核 | `.shots/m4-8/{failed,detail,list}-{1440,390}*.png`，1440/390 `overflow=0` |
 | 红验证（`.cache/m4-8-red.mjs break`） | 破坏人话规则表 / 详情页查队列 / 丢弃二次确认 → 单测 **6 failed**、e2e **5 failed**；`restore` 后全绿 |
 | 红验证的坑（第二次栽） | 第一版破坏用 `&& false`（eslint `no-constant-condition`）和「把 hook 换成常量」（`no-unused-vars`），`next build` 直接失败——红的不是测试，是编译。破坏必须落在**运行期语义**上，且破坏后先过 `tsc` + `eslint` |
+
+### 8.10 M4-9（体重历史与饮食列表铺上同一套表格）的验收读数
+
+M4-8 只把训练列表换了真表格，体重与饮食还是 `div` / `ul`。这一轮把剩下两页补齐，
+顺手把 `QueuedChip` 也铺到这两张表里（#30 的覆盖范围一次做全）。
+
+- 体重历史（`src/features/journal/BodyMetricPanel.tsx`）：`<table data-metric-table>` + `caption.sr-only` +
+  6 个 `th scope="col"`（日期 / 体重 / 腰围 / 体脂 / 备注 / 操作），行首日期改 `th scope="row"`；
+  容器 `min-w-[520px]` + `tabIndex={0}` `role="group"` `aria-label="体重历史表，内容较宽时可横向滚动"` +
+  `[data-table-hint]`「这张表有 6 列，左右滑动看全。」；体重数值后面跟 `QueuedChip`。
+  （上一版表头最后一列是空字符串，读屏会念出一个没有名字的列——这次补成「操作」。）
+- 饮食记录（`src/features/journal/DietLogPanel.tsx`）：原来的 `ul/li` 改成**每个餐段一张**
+  `<table data-diet-table>`（5 列：餐次 / 食物 / 克数 / 热量·蛋白 / 操作），`caption` 带上日期
+  （「11月24日 周二 的饮食记录…」），行首是食物名 `th scope="row"`（营养来源小字挂在同一个单元格里，
+  不再自成一列），食物名旁 `QueuedChip`。
+- 两处细节：餐次角标与克数、热量单元格都加 `whitespace-nowrap`——390 宽下不加会把「午 餐」竖着摺成两行、
+  把「150 g」摺成「1 / g」，看着像数据坏了。
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**420 单测 / 35 文件**（本轮没加单测：两张表全是渲染层，语义交给 e2e） |
+| `npx playwright test` | **72 passed + 1 skipped**（新增 `tests/e2e/tables.spec.ts` 4 条；`diet.spec.ts` 的行定位从 `li` 改成 `[data-diet-row]`） |
+| `npm run build` | exit 0，`First Load JS shared by all 103 kB`（表格是纯服务端渲染，没多打一个包） |
+| 截图复核 | `.shots/m4-9/{body,diet}-{1440,390}.png`，1440/390 `overflow=0` |
+| 红验证（`.cache/m4-9-red.mjs break`） | 摘掉两处行首 `scope="row"` + 让两页的窄屏提示永远隐藏 → e2e **3 failed / 1 passed**；`restore` 后 4 passed |
+| 红验证的坑（第三次栽，同一个位置） | 第一版把 `<th>` 改成 `<td>` **忘了改闭合标签** → `tsc TS17002`、Playwright 的 webServer 起不来。于是「红了」再一次证明的是编译失败。教训升级：改标签类破坏时，**要么同时改闭合标签，要么换一个不动语法的破坏点**（这次改成「摘掉 scope」——语义确实退化，语法完全合法） |
+| 脚本自身的坑 | 破坏脚本是「逐条 apply、命中数≠1 就 abort」，但**已改的前几条不会回滚**；一次 abort 之后文件停在半改状态，后面的读数全部不作数。已在脚本头部写明：abort 后先 `restore`（或手工改回）再重来 |

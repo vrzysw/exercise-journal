@@ -87,7 +87,7 @@ test("删掉一条要两击确认，撤销后原样回来", async ({ page }) => 
   );
 
   // 第一击只变成「确认删除」，条目还在
-  const row = page.locator("li", { hasText: "鸡胸" }).first();
+  const row = page.locator("[data-diet-row]", { hasText: "鸡胸" }).first();
   const delBtn = row.getByRole("button").last();
   await delBtn.click();
   await expect(delBtn).toHaveText("确认删除");

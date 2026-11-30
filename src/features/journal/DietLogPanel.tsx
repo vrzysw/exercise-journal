@@ -18,6 +18,7 @@ import {
 } from "@/domain";
 import { MacroRow } from "@/features/nutrition";
 import { EmptyState, SectionTitle, formatDate } from "./Parts";
+import { QueuedChip, useQueuedMap } from "./QueuedNotice";
 import { FoodPicker } from "./FoodPicker";
 import { UndoBanner } from "./UndoBanner";
 import { useDietEntries } from "./useJournal";
@@ -46,6 +47,8 @@ export function DietLogPanel() {
   );
   const undo = useUndoWindow();
   const [undoError, setUndoError] = useState<string | null>(null);
+  // 断网时记的那一条只在本机——行里标「待上传」，别让人以为云端已经有了
+  const queued = useQueuedMap();
 
   useEffect(() => {
     let alive = true;
@@ -183,56 +186,97 @@ export function DietLogPanel() {
                 aside={`${day.entries.length} 条`}
               />
 
-              <ul className="flex flex-col divide-y divide-line border-y border-line">
-                {resolved.map(({ entry, food, macros }) => (
-                  <li key={entry.id} className="flex flex-col gap-1.5 py-2.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div className="flex min-w-0 items-baseline gap-2.5">
-                        <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted">
-                          {MEAL_SLOT_LABELS[entry.slot]}
-                        </span>
-                        <span className="truncate text-[13px] text-ink">
-                          {food ? food.nameZh : "（未知食物）"}
-                        </span>
-                        <span className="shrink-0 font-mono text-[11px] text-muted">
-                          {entry.grams} g
-                        </span>
-                      </div>
-                      <div className="flex shrink-0 items-baseline gap-3">
-                        {macros && (
-                          <span className="font-mono text-[11px] text-muted">
-                            {macros.kcal} kcal · 蛋白 {macros.proteinG} g
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleDelete(entry, food ? food.nameZh : "这条记录")
-                          }
-                          disabled={busyId === entry.id}
-                          aria-label={`删除 ${food ? food.nameZh : "这条记录"}`}
-                          className={`text-[10px] transition-colors disabled:opacity-50 ${
-                            confirmId === entry.id
-                              ? "text-accent underline"
-                              : "text-muted hover:text-accent"
-                          }`}
+              <div className="flex flex-col gap-2">
+                <p className="text-[10px] text-muted sm:hidden" data-table-hint>
+                  这张表有 5 列，左右滑动看全。
+                </p>
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="group"
+                  aria-label="饮食记录表，内容较宽时可横向滚动"
+                >
+                  <table
+                    className="w-full min-w-[520px] border-collapse text-left"
+                    data-diet-table
+                  >
+                    <caption className="sr-only">
+                      {formatDate(day.date)} 的饮食记录：餐次、食物、克数、热量与蛋白，以及每行的删除
+                    </caption>
+                    <thead>
+                      <tr className="border-b border-line">
+                        {["餐次", "食物", "克数", "热量 / 蛋白", "操作"].map((h) => (
+                          <th
+                            key={h}
+                            scope="col"
+                            className="py-2 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {resolved.map(({ entry, food, macros }) => (
+                        <tr
+                          key={entry.id}
+                          data-diet-row={entry.id}
+                          className="border-b border-line/50 align-baseline"
                         >
-                          {busyId === entry.id
-                            ? "删除中…"
-                            : confirmId === entry.id
-                              ? "确认删除"
-                              : "删除"}
-                        </button>
-                      </div>
-                    </div>
-                    {food?.data.verified && (
-                      <span className="text-[9px] text-muted">
-                        营养值来源：{food.data.sourceRef?.label ?? "USDA FoodData Central"}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            <span className="border border-line px-1.5 py-0.5 text-[9px] text-muted">
+                              {MEAL_SLOT_LABELS[entry.slot]}
+                            </span>
+                          </td>
+                          {/* 行首用 th scope="row"：读屏念「鸡胸肉（生）· 午餐 · 150 克」，而不是一串孤立数字 */}
+                          <th scope="row" className="py-2 pr-3 text-left font-normal">
+                            <span className="flex flex-wrap items-baseline gap-2">
+                              <span className="text-[13px] text-ink">
+                                {food ? food.nameZh : "（未知食物）"}
+                              </span>
+                              {queued.get(entry.id) && (
+                                <QueuedChip status={queued.get(entry.id)!} />
+                              )}
+                            </span>
+                            {food?.data.verified && (
+                              <span className="mt-0.5 block text-[9px] text-muted">
+                                营养值来源：{food.data.sourceRef?.label ?? "USDA FoodData Central"}
+                              </span>
+                            )}
+                          </th>
+                          <td className="py-2 pr-3 font-mono text-[11px] whitespace-nowrap text-muted">
+                            {entry.grams} g
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px] whitespace-nowrap text-muted">
+                            {macros ? `${macros.kcal} kcal · 蛋白 ${macros.proteinG} g` : "—"}
+                          </td>
+                          <td className="py-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDelete(entry, food ? food.nameZh : "这条记录")
+                              }
+                              disabled={busyId === entry.id}
+                              aria-label={`删除 ${food ? food.nameZh : "这条记录"}`}
+                              className={`text-[10px] transition-colors disabled:opacity-50 ${
+                                confirmId === entry.id
+                                  ? "text-accent underline"
+                                  : "text-muted hover:text-accent"
+                              }`}
+                            >
+                              {busyId === entry.id
+                                ? "删除中…"
+                                : confirmId === entry.id
+                                  ? "确认删除"
+                                  : "删除"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
               <div
                 data-day-total={day.date}

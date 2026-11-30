@@ -21,6 +21,7 @@ import {
   todayIso,
 } from "./Parts";
 import { UndoBanner } from "./UndoBanner";
+import { QueuedChip, useQueuedMap } from "./QueuedNotice";
 import { useUndoWindow } from "./use-undo";
 import { useBodyMetrics } from "./useJournal";
 import { WeightTrend } from "./WeightTrend";
@@ -48,6 +49,8 @@ export function BodyMetricPanel() {
   const [snapshot, setSnapshot] = useState<BodyMetric | null>(null);
   const [undoError, setUndoError] = useState<string | null>(null);
   const undo = useUndoWindow();
+  // 断网时新建的体重记录只在本机——行里给个「待上传」，别让人以为云端已经有了
+  const queued = useQueuedMap();
 
   const latest = items[0] ?? null;
   const first = items[items.length - 1] ?? null;
@@ -279,90 +282,117 @@ export function BodyMetricPanel() {
         ) : items.length === 0 ? (
           <EmptyState title="还没有记录" hint="体重变化是慢变量：一天看不出来，三周能看出来。" />
         ) : (
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-line">
-                {["日期", "体重", "腰围", "体脂", "备注", ""].map((h, i) => (
-                  <th
-                    key={i}
-                    scope="col"
-                    className="py-2 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((m) => (
-                <tr
-                  key={m.id}
-                  className={
-                    editingId === m.id
-                      ? "border-b border-line/50 bg-accent/[0.06] align-baseline"
-                      : "border-b border-line/50 align-baseline"
-                  }
-                >
-                  <td className="py-2 pr-3 font-mono text-[12px] text-muted">{formatDate(m.date)}</td>
-                  <td className="py-2 pr-3 font-mono text-[12px] font-bold text-ink">
-                    {formatWeight(m.weightKg)}
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-[12px] text-muted">
-                    {m.waistCm == null ? "—" : `${formatNumber(m.waistCm)} cm`}
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-[12px] text-muted">
-                    {m.bodyFatPct == null ? "—" : `${formatNumber(m.bodyFatPct)} %`}
-                  </td>
-                  <td className="py-2 pr-3 text-[11px] text-muted">
-                    {m.note ?? "—"}
-                    {isDemoId(m.id) && (
-                      <span className="ml-2 border border-line px-1.5 py-0.5 text-[9px] text-muted">
-                        示例
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2 text-right">
-                    {pendingDelete === m.id ? (
-                      <span className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleDelete(m)}
-                          className="text-[11px] text-accent hover:underline disabled:opacity-50"
-                        >
-                          确认删
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDelete(null)}
-                          className="text-[11px] text-muted hover:text-ink"
-                        >
-                          取消
-                        </button>
-                      </span>
-                    ) : (
-                      <span className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(m)}
-                          className="text-[11px] text-muted hover:text-accent"
-                        >
-                          改
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDelete(m.id)}
-                          className="text-[11px] text-muted hover:text-accent"
-                        >
-                          删
-                        </button>
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="flex flex-col gap-2">
+            {/* 与训练列表同一处理：列放不下就说清楚能滑（只加 min-w 会让人以为「就这几列」） */}
+            <p className="text-[10px] text-muted sm:hidden" data-table-hint>
+              这张表有 6 列，左右滑动看全。
+            </p>
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="group"
+              aria-label="体重历史表，内容较宽时可横向滚动"
+            >
+              <table
+                className="w-full min-w-[520px] border-collapse text-left"
+                data-metric-table
+              >
+                <caption className="sr-only">
+                  身体指标历史：日期、体重、腰围、体脂率、备注，以及每行的编辑与删除
+                </caption>
+                <thead>
+                  <tr className="border-b border-line">
+                    {["日期", "体重", "腰围", "体脂", "备注", "操作"].map((h) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className="py-2 pr-3 text-[10px] font-normal tracking-[0.18em] text-muted"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((m) => (
+                    <tr
+                      key={m.id}
+                      data-metric-row={m.id}
+                      className={
+                        editingId === m.id
+                          ? "border-b border-line/50 bg-accent/[0.06] align-baseline"
+                          : "border-b border-line/50 align-baseline"
+                      }
+                    >
+                      {/* 行首用 th scope="row"：读屏会念「11月26日 周四 体重 77.9 kg」，
+                          否则一张六列表只念单元格、不知道该行是哪天 */}
+                      <th scope="row" className="py-2 pr-3 text-left font-mono text-[12px] font-normal text-muted">
+                        {formatDate(m.date)}
+                      </th>
+                      <td className="py-2 pr-3 font-mono text-[12px] font-bold text-ink">
+                        <span className="flex items-baseline gap-1.5">
+                          {formatWeight(m.weightKg)}
+                          {queued.get(m.id) && <QueuedChip status={queued.get(m.id)!} />}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[12px] text-muted">
+                        {m.waistCm == null ? "—" : `${formatNumber(m.waistCm)} cm`}
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[12px] text-muted">
+                        {m.bodyFatPct == null ? "—" : `${formatNumber(m.bodyFatPct)} %`}
+                      </td>
+                      <td className="py-2 pr-3 text-[11px] text-muted">
+                        {m.note ?? "—"}
+                        {isDemoId(m.id) && (
+                          <span className="ml-2 border border-line px-1.5 py-0.5 text-[9px] text-muted">
+                            示例
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2 text-right">
+                        {pendingDelete === m.id ? (
+                          <span className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleDelete(m)}
+                              className="text-[11px] text-accent hover:underline disabled:opacity-50"
+                            >
+                              确认删
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDelete(null)}
+                              className="text-[11px] text-muted hover:text-ink"
+                            >
+                              取消
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(m)}
+                              className="text-[11px] text-muted hover:text-accent"
+                            >
+                              改
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDelete(m.id)}
+                              className="text-[11px] text-muted hover:text-accent"
+                            >
+                              删
+                            </button>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </section>
 

@@ -71,7 +71,7 @@
 
 | # | 想做的 | 为什么现在做不了（缺什么） | 前置到齐后怎么补 |
 |---|---|---|---|
-| 25 | ~~历史列表改用真正的 `<table>` + `<th scope>`~~ **已落地（M4-8，先做训练列表）** | `WorkoutListPanel` 已改成 `<table data-workout-table>` + `caption` + 7 个 `th scope="col"` + 行内 `th scope="row"`；390 用 `min-w-[620px]` + 可聚焦滚动容器 + 「这张表有 7 列，左右滑动看全。」提示 | **还剩体重历史与饮食列表两页**：同一套写法（真表格 + hint + `tabIndex=0`），先比一页再铺 |
+| 25 | ~~历史列表改用真正的 `<table>` + `<th scope>`~~ **已落地（M4-8 训练列表 / M4-9 体重与饮食）** | 三张表都换成真表格：训练 `data-workout-table`（7 列）、体重 `data-metric-table`（6 列）、饮食 `data-diet-table`（5 列，每个餐段一张）。统一做法：`caption.sr-only` + `th scope="col"` + 行首 `th scope="row"` + `min-w-[…]` + `tabIndex={0} role="group" aria-label="…，内容较宽时可横向滚动"` + 窄屏 `[data-table-hint]` 提示列数 | 守门：`tests/e2e/tables.spec.ts`（表头/行首/caption/滚动容器/提示/行内 chip 共 4 条），红验证 `node .cache/m4-9-red.mjs break` 会红 3 条 |
 | 26 | 把 axe 只拦 critical 提到也拦 moderate | 现在只拦 critical/serious；moderate 里主要是「标题层级跳级」「链接文字重复」这类，一次性收紧会摊出几十条历史欠账 | 先跑一次 `moderate` 全量并记账，按页分批修完再升级门禁 |
 | 27 | ~~CI（GitHub Actions 跑 verify + e2e）~~ **已落地（M4-5）** | 仓库已推上 GitHub，`.github/workflows/ci.yml` 两个 job（verify+build / e2e+Chromium）已提交 | 剩下的只是「第一次跑通并看一次绿」；若要矩阵化再按 Node 版本 / 浏览器展开 |
 | 28 | 自定义域名 / staging 环境 | 目前只有 Vercel 默认域名；自定义域名要备案（国内）或 DNS 托管，staging 要先有第二个 Supabase 项目 | 先定域名与 DNS，再在 Vercel Domains 加 A/CNAME；staging 用 `PREVIEW_*` 变量指向第二个项目，并把 `Site URL`/`Redirect URLs` 加一条 preview 通配 |
@@ -81,7 +81,7 @@
 | # | 想做的 | 为什么现在做不了（缺什么） | 前置到齐后怎么补 |
 |---|---|---|---|
 | 29 | 断网写穿队列的**自动** e2e（断网记一笔 → 队列 1 → 联网清零）**A 方案已就绪，等一次手工登录** | 需要一条**真会话**（Supabase 真发的魔法链接），而 e2e 不该在 CI 里发真邮件、也不该伪造登录态；`generateLink` 要 `service_role`，与本项目「secret 永不见」的纪律冲突 | 已入库：`scripts/save-auth-state.mjs`（`npm run auth:state`，有头浏览器等你在页头看到邮箱，存 `tests/e2e/.auth/state.json`，目录已 gitignore）+ `tests/e2e/cloud.spec.ts`（缺 `CLOUD_E2E_BASE` 或状态文件就 skip，不假装通过）。用法见 `docs/15` §4.5 |
-| 30 | ~~离线新增/删除后的界面提示更明确~~ **已落地（M4-8）** | `QueuedNotice`（详情页 `data-queued-state`，pending/failed 两套文案）+ `QueuedChip`（列表行角标）；文案写清「存在这台设备、联网后自动补、本机记录不会丢」 | 饮食与身体指标两页还没挂：同样的 `targetId`，接 `createDietEntry` / `createBodyMetric` 的入队 payload 即可 |
+| 30 | ~~离线新增/删除后的界面提示更明确~~ **已落地（M4-8 训练 / M4-9 体重与饮食）** | `QueuedNotice`（详情页 `data-queued-state`，pending/failed 两套文案）+ `QueuedChip`（三张表格的行内角标：训练、体重、饮食）；文案写清「存在这台设备、联网后自动补、本机记录不会丢」 | 三处都挂了：`WorkoutListPanel`/`WorkoutDetailPanel`、`BodyMetricPanel`、`DietLogPanel`（都按 `targetId` 查队列） |
 | 31 | ~~失败的记录进「失败箱」~~ **已落地（2026-11-30）** | 队列设计刻意「永不出队」（避免静默丢数据），但用户没有「这条彻底失败，我要删掉」的出口 | `/journal/data` 加「同步不了的 n 条」区块：逐条显示动作名 + 人类可读目标 + 试了几次 + 云端原话，带「重试这条」「丢弃这条」「全部再试一次」。判据在 `isTerminalFailure()`（4xx 非 408/429、或 PostgREST `code` 非空），试满 `MAX_DELIVERY_ATTEMPTS = 5` 也转 failed；老数据缺 `status` 一律按 `pending` 读。「丢弃」只放弃同步、本机记录不动（与撤销删除的语义分开）。见 `docs/23-failure-box.md` |
 
 
@@ -102,7 +102,7 @@
 | 7 | 31 | ~~失败箱与「丢弃这条」~~ | — | — | **P2 ✅ 已完成** | M4-7 落地：只做「丢弃 + 重试」，撤销删除仍走 10 秒窗口，两者语义不混 |
 | 8 | 24 | 兜底页资源清单不靠正则 | 3 | 2 | **P2** | 现在能跑，但症状是「整个壳子崩了」，属于埋雷 |
 | 9 | 26 | axe 收紧到 moderate | 3 | 3 | **P2** | 先跑一次全量记账，按页分批修，别一次性摊几十条 |
-| 10 | 25 | ~~历史列表改真 `<table>`~~ | — | — | **P2 ✅ 已完成（训练列表）** | M4-8：真表格 + `th scope` + 可聚焦滚动容器 + 列数提示；体重历史与饮食列表待铺 |
+| 10 | 25 | ~~历史列表改真 `<table>`~~ | — | — | **P2 ✅ 已完成（全页）** | M4-8 训练列表 + M4-9 体重历史与饮食列表；三张表统一 caption/`th scope`/可聚焦滚动容器/列数提示 |
 | 11 | 5 | Lighthouse 进验收 | 3 | 3 | **P3** | 需要稳定机器与预算基线；CI 里跑才稳 |
 | 12 | 10 | 全站预缓存 | 3 | 4 | **P3** | 要先算体积与安装时长，否则首装体验会变差 |
 | 13 | 13 | 训练历史的版本查看 | 3 | 4 | **P3** | `revision` 已在存，但要能看历史必须新加速查表 |
