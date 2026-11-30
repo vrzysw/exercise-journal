@@ -111,7 +111,10 @@ function parseWorkout(raw: unknown): Parsed<WorkoutLog> {
   if (!id) return { ok: false, reason: "缺 id" };
   if (!date || !ISO_DAY.test(date)) return { ok: false, reason: "date 不是 YYYY-MM-DD" };
   if (!sessionName) return { ok: false, reason: "缺 sessionName" };
-  if (durationMin == null || durationMin < 0) return { ok: false, reason: "缺 durationMin" };
+  // `null` = 「这次没填时长」，是**合法**状态（M4 起界面把它归一成 null 而不是 0）。
+  // 以前这里写的是 `durationMin == null` 就判失败 → 导出再导回时，
+  // 所有「没填时长」的训练都会被当成坏数据丢掉（迁移也只走这条解析）。
+  if (durationMin != null && durationMin < 0) return { ok: false, reason: "durationMin 不能为负" };
   if (!Array.isArray(raw.sets)) return { ok: false, reason: "缺 sets" };
   if (!createdAt || !updatedAt) return { ok: false, reason: "缺时间戳" };
 

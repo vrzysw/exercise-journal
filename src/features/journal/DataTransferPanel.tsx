@@ -11,6 +11,7 @@ import {
   type JournalImportPreview,
 } from "@/data/repositories/journal";
 import { deleteEverything, useJournalMode } from "@/features/account";
+import { downloadText as download } from "@/lib/download";
 import { SectionTitle, formatDate } from "./Parts";
 
 /**
@@ -21,19 +22,6 @@ import { SectionTitle, formatDate } from "./Parts";
  *     所以必须"先解析 → 让用户看清条数 → 再两步确认 → 才写"；
  *   · 本地存储没有回收站：清空、导入都是不可逆操作，界面上不许有"一键爽"的按钮。
  */
-
-const download = (text: string, filename: string, type: string) => {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  // 立刻 revoke 在部分浏览器会把下载掐断，给一拍再回收
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
 
 const today = () => new Date().toISOString().slice(0, 10);
 

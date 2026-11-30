@@ -480,3 +480,22 @@ M4-8 只把训练列表换了真表格，体重与饮食还是 `div` / `ul`。�
 | 红验证（`.cache/m4-10-red.mjs break`） | ① 补行复制第一行（应为最后一行）→ 单测 **2 failed**；② `resizeExerciseRows` 的组数与次数传反 → e2e `routine-inline` **2 failed**。`restore` 后 431 + 74 全绿 |
 | 顺带守住的既有行为 | 「不按『存回计划』，计划就还是原来那份」单独一条 e2e——这一屏最容易写成「改目标顺手把计划也改了」 |
 
+
+### 8.12 M3-5（迁移前自动备份）的验收读数
+
+施工图原文是「迁移前**自动导出备份**」。之前这一条只做了半句：界面写着「本机这份仍然留着，可以当备份」——那是话，不是文件；真出事时（云端搬到一半被拒、用户随后清了缓存）手里什么都没有。
+
+| 项目 | 结果 |
+|---|---|
+| 备份内容 | `buildMigrationBackup(store, now)`（`src/features/journal/migration-backup.ts`）：先剔 `demo-` 示例数据，再用 `serializeJournal()` 出文本，文件名 `exercise-backup-before-migrate-<本地日期>.json` |
+| 触发时机 | 点「带到云端」时**先下载备份、再调 `migrate()`**；备份生成抛错就中止，不搬半截 |
+| 兼容性 | 文件格式与 `/journal/data` 的 journal.json 同源，能被 `parseJournalFile()` 原样读回（单测直接往返验证） |
+| 下载工具 | 提到 `src/lib/download.ts`（`downloadText()`），`DataTransferPanel` 改为复用它——两个地方各写一份，迟早有一份忘了 `revokeObjectURL` |
+| 读数 | `npm run verify` **441 单测 / 37 文件**；`build` 103 kB；`data-transfer.spec.ts` 2 passed |
+| 红验证 | `.cache/m3-5-red.mjs break`：① 备份不剔示例数据 ② 解析器把 `null` 当坏数据 → 单测 **4 failed**；restore 后全绿 |
+
+**这一半挖到的真 bug（数据丢失级）**：`parseJournalFile` 原来写 `if (durationMin == null || durationMin < 0) fail`。M4 起界面把「没填时长」归一成 `null`（`normalizeDuration`），于是**所有没填时长的训练在导出→导入时会静默丢失**，而迁移走的也是这条解析（`importJournalText` → `parseJournalFile`）。现在 `null` 合法、只有负数被拒；守门是 `tests/unit/journal-transfer.test.ts` 那两条（往返仍在 / 负数仍算坏）。
+
+教训：**同一个字段在三个地方各有一套「空值」约定**（界面 0 → 存储 null → 解析器又不认 null），任何一处改口径都要顺着链路看一遍。
+
+仍未取到的读数：「本机 5 条 → 云端 5 条且 id 不变、再导不翻倍」需要真会话（`docs/17` #29），`docs/11` 的 M3-5 因此保持 `[~]`。

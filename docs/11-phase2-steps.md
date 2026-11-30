@@ -202,8 +202,13 @@
   - 验收：断网记一笔 → 刷新仍在 → 恢复网络自动同步；双方都改过 → 后改的赢且无重复行。
   - **真机演练（2026-11-30，用户操作、有截图）**：登录云端模式 → DevTools 离线 → 记一笔（时长填 0）→ 页头出现「同步中…」、数据页显示「待同步 1 条」+「上一次没成功：云端拒绝了这条训练记录」→ 查明真因：`workouts.duration_min` 有 `between 1 and 600` 约束，而界面允许"不填"（= 0），重放时 insert 被约束拒掉、队列按设计不出队 → 修 `normalizeDuration()`/`durationOrNull()`（`<= 0` 写 `null`）+ `upsertWorkout` 不再把云端错误吞成 `"failed"`（提交 `d5a54df`，369 单测 / 33 文件全绿）→ 硬刷新后点「立即重试」→ **「待同步 1 条」与「同步中…」双双消失，记录进云端**。
   - 结论：队列语义（入队、重放、暴露原因、清零）在正式域名上跑通；**自动化版本仍缺**（需要真会话 cookie，`tests/e2e/cloud.spec.ts` 保持 skip，见 `docs/17` #29）。
-- [ ] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。
+- [~] **M3-5 本地→云端迁移** — 登录后一次性"迁移本机记录"卡片（可跳过）；迁移前自动导出备份；用 `upsert` + 保留原 `id` 防重复。
   - 验收：本机 5 条迁移后云端 5 条且 id 不变；再导一次不翻倍。
+  - 实测（2026-11-30，已落地的一半）：卡片在 `src/features/journal/MigrateToCloud.tsx`（只云端模式 + 本机有非示例记录时出现；不点即跳过）；**迁移前自动备份**已做——`src/features/journal/migration-backup.ts` 的 `buildMigrationBackup()` 生成 `exercise-backup-before-migrate-<本地日期>.json`（格式与 `/journal/data` 的 journal.json 同源，可被导入读回），点「带到云端」时先下载、再调 `migrate()`，备份生成失败就不搬；下载这段提到 `src/lib/download.ts`（原来在 `DataTransferPanel` 里，两处各写一份迟早有一份忘了 revoke）。
+  - **这一半抓到一个真 bug（重要）**：`parseJournalFile` 原先写 `if (durationMin == null || durationMin < 0) return fail`——而 M4 起界面把「没填时长」归一成 `null`（不再是 0），于是**任何「没填时长」的训练在导出→导入、以及迁移（迁移也走这个解析器）时都会被当成坏数据丢掉**。已改成「`null` 合法、只有负数才拒绝」，`tests/unit/journal-transfer.test.ts` 加两条守门（往返仍在 / 负数仍算坏）。
+  - 读数：`npm run verify` exit 0（**441 单测 / 37 文件**，新增 `tests/unit/migration-backup.test.ts` 8 条 + `journal-transfer` 2 条）；`build` exit 0、`shared by all` 103 kB；`npx playwright test tests/e2e/data-transfer.spec.ts` 2 passed（本次改了下载工具，回归它）。
+  - 红验证 `.cache/m3-5-red.mjs break|restore`：① 备份不剔示例数据 ② 解析器又把 `null` 当坏数据 → 单测 **4 failed**；restore 后 441 全绿。
+  - 仍未取到的读数：**「本机 5 条 → 云端 5 条且 id 不变、再导不翻倍」需要一条真会话**（`docs/17` #29 的 A 方案已就绪：`npm run auth:state` 存一次 `storageState`），所以这条留 `[~]`，等那次手工登录后补 `tests/e2e/cloud.spec.ts` 的验收用例再勾 `[x]`。
 
 ### M4 发布（可用、可查、可删）
 

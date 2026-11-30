@@ -145,8 +145,7 @@ describe("导入：坏文件要说清楚坏在哪", () => {
   });
 });
 
-describe("导入：老文件与脏数据", () => {
-  it("v1 的备份（没有 routines 栏）能导，补成空计划表", () => {
+describe("导入：老文件与脏数据", () => {  it("v1 的备份（没有 routines 栏）能导，补成空计划表", () => {
     const v1 = {
       format: EXPORT_FORMAT,
       version: 1,
@@ -249,5 +248,48 @@ describe("导出 CSV：Excel 打开不乱码不串列", () => {
     const rows = lines(toCsv("body", store)).filter((r) => r !== "");
     expect(rows[0]).toBe("id,date,weightKg,waistCm,bodyFatPct,note,createdAt,revision");
     expect(rows[1]).toBe("b-1,2026-11-24,77.9,83,,晨起空腹,2026-11-24T07:10:00.000Z,2");
+  });
+});
+
+describe("「没填时长」的训练不许在往返里丢（M3-5 备份发现的真 bug）", () => {
+  const noDuration: JournalStore = {
+    version: 2,
+    workouts: {
+      "w-x": {
+        id: "w-x",
+        date: "2026-11-30",
+        sessionName: "下肢 · 蹲",
+        durationMin: null,
+        note: null,
+        sets: [{ exerciseId: "bench-press", reps: 8, weightKg: 60 }],
+        createdAt: "2026-11-30T01:00:00.000Z",
+        updatedAt: "2026-11-30T01:00:00.000Z",
+        revision: 1,
+      },
+    },
+    dietEntries: {},
+    bodyMetrics: {},
+    routines: {},
+  };
+
+  it("导出再导入，这条训练还在、durationMin 仍是 null", () => {
+    const parsed = parseJournalFile(serializeJournal(noDuration));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.skipped).toEqual([]);
+    expect(Object.keys(parsed.store.workouts)).toEqual(["w-x"]);
+    expect(parsed.store.workouts["w-x"].durationMin).toBeNull();
+  });
+
+  it("负数时长仍然算坏数据（不是把它当没填放过）", () => {
+    const bad = JSON.parse(serializeJournal(noDuration)) as {
+      store: { workouts: Record<string, { durationMin: number | null }> };
+    };
+    bad.store.workouts["w-x"].durationMin = -5;
+    const parsed = parseJournalFile(JSON.stringify(bad));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(Object.keys(parsed.store.workouts)).toEqual([]);
+    expect(parsed.skipped).toContain("训练记录 1 条（durationMin 不能为负）");
   });
 });
