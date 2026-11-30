@@ -561,3 +561,24 @@ M4-8 只把训练列表换了真表格，体重与饮食还是 `div` / `ul`。�
 | 对比算不出来时**明说** | 之前 `catch` 里静默 `setImportDiff(null)`：界面什么都不显示，人只会理解成「没有损失」——比不对比更危险。现在给一行 `[data-import-diff-note]`：「没法逐条对比（读不到现有记录），但导入还是会覆盖现有全部记录」 |
 
 顺带把这条约束写进 `docs/14`：**迁移/导入必须原样保留 id**。`diffStores` 是拿 id 认「同一条」，id 一改，两边就全成了「新的」，闸也就白设了。
+### 8.15 云端模式真会话 e2e：三个坑一次踩齐（2026-11-30）
+
+跑通的顺序是：`npm run auth:state` 存好会话 → 起 dev（3000）→ `CLOUD_E2E_BASE=http://localhost:3000 npx playwright test tests/e2e/cloud.spec.ts`。
+第一条用例第一次就是红的，红得有道理——**它挖出了一个真 bug**。
+
+| 症状 | 根因 | 修法 |
+|---|---|---|
+| 云端模式里记一笔，跳详情页显示「这条记录不存在」，可 REST 里查得到这条 | `useJournal` 的 `useEffect` 一挂载就读，而 `initJournalMode()`（动态 import + `getSession()`）是异步的：**首帧那次读用的是默认本机适配器**，模式翻到 remote 后也没人重读 | `useJournalModeGate()` 给出 `{ ready, mode }`；所有列表钩子「没 ready 不读，依赖数组带 mode」；`journal-mode-store` 的 `initJournalMode()` 改成返回 promise（`inflight`），新增 `journalModeReady()` 与 `readAfterMode()`，把 5 个直接读点（详情、开练页两处、计划表单）都包起来 |
+| 云端模式下列表显示三条示例训练 | 同上：示例播种发生在「还是本机模式」的那一瞬间 | `seedIfLocal()`：`isRemoteJournal()` 为真就不播种 |
+| 迁移卡片整个不渲染（`[data-migrate*]` 一个都没有） | **不是代码 bug，是测试写错了页面**：卡片挂在 `/journal/data`，用例却 `goto("/journal")` | 用例改 `goto("/journal/data")`，并在注释里写明卡片的分工位置 |
+
+顺手补的墓碑断言（`tests/e2e/cloud.spec.ts` 第一条末尾）：云端模式下 `/journal/workout` 的表格里**不许出现**示例训练的三个主题（`下肢 · 蹲` / `上肢 · 推` / `上肢 · 拉`）。红验证 `.cache/m3-5d-red.mjs` 的做法值得记住：
+
+- 只把 `ready: true`（拆掉「等就绪」）**测不出红**——依赖里的 `mode` 照样会触发重读。真正的守门人是「模式变了要重读」这一条。
+- 有效的破坏是 `return { ready: true, mode: state.mode === "remote" ? "local" : state.mode }`：一次同时拆掉两个成因，且 `state.mode` 仍被读、`mode` 仍被依赖使用 → 能过 `tsc` + `eslint`（这条纪律已经栽过三次：破坏点编译不过时「红了」什么都没证明）。
+
+三个环境坑（都会伪装成「代码坏了」）：
+
+1. **`next build` 与 `next dev` 共用 `.next`**：dev 开着时跑 e2e，构建把 `.next` 覆盖，dev 立刻 `Cannot find module './897.js'`、`/login` 500。修法：`next.config.mjs` 加 `distDir: process.env.NEXT_DIST_DIR || ".next"`，`playwright.config.ts` 的 webServer `env` 传 `NEXT_DIST_DIR=.next-e2e`（`.gitignore` 与 eslint ignores 一并加上）。
+2. **按端口杀进程才靠谱**：`CommandLine like '*next*dev*'` 匹配不到 npm 包装进程，旧 dev 还在监听 3000，新起的那个根本没接管——表现是「重启了还 404」。
+3. **`package.json` 写回不能带 BOM**：PowerShell 的 `Set-Content -Encoding utf8` 会加 BOM，`next build` 直接 `SyntaxError: Unexpected token '﻿'`。要用 `[System.IO.File]::WriteAllText(..., UTF8Encoding($false))`。

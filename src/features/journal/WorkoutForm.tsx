@@ -20,6 +20,7 @@ import {
   type RoutineItem,
 } from "@/domain";
 import { EmptyState, Field, SectionTitle, inputClass, todayIso } from "./Parts";
+import { readAfterMode } from "./read-after-mode";
 import {
   MAX_TARGET_REPS,
   MAX_TARGET_SETS,
@@ -113,7 +114,7 @@ export function WorkoutForm({
   useEffect(() => {
     if (mode !== "create" || !routineId) return;
     let alive = true;
-    void getRoutineById(routineId).then((routine) => {
+    void readAfterMode(() => getRoutineById(routineId)).then((routine) => {
       if (!alive) return;
       if (!routine) {
         setRoutineMissing(true);
@@ -140,7 +141,7 @@ export function WorkoutForm({
   useEffect(() => {
     if (mode !== "edit" || !id) return;
     let alive = true;
-    void getWorkoutById(id).then((log) => {
+    void readAfterMode(() => getWorkoutById(id)).then((log) => {
       if (!alive) return;
       if (!log) {
         setMissing(true);

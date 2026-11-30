@@ -26,6 +26,17 @@ const nextConfig = {
   reactStrictMode: true,
 
   /**
+   * 构建产物的目录可以改（默认 `.next`）。
+   *
+   * 为什么需要：Playwright 的 webServer 会跑 `npm run build`，而 `next build`
+   * 默认把产物写进 `.next`——如果这时开发者手里还开着 `npm run dev`，dev 的
+   * chunk 会被当场覆盖，服务器报 `Cannot find module './897.js'`、部分路由 500。
+   * 2026-11-30 因为这个坑连挂三次（真会话 e2e 全红，看着像代码坏了）。
+   * e2e 现在传 `NEXT_DIST_DIR=.next-e2e`，两边各写各的目录，互不影响。
+   */
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+
+  /**
    * 为什么这两个值直接写在这里？
    *
    * 它们本来就是「公开值」：

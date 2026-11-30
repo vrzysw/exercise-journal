@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:cloud": "playwright test tests/e2e/cloud.spec.ts",
     "precommit": "npm run verify && npm run build",
     "check:data": "node scripts/check-data.mjs",
     "audit:links": "node scripts/audit-links.mjs",

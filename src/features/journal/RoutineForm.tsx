@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { readAfterMode } from "./read-after-mode";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -60,7 +61,7 @@ export function RoutineForm({ mode, id }: { mode: "create" | "edit"; id?: string
   useEffect(() => {
     if (mode !== "edit" || !id) return;
     let alive = true;
-    void getRoutineById(id).then((routine) => {
+    void readAfterMode(() => getRoutineById(id)).then((routine) => {
       if (!alive) return;
       if (!routine) {
         setMissing(true);

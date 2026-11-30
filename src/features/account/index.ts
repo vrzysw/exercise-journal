@@ -9,9 +9,12 @@ export {
 } from "./journal-mode";
 export {
   deleteEverything,
+  getJournalModeState,
   initJournalMode,
+  journalModeReady,
   migrateLocalJournal,
   signOutJournalMode,
+  subscribeJournalMode,
   useJournalMode,
   type JournalModeState,
 } from "./journal-mode-store";

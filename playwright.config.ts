@@ -1,10 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * e2e 配置（M0-2 / M4-5）。
+ * e2e 配置（M0-2 / M4-5 / M4-11）。
  *
  * 为什么单独起 3100：dev 模式下 Next 的冷编译会让断言时不时超时（阶段一踩过），
  * 所以 e2e 一律跑**生产构建**（npm run build && npm start）。
+ *
+ * 为什么构建产物要另放一个目录（NEXT_DIST_DIR=.next-e2e）：
+ * Playwright 的 webServer 会跑 `npm run build`，而 `next build` 默认写 `.next`。
+ * 2026-11-30 栽了三次——手动开着 `npm run dev` 时跑 e2e，构建把 dev 正在用的
+ * `.next` 覆盖掉，dev 立刻报 `Cannot find module './897.js'` 并让 `/login` 返 500，
+ * 于是「本来绿的真会话用例」全红，看着像代码坏了。构建和 dev 各用各的目录即可根治。
  *
  * 浏览器通道分两种环境：
  *   - 本机（Windows）：只有 Edge，没有 Chrome，`channel: "msedge"` 才起得来；
@@ -14,6 +20,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const IS_CI = Boolean(process.env.CI);
+
+/** e2e 用独立构建目录，别碰 dev 正在写的 `.next`。 */
+const E2E_DIST_DIR = ".next-e2e";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -45,7 +54,8 @@ export default defineConfig({
     url: BASE_URL,
     timeout: 180_000,
     reuseExistingServer: !IS_CI,
-    env: { PORT: String(PORT) },
+    // 两条命令都读这个变量：build 写 .next-e2e，start 也从 .next-e2e 起
+    env: { PORT: String(PORT), NEXT_DIST_DIR: E2E_DIST_DIR },
     stdout: "pipe",
     stderr: "pipe",
   },

@@ -13,6 +13,8 @@ import type { Exercise, Routine } from "@/domain";
 import { EmptyState, SectionTitle, formatDate } from "./Parts";
 import { UndoBanner } from "./UndoBanner";
 import { useUndoWindow } from "./use-undo";
+import { useSyncExternalStore } from "react";
+import { getJournalModeState, subscribeJournalMode } from "@/features/account";
 
 /**
  * 计划列表。
@@ -29,6 +31,8 @@ export function RoutinesPanel() {
   const [snapshot, setSnapshot] = useState<Routine | null>(null);
   const [undoError, setUndoError] = useState<string | null>(null);
   const undo = useUndoWindow();
+  // 与 useJournal 同一道门：模式没确认前别读；模式变了重读（否则云端模式下读的是本机那份）
+  const modeState = useSyncExternalStore(subscribeJournalMode, getJournalModeState, getJournalModeState);
 
   const reload = useCallback(async () => {
     const [list, all] = await Promise.all([listRoutines(), listExercises()]);
@@ -37,8 +41,9 @@ export function RoutinesPanel() {
   }, []);
 
   useEffect(() => {
+    if (!modeState.ready) return;
     void reload();
-  }, [reload]);
+  }, [modeState.ready, modeState.mode, reload]);
 
   const totalSets = useMemo(
     () =>

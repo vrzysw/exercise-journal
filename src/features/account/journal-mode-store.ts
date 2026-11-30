@@ -25,7 +25,8 @@ const INITIAL: JournalModeState = { ready: false, mode: "local", email: null, pr
 
 let state: JournalModeState = INITIAL;
 const listeners = new Set<() => void>();
-let started = false;
+/** 只跑一次，但**要能被 await**：调用方可以反复 await 同一个结尾。 */
+let inflight: Promise<void> | null = null;
 
 function set(next: Partial<JournalModeState>): void {
   state = { ...state, ...next };
@@ -43,11 +44,23 @@ export function subscribeJournalMode(listener: () => void): () => void {
   };
 }
 
-/** 只在客户端跑一次：读会话，决定用哪个适配器。 */
-export async function initJournalMode(): Promise<void> {
-  if (started) return;
-  started = true;
+/**
+ * 只在客户端跑一次：读会话，决定用哪个适配器。
+ *
+ * 返回值可以 await —— 「谁先跑完」这件事必须能问：数据侧的读取如果抢在它前面，
+ * 用的就是默认的本机适配器（2026-11-30 云端 e2e 抓到的真 bug，见 `useJournal.ts` 顶部注释）。
+ */
+export function initJournalMode(): Promise<void> {
+  if (!inflight) inflight = runInitJournalMode();
+  return inflight;
+}
 
+/** 等到「日志模式确认」为止；`initJournalMode()` 尚未被任何人调用时，由它来启动。 */
+export function journalModeReady(): Promise<void> {
+  return initJournalMode();
+}
+
+async function runInitJournalMode(): Promise<void> {
   try {
     const [{ getBrowserSupabase }, adapters, sync] = await Promise.all([
       import("@/lib/supabase/client"),

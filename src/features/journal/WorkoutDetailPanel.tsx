@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { readAfterMode } from "./read-after-mode";
 import { ROUTES } from "@/lib/routes";
 import {
   deleteWorkout,
@@ -40,7 +41,10 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const [found, exerciseIndex] = await Promise.all([getWorkoutById(id), getExerciseIndex()]);
+      const [found, exerciseIndex] = await Promise.all([
+        readAfterMode(() => getWorkoutById(id)),
+        getExerciseIndex(),
+      ]);
       if (!alive) return;
       setLog(found);
       setIndex(exerciseIndex);

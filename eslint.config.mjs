@@ -35,6 +35,9 @@ export default tseslint.config(
   {
     ignores: [
       ".next/**",
+      // e2e 的独立构建目录（playwright.config.ts 的 NEXT_DIST_DIR）：产物也是压缩过的 JS，
+      // 漏掉它会让 `npm run lint` 去 lint 构建结果，报一堆 require()/表达式错误。
+      ".next-e2e/**",
       "node_modules/**",
       ".shots/**",
       ".cache/**",

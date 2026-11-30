@@ -54,6 +54,21 @@ test.describe("云端模式（真会话，手动准备）", () => {
     await page.getByRole("button", { name: /删除这条记录/ }).click();
     await page.getByRole("button", { name: /确认删除/ }).click();
     await expect(page.locator('[role="status"]').filter({ hasText: "秒内可撤销" })).toBeVisible();
+
+    /**
+     * 守门：云端模式的列表只能显示云端数据。
+     *
+     * 2026-11-30 的真 bug —— `useJournal` 的读取抢在 `initJournalMode()` 之前跑，
+     * 用默认的本机适配器读了一次且再不重读，于是云端模式下列表显示三条示例训练，
+     * 写入却真的进了云端（点进去「这条记录不存在」）。这条断言就是那次事故的墓碑：
+     * 示例训练的主题是「下肢 · 蹲 / 上肢 · 推 / 上肢 · 拉」，云端模式下一个都不该出现。
+     */
+    await page.goto("/journal/workout");
+    await expect(page.locator('[data-account-mode="remote"]').first()).toBeVisible();
+    await expect(page.locator("table[data-workout-table]")).toBeVisible();
+    for (const demo of ["下肢 · 蹲", "上肢 · 推", "上肢 · 拉"]) {
+      await expect(page.locator("table[data-workout-table] tr", { hasText: demo })).toHaveCount(0);
+    }
   });
 
   /**
@@ -101,9 +116,8 @@ test.describe("云端模式（真会话，手动准备）", () => {
       window.localStorage.setItem(key, store);
     }, ["exercise.journal.v2", JSON.stringify(localStore)] as const);
 
-    await page.goto("/journal");
+    await page.goto("/journal/data");
     await expect(page.locator('[data-account-mode="remote"]').first()).toBeVisible();
-
     const card = page.locator("[data-migrate-conflict], [data-migrate-cloud]").first();
     await expect(card).toBeVisible();
 
