@@ -15,8 +15,12 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const MANIFEST = ".next/app-build-manifest.json";
-const OFFLINE_HTML = ".next/server/app/offline.html";
+// 构建目录可能是被改过的（`next.config.mjs` 的 `distDir`，e2e 用 `.next-e2e`
+// 就是为了别把 dev 正在用的 `.next` 覆盖掉）。这里必须跟着走，否则在 e2e 里
+// `npm run build` 会去读一个不存在的 `.next`，把整轮测试连坐成红。
+const DIST = process.env.NEXT_DIST_DIR || ".next";
+const MANIFEST = `${DIST}/app-build-manifest.json`;
+const OFFLINE_HTML = `${DIST}/server/app/offline.html`;
 const OUT = "public/offline-assets.json";
 
 function die(message) {

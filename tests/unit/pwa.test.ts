@@ -27,6 +27,11 @@ describe("public/sw.js", () => {
     // 构建命令里必须真的生成它，否则线上永远走不到清单这条路
     const pkg = readFileSync(resolve(ROOT, "package.json"), "utf8");
     expect(pkg).toContain("scripts/gen-offline-assets.mjs");
+
+    // 生成脚本必须跟着 distDir 走：e2e 把构建目录改成 `.next-e2e`，
+    // 读死 `.next` 会在 CI 里把 e2e 连坐成红（2026-12-01 run #26 就是这么红的）
+    const gen = readFileSync(resolve(ROOT, "scripts/gen-offline-assets.mjs"), "utf8");
+    expect(gen).toContain("process.env.NEXT_DIST_DIR");
   });
   it("预缓存里有离线兜底页与清单", () => {
     expect(swSource).toContain('"/offline"');
