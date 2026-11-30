@@ -40,3 +40,97 @@ export function assessMigration(local: MigrationCounts, cloud: MigrationCounts):
 export function describeCloud(counts: MigrationCounts): string {
   return `训练 ${counts.workouts} · 饮食 ${counts.dietEntries} · 体重 ${counts.bodyMetrics} · 计划 ${counts.routines}`;
 }
+
+/**
+ * 两边的**条目级**对比（M3-5 缺口：只数总数分不清「同一批」还是「完全不同」）。
+ *
+ * 只比 id、不比内容：搬家/导入都是整条覆盖，id 一样就等于「这条会变成对方那份」，
+ * 所以「重复」不代表一模一样——界面文案里不能说成「已同步」。
+ */
+export interface IdBag {
+  workouts: readonly string[];
+  dietEntries: readonly string[];
+  bodyMetrics: readonly string[];
+  routines: readonly string[];
+}
+
+/** 本机的形状是 `Record<id, T>`（键就是 id），云端适配器给的是数组 */
+export function idsOfStore(store: {
+  workouts: Record<string, unknown>;
+  dietEntries: Record<string, unknown>;
+  bodyMetrics: Record<string, unknown>;
+  routines: Record<string, unknown>;
+}): IdBag {
+  return {
+    workouts: Object.keys(store.workouts),
+    dietEntries: Object.keys(store.dietEntries),
+    bodyMetrics: Object.keys(store.bodyMetrics),
+    routines: Object.keys(store.routines),
+  };
+}
+
+export function idsOfLists(lists: {
+  workouts: readonly { id: string }[];
+  dietEntries: readonly { id: string }[];
+  bodyMetrics: readonly { id: string }[];
+  routines: readonly { id: string }[];
+}): IdBag {
+  return {
+    workouts: lists.workouts.map((item) => item.id),
+    dietEntries: lists.dietEntries.map((item) => item.id),
+    bodyMetrics: lists.bodyMetrics.map((item) => item.id),
+    routines: lists.routines.map((item) => item.id),
+  };
+}
+
+export interface StoreDiff {
+  /** 现有那边一共多少条 */
+  existingTotal: number;
+  /** 要写进去的那边一共多少条 */
+  incomingTotal: number;
+  /** id 两边都有（写进去会被覆盖成新的内容） */
+  repeated: number;
+  /** 只在要写进去的那边有（新增） */
+  incomingOnly: number;
+  /** 只在现有那边有（写进去之后会消失） */
+  existingOnly: number;
+}
+
+const KINDS = ["workouts", "dietEntries", "bodyMetrics", "routines"] as const;
+
+function keyed(kind: (typeof KINDS)[number], id: string): string {
+  // 四张表的 id 理论上前缀就不同，但别赌：加类型前缀，避免 w-1 和 d-1 撞号
+  return `${kind}:${id}`;
+}
+
+export function diffStores(existing: IdBag, incoming: IdBag): StoreDiff {
+  const existingKeys = new Set<string>();
+  const incomingKeys = new Set<string>();
+  for (const kind of KINDS) {
+    for (const id of existing[kind]) existingKeys.add(keyed(kind, id));
+    for (const id of incoming[kind]) incomingKeys.add(keyed(kind, id));
+  }
+  let repeated = 0;
+  let existingOnly = 0;
+  for (const key of existingKeys) {
+    if (incomingKeys.has(key)) repeated += 1;
+    else existingOnly += 1;
+  }
+  return {
+    existingTotal: existingKeys.size,
+    incomingTotal: incomingKeys.size,
+    repeated,
+    incomingOnly: incomingKeys.size - repeated,
+    existingOnly,
+  };
+}
+
+/** 一句人话：说清「会被覆盖多少」「会多出多少」「会消失多少」 */
+export function describeStoreDiff(diff: StoreDiff): string {
+  const parts = [
+    `两边重复 ${diff.repeated} 条（这些会被替换成新的那份）`,
+    `只在新的那份里有 ${diff.incomingOnly} 条`,
+  ];
+  if (diff.existingOnly > 0) parts.push(`原来那 ${diff.existingOnly} 条会没掉`);
+  return parts.join("；");
+}

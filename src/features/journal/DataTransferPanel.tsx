@@ -13,6 +13,7 @@ import {
 import { deleteEverything, useJournalMode } from "@/features/account";
 import { downloadText as download } from "@/lib/download";
 import { SectionTitle, formatDate } from "./Parts";
+import { describeStoreDiff, diffStores, idsOfLists, idsOfStore, type StoreDiff } from "./migration-guard";
 
 /**
  * 数据与备份（M2-5）：把 localStorage 里的日志带走、带回来。
@@ -36,6 +37,8 @@ export function DataTransferPanel() {
 
   const [preview, setPreview] = useState<JournalImportPreview | null>(null);
   const [pendingText, setPendingText] = useState<string | null>(null);
+  // 与现有记录逐条对 id：说清「这次导入会覆盖多少、丢多少」
+  const [importDiff, setImportDiff] = useState<StoreDiff | null>(null);
   const [armed, setArmed] = useState(false); // 导入的两步确认
   const [clearArmed, setClearArmed] = useState(false);
 
@@ -93,11 +96,33 @@ export function DataTransferPanel() {
     setArmed(false);
     setPreview(null);
     setPendingText(null);
+    setImportDiff(null);
     if (!file) return;
     const text = await file.text();
     const result = await previewJournalImport(text);
     setPreview(result);
-    if (result.ok) setPendingText(text);
+    if (result.ok) {
+      setPendingText(text);
+      // 导入 = 先清后写 = 替换。只报「文件里有 12 条」不够，要说清会覆盖多少、丢多少。
+      try {
+        const { parseJournalFile } = await import("@/data/storage/journal-transfer");
+        const parsed = parseJournalFile(text);
+        if (parsed.ok) {
+          const { getJournalAdapter } = await import("@/data/adapters");
+          const adapter = getJournalAdapter();
+          const [workouts, dietEntries, bodyMetrics, routines] = await Promise.all([
+            adapter.listWorkouts(),
+            adapter.listDietEntries(),
+            adapter.listBodyMetrics(),
+            adapter.listRoutines(),
+          ]);
+          setImportDiff(diffStores(idsOfLists({ workouts, dietEntries, bodyMetrics, routines }), idsOfStore(parsed.store)));
+        }
+      } catch {
+        // 对比只是「多说一句」，算不出来就别挡住导入本身
+        setImportDiff(null);
+      }
+    }
   };
 
   const doImport = async () => {
@@ -235,6 +260,12 @@ export function DataTransferPanel() {
               </ul>
             ) : (
               <p className="mt-2 text-[12px] text-muted">没有跳过任何条目。</p>
+            )}
+            {importDiff && (
+              <p data-import-diff={importDiff.existingOnly} className="mt-2 text-[12px] leading-relaxed text-muted">
+                逐条比过：现在有 {importDiff.existingTotal} 条、文件里有 {importDiff.incomingTotal} 条；
+                {describeStoreDiff(importDiff)}。
+              </p>
             )}
             <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted">
               <strong className="text-text">导入会替换这台浏览器里现在的全部日志</strong>

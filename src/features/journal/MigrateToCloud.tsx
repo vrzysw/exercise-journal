@@ -1,14 +1,26 @@
 "use client";
 
+import Link from "next/link";
+
 import { useCallback, useEffect, useState } from "react";
 
 import type { JournalStore } from "@/domain";
 
 import { useJournalMode, type StoreCounts } from "@/features/account";
 import { downloadText } from "@/lib/download";
+import { ROUTES } from "@/lib/routes";
 
 import { buildMigrationBackup, countJournal, withoutDemoRecords, type MigrationCounts } from "./migration-backup";
-import { assessMigration, countTotal, describeCloud } from "./migration-guard";
+import {
+  assessMigration,
+  countTotal,
+  describeCloud,
+  describeStoreDiff,
+  diffStores,
+  idsOfLists,
+  idsOfStore,
+  type IdBag,
+} from "./migration-guard";
 
 /**
  * 登录后的「把本机记录搬到云端」（M3-4b 起步，M3-5 补完口径）。
@@ -25,6 +37,7 @@ export function MigrateToCloud() {
   const { ready, mode, migrate } = useJournalMode();
   const [store, setStore] = useState<JournalStore | null>(null);
   const [cloud, setCloud] = useState<MigrationCounts | null>(null);
+  const [cloudBag, setCloudBag] = useState<IdBag | null>(null);
   const [cloudError, setCloudError] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,8 +64,10 @@ export function MigrateToCloud() {
         bodyMetrics: bodyMetrics.length,
         routines: routines.length,
       });
+      setCloudBag(idsOfLists({ workouts, dietEntries, bodyMetrics, routines }));
     } catch (cause) {
       setCloud(null);
+      setCloudBag(null);
       setCloudError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setProbing(false);
@@ -94,9 +109,13 @@ export function MigrateToCloud() {
   }
 
   if (!store) return null;
-  const local = countJournal(withoutDemoRecords(store));
+  const movable = withoutDemoRecords(store);
+  const local = countJournal(movable);
   const localTotal = countTotal(local);
   if (localTotal === 0) return null;
+
+  // 云端与「要搬的那份」逐条对 id：只数总数分不清「同一批」还是「完全不同」
+  const diff = cloudBag ? diffStores(cloudBag, idsOfStore(movable)) : null;
 
   const runMigrate = () => {
     setBusy(true);
@@ -168,7 +187,23 @@ export function MigrateToCloud() {
         <p className="mt-1 text-[12px] leading-relaxed text-muted">
           这台设备上还有 {view.localTotal} 条（{describeCloud(local)}）。搬家是<span className="text-text">替换</span>：
           搬过去之后，云端会只剩这 {localTotal} 条——<span className="text-text">另一台设备记的东西会没掉</span>。
+        </p>
+        {diff && (
+          <p data-migrate-diff={diff.existingOnly} className="mt-1 text-[12px] leading-relaxed text-muted">
+            逐条比过：{describeStoreDiff(diff)}。
+          </p>
+        )}
+        <p className="mt-1 text-[12px] leading-relaxed text-muted">
           如果那些记录你要留着，别在这里搬；先用「数据与备份」把两边各导一份出来再说。
+        </p>
+        <p className="mt-2 text-[12px] leading-relaxed">
+          <Link
+            href={ROUTES.journalData}
+            data-migrate-open-data
+            className="text-accent underline underline-offset-2 transition-colors hover:text-accent-strong"
+          >
+            先去数据页把云端这份导出来 →
+          </Link>
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {armed ? (
