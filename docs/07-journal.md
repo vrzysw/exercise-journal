@@ -582,3 +582,20 @@ M4-8 只把训练列表换了真表格，体重与饮食还是 `div` / `ul`。�
 1. **`next build` 与 `next dev` 共用 `.next`**：dev 开着时跑 e2e，构建把 `.next` 覆盖，dev 立刻 `Cannot find module './897.js'`、`/login` 500。修法：`next.config.mjs` 加 `distDir: process.env.NEXT_DIST_DIR || ".next"`，`playwright.config.ts` 的 webServer `env` 传 `NEXT_DIST_DIR=.next-e2e`（`.gitignore` 与 eslint ignores 一并加上）。
 2. **按端口杀进程才靠谱**：`CommandLine like '*next*dev*'` 匹配不到 npm 包装进程，旧 dev 还在监听 3000，新起的那个根本没接管——表现是「重启了还 404」。
 3. **`package.json` 写回不能带 BOM**：PowerShell 的 `Set-Content -Encoding utf8` 会加 BOM，`next build` 直接 `SyntaxError: Unexpected token '﻿'`。要用 `[System.IO.File]::WriteAllText(..., UTF8Encoding($false))`。
+
+### 8.16 真迁移验收：8 条 → 3 条，id 一个没变（2026-12-01）
+
+这一步必须由人来点——迁移是**替换**语义，点下去云端就只剩本机那一批；测试若替人做这个决定，就等于把「真库被清」写进了流水线。所以流程是：把窗口开到数据页 → 人在卡片上点两步确认 → 事后用 REST 独立核对。
+
+| 核对项 | 结果 |
+|---|---|
+| 迁移前云端 | 8 条训练（全是 `云端 E2E …` / `探针训练 A·B` 这类测试残留） |
+| 迁移前本机 | 3 条（`w-manual-1796055454590-{1,2,3}`） |
+| 卡片是否说清 | 是：「原来那 8 条会没掉」+ 可展开逐条名单 |
+| 备份 | 点确认后**先**下载 `exercise-backup-before-migrate-2026-12-01.json`，再搬 |
+| 迁移后 `workouts` | **3 条**，id 原样（`w-manual-…`），日期与主题未变 |
+| 迁移后 `workout_sets` | **6 条**（55/50、60/55、65/60，与种子逐条一致） |
+| 其它表 | `diet_entries` / `body_metrics` / `routines` 均 0，`profiles` 1 |
+| 再搬不翻倍 | 以同一批 id 走一次 `on_conflict=owner_id,id` 的 upsert（`importJournalText` 依赖的正是这条）→ 200，条数**仍是 3** |
+
+核对手段：`tests/e2e/.auth/state.json` 里 cookie 存的是 base64 会话，用 `refresh_token` 换新 access token 后直接打 PostgREST（`select=id` 只取键）。这也解释了「云端 e2e 为什么会突然 401」——access token 约一小时过期，`state.json` 得重存（`docs/17` #29 的已知限制）。
