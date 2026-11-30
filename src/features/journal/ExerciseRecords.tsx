@@ -73,7 +73,7 @@ export function ExerciseRecords({ exerciseId, exerciseNameZh }: ExerciseRecordsP
         >
           Your records · 你的记录
         </h2>
-        <span className="font-mono text-[11px] text-muted">
+        <span className="min-w-0 font-mono text-[11px] leading-relaxed text-muted">
           {loading
             ? "读取中…"
             : history.length === 0
@@ -170,7 +170,7 @@ export function ExerciseRecords({ exerciseId, exerciseNameZh }: ExerciseRecordsP
                   <li key={session.workoutId}>
                     <Link
                       href={ROUTES.workoutLog(session.workoutId)}
-                      className="flex items-baseline justify-between gap-3 py-2 transition-colors hover:bg-surface/40"
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 transition-colors hover:bg-surface/40"
                     >
                       <span className="font-mono text-[11px] text-muted">
                         {formatDate(session.date)}
@@ -328,7 +328,8 @@ function Trend({
           {formatDate(sessions[sessions.length - 1].date)}
         </text>
       </svg>
-      <figcaption className="mt-1 flex items-baseline justify-between gap-3 font-mono text-[10px] text-muted">
+      {/* 窄屏两段会挤在一起：允许换行，别让「+25」被裁掉半个 */}
+      <figcaption className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[10px] text-muted">
         <span>
           最近一次 {hasWeight ? "最重组" : "最多组"} {formatNumber(last, 1)}
           {unit}
