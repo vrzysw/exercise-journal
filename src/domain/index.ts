@@ -79,18 +79,23 @@ export type {
 export { DEMO_ID_PREFIX, EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, isDemoId } from "./journal";
 
 export type {
+  BodyWeightSample,
   ExerciseSession,
   HistoryOptions,
   PersonalRecords,
   RecordEntry,
+  RelativeStrengthRow,
   SessionRecordFlags,
   TrainedExercise,
 } from "./progress";
 export {
+  BODY_WEIGHT_STALE_DAYS,
+  bodyWeightOn,
   buildExerciseHistory,
   computePersonalRecords,
   describeSessionRecords,
   estimateOneRm,
+  listRelativeStrength,
   listTrainedExercises,
   setVolume,
 } from "./progress";

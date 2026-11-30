@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ROUTES } from "@/lib/routes";
-import { isDemoId, listTrainedExercises } from "@/domain";
+import { isDemoId, listRelativeStrength, listTrainedExercises } from "@/domain";
+import type { RelativeStrengthRow } from "@/domain";
 import {
   EmptyState,
   SectionTitle,
@@ -12,7 +13,7 @@ import {
   formatVolume,
   todayIso,
 } from "./Parts";
-import { useWorkouts } from "./useJournal";
+import { useBodyMetrics, useWorkouts } from "./useJournal";
 
 /**
  * 进度页：把所有训练记录按「动作」重新聚一次。
@@ -33,6 +34,7 @@ export interface ProgressExercise {
 
 export function ProgressPanel({ exercises }: { exercises: readonly ProgressExercise[] }) {
   const { items: workouts, loading } = useWorkouts();
+  const { items: metrics } = useBodyMetrics();
 
   const { real, demoWorkouts } = useMemo(
     () => ({
@@ -66,6 +68,26 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
   }, [exercises]);
 
   const weeks = useMemo(() => countRecentWeeks(past, 12), [past]);
+
+  /*
+   * 相对力量（docs/17 #32）：体重序列只取「有体重、不是示例」的那些。
+   * 示例数据里的体重不进分母——否则所有人一打开页面都看到一个编出来的倍数。
+   */
+  const weights = useMemo(() => {
+    const samples: { date: string; weightKg: number }[] = [];
+    for (const m of metrics) {
+      if (isDemoId(m.id)) continue;
+      if (m.date > today) continue;
+      const kg = m.weightKg;
+      // 体脂率可以空、腰围可以空，但这里的体重必须有值；null 不是 0 kg，直接跳过
+      if (kg == null || !Number.isFinite(kg) || kg <= 0) continue;
+      samples.push({ date: m.date, weightKg: kg });
+    }
+    return samples;
+  }, [metrics, today]);  const relativeRows = useMemo(
+    () => listRelativeStrength(past, weights, { today }),
+    [past, weights, today],
+  );
 
   return (
     <div className="flex flex-col gap-7">
@@ -188,6 +210,16 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
         <WeeklyBars weeks={weeks} />
       </section>
 
+      <section className="flex flex-col gap-3">
+        <SectionTitle
+          index="03"
+          label="相对力量"
+          en="Relative strength"
+          aside={relativeRows.some((r) => r.ratio !== null) ? "单组最大 ÷ 体重" : ""}
+        />
+        <RelativeStrengthTable rows={relativeRows} nameOf={nameOf} loading={loading} hasAnyWeight={weights.length > 0} />
+      </section>
+
       <p className="text-[11px] leading-relaxed text-muted">
         进度只按「次数与重量」这两个你自己填的数算，不含体感与心率。示例数据不计入。
         容量 = 重量 × 次数，所以自重动作的容量是 0——那不是没练，是没有重量可乘。
@@ -241,6 +273,123 @@ function countRecentWeeks(
   }
 
   return buckets;
+}
+
+function RelativeStrengthTable({
+  rows,
+  nameOf,
+  loading,
+  hasAnyWeight,
+}: {
+  rows: readonly RelativeStrengthRow[];
+  nameOf: (id: string) => ProgressExercise | null;
+  loading: boolean;
+  hasAnyWeight: boolean;
+}) {
+  if (loading) {
+    return <p className="py-6 text-center text-[12px] text-muted">读取本地日志…</p>;
+  }
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        title="还没有可以比较的动作"
+        hint="先记几次带重量的训练。相对力量要用「单组最大重量 ÷ 体重」，两样都得有。"
+      />
+    );
+  }
+
+  const missingCopy = (row: RelativeStrengthRow): string => {
+    switch (row.missingReason) {
+      case "bodyweight-exercise":
+        return "自重动作，没有重量可除";
+      case "no-body-weight":
+        return "这次训练之前没有体重记录";
+      case "stale-body-weight":
+        return `体重是 ${formatDateShort(row.bodyWeightDate)} 的，隔了 ${row.bodyWeightAgeDays} 天`;
+      default:
+        return "";
+    }
+  };
+
+  return (
+    <>
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="group"
+        aria-label="相对力量表，内容较宽时可横向滚动"
+      >
+        <table className="w-full min-w-[520px] border-collapse text-left" data-relative-table>
+          <caption className="sr-only">
+            按动作汇总的相对力量：单组最大重量、采用的体重与日期、相对倍数
+          </caption>
+          <thead>
+            <tr className="border-b border-line font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              <th scope="col" className="py-2 pr-3 font-normal">
+                动作
+              </th>
+              <th scope="col" className="py-2 pr-3 text-right font-normal">
+                单组最大
+              </th>
+              <th scope="col" className="hidden py-2 pr-3 text-right font-normal sm:table-cell">
+                用的体重
+              </th>
+              <th scope="col" className="py-2 text-right font-normal">
+                倍数
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const exercise = nameOf(row.exerciseId);
+              return (
+                <tr
+                  key={row.exerciseId}
+                  className="border-b border-line/60 align-baseline"
+                  data-relative-row={row.exerciseId}
+                >
+                  <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                    {exercise ? (
+                      <Link
+                        href={ROUTES.exercise(exercise.slug)}
+                        className="text-[13px] text-ink transition-colors hover:text-accent"
+                      >
+                        {exercise.nameZh}
+                      </Link>
+                    ) : (
+                      <span className="text-[13px] text-muted">{row.exerciseId}</span>
+                    )}
+                    {row.ratio === null && (
+                      <span className="mt-0.5 block text-[10px] text-muted">{missingCopy(row)}</span>
+                    )}
+                  </th>
+                  <td className="py-2.5 pr-3 text-right font-mono text-[11px] text-ink">
+                    {row.topSetKg > 0 ? `${row.topSetKg} kg` : "自重"}
+                  </td>
+                  <td className="hidden py-2.5 pr-3 text-right font-mono text-[11px] text-muted sm:table-cell">
+                    {row.bodyWeightKg > 0 ? `${row.bodyWeightKg} kg` : "—"}
+                  </td>
+                  <td
+                    className="py-2.5 text-right font-mono text-[12px] text-accent"
+                    data-relative-ratio={row.ratio === null ? "" : String(row.ratio)}
+                  >
+                    {row.ratio === null ? "—" : `${row.ratio.toFixed(2)}×`}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[10px] text-muted sm:hidden">这张表有 4 列，左右滑动看全。</p>
+      <p className="text-[11px] leading-relaxed text-muted">
+        倍数 = 单组最大重量 ÷ 那次训练当天或之前最近的一条体重。
+        {hasAnyWeight
+          ? " 那条体重隔了 30 天以上就不算倍数——拿三个月前的体重除今天的力量，是假精确。"
+          : " 现在还没有体重记录，所以只列了重量、没有倍数：去「身体指标」记一次体重就有了。"}
+      </p>
+    </>
+  );
 }
 
 function WeeklyBars({ weeks }: { weeks: readonly WeekBucket[] }) {

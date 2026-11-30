@@ -177,6 +177,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-12 | 性能守门（`npm run check:budget` 首屏 JS 体积预算进 CI + `tests/e2e/perf.spec.ts` 量 LCP/CLS/TBT，[docs/24](docs/24-performance.md)） | ✅ |
 | M4-13 | 一批待商量增量：PWA 补件、体脂走势、破纪录标记、未来日期口径、导入「合并」模式、axe 拦 moderate（[docs/25](docs/25-increments.md)） | ✅ |
 | M4-14 | 会话与兜底页收尾：兜底页资源清单改构建期生成、修掉「自检把登录态用废」、断网链路用例（[docs/16](docs/16-pwa.md) §6.6 / [docs/14](docs/14-backend.md) §10.1） | ✅ |
+| M4-15 | 相对力量（#32）：进度页按「单组最大 ÷ 体重」横向比较，体重取训练当天或之前最近一条、超 30 天判过期不算倍数，算不出的行保留并写明原因（[docs/22](docs/22-progress.md) §8） | ✅ |
 | — | 食物按营养素反查（`/nutrition` 的 `minProtein` / `maxKcal`，每 100g 口径，条件在 URL 上） | ✅ |
 | M4-8 | 失败箱打磨：人话原因（权限给「去登录」）+ 云端原文收进展开项、断网不计重试次数、丢弃两击确认、页头拆成「待同步 N / 失败 M」；离线写入后详情页与列表逐条说明「存在本机、联网自动补」（#30）；训练列表改真 `<table>` + `th scope`（#25），[docs/07](docs/07-journal.md) §8.9 | ✅ |
 | M4-9 | 体重历史与饮食列表也换成真表格（`data-metric-table` / `data-diet-table`，`caption` + `th scope` + 可聚焦滚动容器 + 列数提示），离线角标铺到这三张表（#25/#30 收口），[docs/07](docs/07-journal.md) §8.10 | ✅ |

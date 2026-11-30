@@ -408,3 +408,123 @@ export function describeSessionRecords(history: readonly ExerciseSession[]): Ses
     bestOneRm: last.estimatedOneRmKg != null && last.estimatedOneRmKg > prevOneRm,
   };
 }
+
+/* -------------------------------------------------------------------------
+ * 相对力量（docs/17 #32）
+ *
+ * 「卧推 85 kg 和深蹲 120 kg 谁更强」这个问题，绝对重量答不了：
+ * 两者量级本来就不同。可比的只有**相对自己的体重**——85 ÷ 70 = 1.21×BW。
+ *
+ * 两条口径（都必须写死在域层，不能让每个页面各猜一套）：
+ *   1. **用哪天的体重**：取「那次训练当天或之前最近的一条体重」。
+ *      同一天有记录就用当天的；没有就往前找，**不用后面的**（那会把未来信息泄漏到过去）。
+ *   2. **过期就算没有**：那条体重距训练超过 30 天，就不拿它算倍数。
+ *      体重一周记一次、训练每次都记，两个频率差一个量级；
+ *      拿三个月前的体重去算今天的相对力量，是**假精确**。
+ * ---------------------------------------------------------------------- */
+
+/** 体重过期阈值（天）：超过它就把比值判成 null，而不是硬算 */
+export const BODY_WEIGHT_STALE_DAYS = 30;
+
+export interface BodyWeightSample {
+  date: IsoDate;
+  weightKg: number;
+}
+
+export interface RelativeStrengthRow {
+  exerciseId: ExerciseId;
+  /** 该动作的单组最大重量 */
+  topSetKg: number;
+  /** 用来比的那条体重 */
+  bodyWeightKg: number;
+  /** 那条体重的日期 */
+  bodyWeightDate: IsoDate;
+  /** 那条体重距训练多少天（0 = 同一天） */
+  bodyWeightAgeDays: number;
+  /** 倍数（已四舍五入到 0.01）；体重缺失或过期时为 null */
+  ratio: number | null;
+  /** 为什么算不出比值（`ratio === null` 时才非空） */
+  missingReason: "no-body-weight" | "stale-body-weight" | "bodyweight-exercise" | null;
+}
+
+function daysBetween(fromIso: IsoDate, toIso: IsoDate): number {
+  const from = Date.parse(`${fromIso}T00:00:00Z`);
+  const to = Date.parse(`${toIso}T00:00:00Z`);
+  if (Number.isNaN(from) || Number.isNaN(to)) return Number.NaN;
+  return Math.round((to - from) / 86_400_000);
+}
+
+/** 取「那天或之前最近的一条体重」；没有就返回 null。 */
+export function bodyWeightOn(samples: readonly BodyWeightSample[], date: IsoDate): BodyWeightSample | null {
+  let best: BodyWeightSample | null = null;
+  for (const sample of samples) {
+    if (!Number.isFinite(sample.weightKg) || sample.weightKg <= 0) continue;
+    if (sample.date > date) continue;
+    if (best === null || sample.date > best.date) best = sample;
+  }
+  return best;
+}
+
+/**
+ * 每个练过的动作一行：单组最大 + 采用的体重 + 相对倍数。
+ * 倍数算不出来的行**保留**（`ratio: null` + 原因），因为「没体重所以比不了」
+ * 本身就是需要告诉用户的信息，直接筛掉会让人以为这个动作没练过。
+ */
+export function listRelativeStrength(
+  workouts: readonly WorkoutLog[],
+  bodyWeights: readonly BodyWeightSample[],
+  options?: HistoryOptions,
+): RelativeStrengthRow[] {
+  const trained = listTrainedExercises(workouts, options);
+  const rows: RelativeStrengthRow[] = [];
+
+  for (const item of trained) {
+    if (item.topSetKg <= 0) {
+      rows.push({
+        exerciseId: item.exerciseId,
+        topSetKg: 0,
+        bodyWeightKg: 0,
+        bodyWeightDate: item.lastDate,
+        bodyWeightAgeDays: 0,
+        ratio: null,
+        missingReason: "bodyweight-exercise",
+      });
+      continue;
+    }
+
+    // 用「最近一次做这个动作」那天去找体重：那天的力量水平与体重最相关
+    const sample = bodyWeightOn(bodyWeights, item.lastDate);
+    if (!sample) {
+      rows.push({
+        exerciseId: item.exerciseId,
+        topSetKg: item.topSetKg,
+        bodyWeightKg: 0,
+        bodyWeightDate: item.lastDate,
+        bodyWeightAgeDays: 0,
+        ratio: null,
+        missingReason: "no-body-weight",
+      });
+      continue;
+    }
+
+    const age = daysBetween(sample.date, item.lastDate);
+    const stale = !Number.isFinite(age) || age > BODY_WEIGHT_STALE_DAYS;
+    rows.push({
+      exerciseId: item.exerciseId,
+      topSetKg: item.topSetKg,
+      bodyWeightKg: sample.weightKg,
+      bodyWeightDate: sample.date,
+      bodyWeightAgeDays: Number.isFinite(age) ? Math.max(0, age) : 0,
+      ratio: stale ? null : Math.round((item.topSetKg / sample.weightKg) * 100) / 100,
+      missingReason: stale ? "stale-body-weight" : null,
+    });
+  }
+
+  // 能比的按倍数倒序排前面；算不出的按动作 id 稳定排在后面
+  return rows.sort((a, b) => {
+    if (a.ratio !== null && b.ratio !== null) return b.ratio - a.ratio;
+    if (a.ratio !== null) return -1;
+    if (b.ratio !== null) return 1;
+    return a.exerciseId < b.exerciseId ? -1 : 1;
+  });
+}
