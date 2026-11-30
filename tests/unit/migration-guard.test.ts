@@ -8,6 +8,7 @@ import {
   diffStores,
   idsOfLists,
   idsOfStore,
+  lostLabels,
   type IdBag,
 } from "@/features/journal/migration-guard";
 import type { MigrationCounts } from "@/features/journal/migration-backup";
@@ -173,6 +174,38 @@ describe("idsOfStore / idsOfLists", () => {
       routines: [],
     });
     expect(ids).toEqual({ workouts: ["w-1"], dietEntries: [], bodyMetrics: ["b-1"], routines: [] });
+  });
+});
+
+describe("lostLabels（会没掉的是哪几条）", () => {
+  const labeled = {
+    workouts: [
+      { id: "w-keep", date: "2026-11-24", sessionName: "下肢 · 蹲" },
+      { id: "w-gone", date: "2026-11-20", sessionName: "上肢 · 推" },
+    ],
+    bodyMetrics: [{ id: "b-gone", date: "2026-11-18" }],
+    dietEntries: [{ id: "d-gone", date: "2026-11-17" }],
+    routines: [{ id: "r-keep", name: "周一 · 上肢推" }],
+  };
+
+  it("只列会没掉的那几条，且带上能认出它的信息", () => {
+    const labels = lostLabels(labeled, bag({ workouts: ["w-keep"], routines: ["r-keep"] }));
+    expect(labels).toEqual(["训练 2026-11-20 · 上肢 · 推", "体重 2026-11-18", "饮食 2026-11-17"]);
+  });
+
+  it("一条都不丢时返回空数组（界面据此不显示「看会没掉的那几条」）", () => {
+    const all = bag({ workouts: ["w-keep", "w-gone"], bodyMetrics: ["b-gone"], dietEntries: ["d-gone"], routines: ["r-keep"] });
+    expect(lostLabels(labeled, all)).toEqual([]);
+  });
+
+  it("只给前 limit 条，免得把几百条全铺出来", () => {
+    const many = {
+      workouts: Array.from({ length: 9 }, (_, i) => ({ id: `w-${i}`, date: "2026-11-01", sessionName: `第 ${i} 次` })),
+      bodyMetrics: [],
+      dietEntries: [],
+      routines: [],
+    };
+    expect(lostLabels(many, bag(), 5)).toHaveLength(5);
   });
 });
 

@@ -22,6 +22,15 @@ M3-2 要回答的是另一个问题：**这份数据在云端应该长什么样*
 | `workout_sets` | `WorkoutLog.sets[]` | `(owner_id, workout_id, position)` | 顺序靠 `position` 保 |
 | `body_metrics` | `BodyMetric` | `(owner_id, id)` | 一个日期一条快照 |
 | `diet_entries` | `DietLogEntry` | `(owner_id, id)` | 只存 `food_id` + 克数 |
+
+### 2.1 硬约束：迁移与导入**必须原样保留 id**
+
+`(owner_id, id)` 用本机生成的文本 id 当主键，这个决定的收益不只是「幂等重放」——它还让
+「本机那份」和「云端那份」可以被逐条对上号（`diffStores` 就是拿 id 认同一条，见 [07-journal.md](./07-journal.md) §8.14）。
+
+所以有一件事绝对不能做：**迁移/导入时重新生成 id**。id 一改，两边立刻全成了「新的」，
+界面上的「两边重复 N 条」会永远显示 0，闸也就白设了。如果将来真要换 id 方案（比如改用 uuid v7 重生成），
+必须同时给出「旧 id → 新 id」的映射，否则等于把所有历史记录变成两份互不相认的数据。
 | `routines` | `Routine` | `(owner_id, id)` | 动作行拆到 `routine_items` |
 | `routine_items` | `Routine.items[]` | `(owner_id, routine_id, position)` | 只存目标组次，不存重量 |
 

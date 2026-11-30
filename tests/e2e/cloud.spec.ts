@@ -55,4 +55,69 @@ test.describe("云端模式（真会话，手动准备）", () => {
     await page.getByRole("button", { name: /确认删除/ }).click();
     await expect(page.locator('[role="status"]').filter({ hasText: "秒内可撤销" })).toBeVisible();
   });
+
+  /**
+   * M3-5 的**只读**验收：迁移卡片在真会话下能读云端现状、给出判定。
+   *
+   * 为什么只读：这套用例跑的是真账号。点「确认替换」会把云端清成「本机这 5 条」，
+   * 那是不可逆的数据损失，测试不该有这种权力。所以这里只验「闸有没有立起来」：
+   *   · 卡片能出现（说明云端模式 + 本机有记录）；
+   *   · 判定落在 `replace` 或 `empty` 上，且都是**人话 + 数字**，不是直接给一键按钮；
+   *   · `replace` 时必须先给「我知道会替换，继续」，点它之前队列/数据不能被动过。
+   * 「本机 5 条 → 云端 5 条、id 不变、再搬不翻倍」这一步由人在自己的账号上手动走一次，
+   * 结论回填 `docs/11` 的 M3-5（见 `docs/07` §8.13 的覆盖边界）。
+   */
+  test("M3-5 闸：真会话下迁移卡片读得出云端现状，且不会一键替换", async ({ page }) => {
+    const stamp = Date.now();
+    const localStore = {
+      version: 2,
+      workouts: Object.fromEntries(
+        Array.from({ length: 5 }, (_, i) => {
+          const id = `w-m35-${stamp}-${i}`;
+          const date = `2026-11-0${i + 1}`;
+          return [
+            id,
+            {
+              id,
+              date,
+              sessionName: `迁移验收 ${i + 1}`,
+              durationMin: 45,
+              note: null,
+              sets: [{ id: `${id}-s1`, exerciseId: "x-bench-press", reps: 8, weightKg: 40 + i, rpe: null }],
+              createdAt: `${date}T09:00:00.000Z`,
+              updatedAt: `${date}T09:00:00.000Z`,
+              revision: 1,
+            },
+          ];
+        }),
+      ),
+      dietEntries: {},
+      bodyMetrics: {},
+      routines: {},
+    };
+
+    // 本机先摆好 5 条（云端模式下列表读的是云端，只有迁移卡片看本机）
+    await page.addInitScript(([key, store]) => {
+      window.localStorage.setItem(key, store);
+    }, ["exercise.journal.v2", JSON.stringify(localStore)] as const);
+
+    await page.goto("/journal");
+    await expect(page.locator('[data-account-mode="remote"]').first()).toBeVisible();
+
+    const card = page.locator("[data-migrate-conflict], [data-migrate-cloud]").first();
+    await expect(card).toBeVisible();
+
+    if (await page.locator("[data-migrate-conflict]").isVisible()) {
+      // 云端非空：必须先亮数字，再要求二次确认
+      await expect(page.locator("[data-migrate-diff]")).toBeVisible();
+      await expect(page.locator("[data-migrate-replace]")).toBeVisible();
+      await expect(page.locator("[data-migrate-replace-confirm]")).toHaveCount(0);
+      await expect(page.locator("[data-migrate-open-data]")).toBeVisible();
+      // 只读：到这里就停，不点替换（那会清空真库）
+    } else {
+      // 云端是空的：允许一键，但必须说清「先把这 N 条存成备份」
+      await expect(page.locator("[data-migrate-start]")).toBeVisible();
+      await expect(card).toContainText("备份");
+    }
+  });
 });

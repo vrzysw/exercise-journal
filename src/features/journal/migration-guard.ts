@@ -134,3 +134,40 @@ export function describeStoreDiff(diff: StoreDiff): string {
   if (diff.existingOnly > 0) parts.push(`原来那 ${diff.existingOnly} 条会没掉`);
   return parts.join("；");
 }
+
+/**
+ * 「会没掉的是哪几条」——只给前几条，够人认出「这是我上周练的那次」就行。
+ *
+ * 为什么要有：光说「会没掉 3 条」，人是没法判断该不该继续的；
+ * 说「11 月 24 日 下肢 · 蹲」，一眼就知道这是不是自己要留的东西。
+ */
+export interface LabeledBag {
+  workouts: readonly { id: string; date: string; sessionName: string }[];
+  dietEntries: readonly { id: string; date: string }[];
+  bodyMetrics: readonly { id: string; date: string }[];
+  routines: readonly { id: string; name: string }[];
+}
+
+export function lostLabels(existing: LabeledBag, incoming: IdBag, limit = 5): string[] {
+  const incomingKeys = new Set<string>();
+  for (const kind of KINDS) {
+    for (const id of incoming[kind]) incomingKeys.add(keyed(kind, id));
+  }
+  const out: string[] = [];
+  const push = (label: string) => {
+    if (out.length < limit) out.push(label);
+  };
+  for (const item of existing.workouts) {
+    if (!incomingKeys.has(keyed("workouts", item.id))) push(`训练 ${item.date} · ${item.sessionName}`);
+  }
+  for (const item of existing.bodyMetrics) {
+    if (!incomingKeys.has(keyed("bodyMetrics", item.id))) push(`体重 ${item.date}`);
+  }
+  for (const item of existing.dietEntries) {
+    if (!incomingKeys.has(keyed("dietEntries", item.id))) push(`饮食 ${item.date}`);
+  }
+  for (const item of existing.routines) {
+    if (!incomingKeys.has(keyed("routines", item.id))) push(`计划 ${item.name}`);
+  }
+  return out;
+}

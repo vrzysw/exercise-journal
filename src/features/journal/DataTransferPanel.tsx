@@ -13,7 +13,7 @@ import {
 import { deleteEverything, useJournalMode } from "@/features/account";
 import { downloadText as download } from "@/lib/download";
 import { SectionTitle, formatDate } from "./Parts";
-import { describeStoreDiff, diffStores, idsOfLists, idsOfStore, type StoreDiff } from "./migration-guard";
+import { describeStoreDiff, diffStores, idsOfLists, idsOfStore, lostLabels, type StoreDiff } from "./migration-guard";
 
 /**
  * 数据与备份（M2-5）：把 localStorage 里的日志带走、带回来。
@@ -39,6 +39,8 @@ export function DataTransferPanel() {
   const [pendingText, setPendingText] = useState<string | null>(null);
   // 与现有记录逐条对 id：说清「这次导入会覆盖多少、丢多少」
   const [importDiff, setImportDiff] = useState<StoreDiff | null>(null);
+  const [diffNote, setDiffNote] = useState<string | null>(null);
+  const [importLost, setImportLost] = useState<readonly string[]>([]);
   const [armed, setArmed] = useState(false); // 导入的两步确认
   const [clearArmed, setClearArmed] = useState(false);
 
@@ -97,6 +99,8 @@ export function DataTransferPanel() {
     setPreview(null);
     setPendingText(null);
     setImportDiff(null);
+    setImportLost([]);
+    setDiffNote(null);
     if (!file) return;
     const text = await file.text();
     const result = await previewJournalImport(text);
@@ -116,11 +120,15 @@ export function DataTransferPanel() {
             adapter.listBodyMetrics(),
             adapter.listRoutines(),
           ]);
+          const lost = lostLabels({ workouts, dietEntries, bodyMetrics, routines }, idsOfStore(parsed.store));
           setImportDiff(diffStores(idsOfLists({ workouts, dietEntries, bodyMetrics, routines }), idsOfStore(parsed.store)));
+          setImportLost(lost);
         }
       } catch {
-        // 对比只是「多说一句」，算不出来就别挡住导入本身
+        // 对比只是「多说一句」，算不出来不挡导入；但也**不许静默**——
+        // 不显示对比会让人以为「没有损失」，那比不对比更危险。
         setImportDiff(null);
+        setDiffNote("没法逐条对比（读不到现有记录），但导入还是会覆盖现有全部记录。");
       }
     }
   };
@@ -267,6 +275,26 @@ export function DataTransferPanel() {
                 {describeStoreDiff(importDiff)}。
               </p>
             )}
+            {importLost.length > 0 && (
+              <details data-import-lost className="mt-1 text-[12px] leading-relaxed text-muted">
+                <summary className="cursor-pointer text-accent">看会没掉的那几条</summary>
+                <ul className="mt-1 space-y-0.5 pl-4">
+                  {importLost.map((label) => (
+                    <li key={label} className="list-disc">
+                      {label}
+                    </li>
+                  ))}
+                  {(importDiff?.existingOnly ?? 0) > importLost.length && (
+                    <li className="list-none text-muted">…只列前 {importLost.length} 条</li>
+                  )}
+                </ul>
+              </details>
+            )}
+            {diffNote && (
+              <p data-import-diff-note className="mt-2 text-[12px] leading-relaxed text-[rgb(var(--warn))]">
+                {diffNote}
+              </p>
+            )}
             <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted">
               <strong className="text-text">导入会替换这台浏览器里现在的全部日志</strong>
               （训练 / 饮食 / 体重 / 计划），不是合并。想保留现在的数据，先导出一份。
@@ -283,6 +311,15 @@ export function DataTransferPanel() {
                 }`}
               >
                 {busy === "import" ? "导入中…" : armed ? "确认替换（这一步真的会覆盖）" : "导入这份备份"}
+              </button>
+              <button
+                type="button"
+                data-import-export-first
+                onClick={() => void runExport("json")}
+                disabled={busy !== null}
+                className="text-[12px] text-muted transition-colors hover:text-accent disabled:opacity-60"
+              >
+                先导出这台的一份 →
               </button>
               <button
                 type="button"

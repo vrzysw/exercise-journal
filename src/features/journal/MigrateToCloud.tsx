@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { JournalStore } from "@/domain";
+import type { BodyMetric, DietLogEntry, JournalStore, Routine, WorkoutLog } from "@/domain";
 
 import { useJournalMode, type StoreCounts } from "@/features/account";
 import { downloadText } from "@/lib/download";
@@ -19,7 +19,7 @@ import {
   diffStores,
   idsOfLists,
   idsOfStore,
-  type IdBag,
+  lostLabels,
 } from "./migration-guard";
 
 /**
@@ -33,11 +33,20 @@ import {
  *     **云端非空时必须二次确认**，读不到云端就不搬——宁可不做，也不悄悄清空别人的记录；
  *   · 搬的是「复制」，本机原样保留。
  */
+
+/** 云端四张表的完整清单：既要数条数，也要能说出「会没掉的那几条叫什么」 */
+interface CloudLists {
+  workouts: WorkoutLog[];
+  dietEntries: DietLogEntry[];
+  bodyMetrics: BodyMetric[];
+  routines: Routine[];
+}
+
 export function MigrateToCloud() {
   const { ready, mode, migrate } = useJournalMode();
   const [store, setStore] = useState<JournalStore | null>(null);
   const [cloud, setCloud] = useState<MigrationCounts | null>(null);
-  const [cloudBag, setCloudBag] = useState<IdBag | null>(null);
+  const [cloudLists, setCloudLists] = useState<CloudLists | null>(null);
   const [cloudError, setCloudError] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,10 +73,15 @@ export function MigrateToCloud() {
         bodyMetrics: bodyMetrics.length,
         routines: routines.length,
       });
-      setCloudBag(idsOfLists({ workouts, dietEntries, bodyMetrics, routines }));
+      setCloudLists({
+        workouts: Array.from(workouts),
+        dietEntries: Array.from(dietEntries),
+        bodyMetrics: Array.from(bodyMetrics),
+        routines: Array.from(routines),
+      });
     } catch (cause) {
       setCloud(null);
-      setCloudBag(null);
+      setCloudLists(null);
       setCloudError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setProbing(false);
@@ -115,7 +129,8 @@ export function MigrateToCloud() {
   if (localTotal === 0) return null;
 
   // 云端与「要搬的那份」逐条对 id：只数总数分不清「同一批」还是「完全不同」
-  const diff = cloudBag ? diffStores(cloudBag, idsOfStore(movable)) : null;
+  const diff = cloudLists ? diffStores(idsOfLists(cloudLists), idsOfStore(movable)) : null;
+  const lost = cloudLists ? lostLabels(cloudLists, idsOfStore(movable)) : [];
 
   const runMigrate = () => {
     setBusy(true);
@@ -193,6 +208,21 @@ export function MigrateToCloud() {
             逐条比过：{describeStoreDiff(diff)}。
           </p>
         )}
+        {lost.length > 0 && (
+          <details data-migrate-lost className="mt-1 text-[12px] leading-relaxed text-muted">
+            <summary className="cursor-pointer text-accent">看会没掉的那几条</summary>
+            <ul className="mt-1 space-y-0.5 pl-4">
+              {lost.map((label) => (
+                <li key={label} className="list-disc">
+                  {label}
+                </li>
+              ))}
+              {(diff?.existingOnly ?? 0) > lost.length && (
+                <li className="list-none text-muted">…只列前 {lost.length} 条</li>
+              )}
+            </ul>
+          </details>
+        )}
         <p className="mt-1 text-[12px] leading-relaxed text-muted">
           如果那些记录你要留着，别在这里搬；先用「数据与备份」把两边各导一份出来再说。
         </p>
@@ -204,6 +234,9 @@ export function MigrateToCloud() {
           >
             先去数据页把云端这份导出来 →
           </Link>
+          <span className="ml-2 text-muted">
+            （现在已是云端模式，数据页导出的就是云端那份；导完再回来搬也不迟）
+          </span>
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {armed ? (

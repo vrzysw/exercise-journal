@@ -100,4 +100,14 @@ test("导入前逐条对 id：说清会覆盖几条、丢几条", async ({ page 
   await expect(diff).toContainText("两边重复 1 条");
   await expect(diff).toContainText("只在新的那份里有 1 条");
   await expect(diff).toContainText("原来那 1 条会没掉");
+
+  // 「会没掉的是哪几条」——光说 1 条没法让人判断该不该继续
+  const lost = page.locator("details[data-import-lost]");
+  await expect(lost).toBeVisible();
+  await expect(lost).not.toHaveAttribute("open", "");
+  await lost.locator("summary").click();
+  await expect(lost).toContainText("训练");
+
+  // 换台设备/换浏览器之前，先把现在这份导出去，是唯一后悔药
+  await expect(page.locator("[data-import-export-first]")).toBeVisible();
 });
