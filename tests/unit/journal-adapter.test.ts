@@ -110,14 +110,15 @@ describe("契约完整性：本地实现不许漏方法", () => {
     "restoreRoutine",
     "clearJournal",
     "previewJournalImport",
+    "mergeJournalText",
     "importJournalText",
     "exportJournalText",
     "exportJournalCsv",
     "getLegacyBackupInfo",
   ];
 
-  it("29 个方法一个不少，且都是函数", () => {
-    expect(METHODS).toHaveLength(29);
+  it("30 个方法一个不少，且都是函数", () => {
+    expect(METHODS).toHaveLength(30);
     for (const name of METHODS) {
       expect(typeof localJournalAdapter[name], `本地实现缺 ${name}`).toBe("function");
     }

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -90,9 +90,25 @@ describe("src/app/manifest.ts", () => {
     expect(manifestSource).toContain('purpose: "maskable"');
   });
 
-  it("没有编造 screenshots 与 shortcuts", () => {
-    expect(manifestSource).not.toMatch(/screenshots\s*:/);
-    expect(manifestSource).not.toMatch(/shortcuts\s*:/);
+  /**
+   * docs/17 #8 #9：screenshots 与 shortcuts 在 2026-12-01 补上了。
+   * 原来这条断言的是「没有编造」——即干脆不写。现在写了，就该换个更强的口径：
+   * **引用的每一个文件都必须真实存在**，图标也一样。宁可让测试红，也不许清单里出现 404 的图。
+   */
+  it("screenshots 与 shortcuts 引用的文件真实存在（不许编造路径）", () => {
+    const shots = [...manifestSource.matchAll(/src:\s*"([^"]+)"/g)].map((m) => m[1]);
+    expect(shots.length).toBeGreaterThan(0);
+    for (const src of shots) {
+      expect(existsSync(resolve(ROOT, "public", src.replace(/^\//, ""))), `缺文件：${src}`).toBe(true);
+    }
+
+    // 快捷方式的 url 必须是站内真实路由（以 / 开头、不带协议）
+    const urls = [...manifestSource.matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1]);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      expect(url.startsWith("/")).toBe(true);
+      expect(url).not.toMatch(/^\/\//);
+    }
   });
 });
 

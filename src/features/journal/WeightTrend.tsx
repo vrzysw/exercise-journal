@@ -2,15 +2,14 @@
 
 import { useEffect, useState } from "react";
 import {
-  TREND_HEIGHT,
   TREND_SIZE_COMPACT,
-  TREND_WIDTH,
   TREND_WINDOWS,
   buildTrend,
   type TrendGeometry,
   type TrendInput,
   type TrendWindow,
 } from "./weight-trend.data";
+import { TrendSvg } from "./TrendSvg";
 import { todayIso } from "./Parts";
 
 /** 面板传进来的是 `BodyMetric`（`weightKg` 可能为 null），本组件自己过滤 */
@@ -109,80 +108,12 @@ export function WeightTrend({ metrics }: { metrics: readonly TrendInputOrEmpty[]
           </div>
         ) : (
           <>
-            <svg
-              viewBox={`0 0 ${compact ? TREND_SIZE_COMPACT.width : TREND_WIDTH} ${
-                compact ? TREND_SIZE_COMPACT.height : TREND_HEIGHT
-              }`}
-              className="block h-auto w-full"
-              role="img"
-              aria-label={`近 ${range} 天体重趋势，共 ${geo.count} 条${
-                geo.deltaKg == null ? "" : `，首尾相差 ${geo.deltaKg > 0 ? "+" : ""}${geo.deltaKg} 公斤`
-              }`}
-            >
-              <title>{`近 ${range} 天体重趋势：${geo.count} 条记录`}</title>
-
-              {/* 纵轴刻度线 + 标签（y 由 data 层算好，组件不再重复一遍数学） */}
-              {geo.yTicks.map((tick) => (
-                <g key={`y-${tick.value}`}>
-                  <line
-                    x1={geo.plot.left}
-                    y1={tick.y}
-                    x2={geo.plot.right}
-                    y2={tick.y}
-                    stroke="rgb(var(--line))"
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={geo.plot.left - 8}
-                    y={tick.y + 3}
-                    textAnchor="end"
-                    fontSize={10}
-                    fill="rgb(var(--muted))"
-                    opacity={0.7}
-                  >
-                    {tick.value}
-                  </text>
-                </g>
-              ))}
-
-              {/* 横轴日期 */}
-              {geo.xTicks.map((tick) => (
-                <text
-                  key={`x-${tick.x}-${tick.label}`}
-                  x={tick.x}
-                  y={geo.plot.bottom + 18}
-                  textAnchor={tick.anchor}
-                  fontSize={10}
-                  fill="rgb(var(--muted))"
-                  opacity={0.7}
-                >
-                  {tick.label}
-                </text>
-              ))}
-
-              {geo.areaPath && <path d={geo.areaPath} fill="rgb(var(--accent) / 0.10)" stroke="none" />}
-
-              {geo.path && (
-                <path
-                  d={geo.path}
-                  fill="none"
-                  stroke="rgb(var(--accent))"
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              )}
-
-              {geo.points.map((p, i) => (
-                <circle
-                  key={`${p.date}-${i}`}
-                  cx={p.x}
-                  cy={p.y}
-                  r={geo.single ? 4 : 2.6}
-                  fill="rgb(var(--accent))"
-                />
-              ))}
-            </svg>
+            <TrendSvg
+              geo={geo}
+              compact={compact}
+              unit="公斤"
+              label={`近 ${range} 天体重趋势`}
+            />
 
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
               <span>

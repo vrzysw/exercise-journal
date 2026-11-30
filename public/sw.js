@@ -19,7 +19,7 @@
  * 不升，装过的浏览器不会重新安装 SW（脚本字节没变），
  * 新逻辑永远到不了老用户手里。v4 = 2026-11-29 自动刷新（配合 ServiceWorkerRegistrar 的 controllerchange）。
  */
-const VERSION = "exercise-shell-v5";
+const VERSION = "exercise-shell-v6";
 // 清单里声明了三个图标，就缓存三个：装到桌面那一刻常常是弱网，
 // 少缓存一个 maskable 就等于让安装流程多一次网络往返（甚至失败）。
 const PRECACHE = [
@@ -29,6 +29,13 @@ const PRECACHE = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
+  // docs/17 #10：装到桌面之后在地铁里第一次打开**应该能看见内容**，而不是一张离线页。
+  // 缓存四个主入口的 HTML（不是全站 265 页——那会让首次安装多下几 MB，
+  // 而「打开就看到东西」这件事，四个入口已经够了）。谁点进更深的页，第①段会顺手存。
+  "/muscles",
+  "/exercises",
+  "/nutrition",
+  "/journal",
 ];
 
 self.addEventListener("install", (event) => {

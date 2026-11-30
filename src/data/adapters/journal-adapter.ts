@@ -8,6 +8,7 @@ import type {
 import type {
   BodyMetricInput,
   DietEntryInput,
+  ImportMergeSummary,
   ImportSummary,
   JournalImportPreview,
   RoutineInput,
@@ -68,6 +69,11 @@ export interface JournalAdapter {
   // ── 清空与搬家 ────────────────────────────────────────────
   clearJournal(): Promise<void>;
   previewJournalImport(text: string): Promise<JournalImportPreview>;
+  /**
+   * 合并导入（docs/17 #14）：只把文件里有、本机没有的加进来；同 id 用文件里那份。
+   * 与 `importJournalText`（覆盖式）是一对：界面上是一个单选，不是一个隐藏开关。
+   */
+  mergeJournalText(text: string): Promise<ImportMergeSummary>;
   importJournalText(text: string): Promise<ImportSummary>;
   exportJournalText(exportedAt?: string): Promise<string>;
   exportJournalCsv(kind: CsvKind): Promise<string>;

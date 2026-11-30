@@ -287,8 +287,7 @@ export function serializeJournal(store: JournalStore, exportedAt = new Date().to
 }
 
 /** 导入：校验格式与版本，逐条收紧，返回可直接写库的 store */
-export function parseJournalFile(input: string): ImportResult {
-  let raw: unknown;
+export function parseJournalFile(input: string): ImportResult {  let raw: unknown;
   try {
     raw = JSON.parse(input);
   } catch {
@@ -417,4 +416,81 @@ function sortedWorkouts(store: JournalStore): WorkoutLog[] {
 
 function csvCell(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/* ------------------------------------------------------------------ *
+ * 合并（docs/17 #14）
+ * ------------------------------------------------------------------ */
+
+export interface MergeCounts {
+  /** 之前没有、这次加进来的 */
+  added: ImportCounts;
+  /** 之前就有、被文件里那份替换掉的 */
+  replaced: ImportCounts;
+}
+
+export interface MergeResult {
+  store: JournalStore;
+  counts: MergeCounts;
+}
+
+const emptyCounts = (): ImportCounts => ({ workouts: 0, dietEntries: 0, bodyMetrics: 0, routines: 0 });
+
+function mergeRecord<T>(
+  existing: Record<string, T>,
+  incoming: Record<string, T>,
+  bump: (key: keyof ImportCounts, kind: "added" | "replaced") => void,
+  key: keyof ImportCounts,
+): Record<string, T> {
+  const next: Record<string, T> = { ...existing };
+  for (const [id, value] of Object.entries(incoming)) {
+    if (id in existing) bump(key, "replaced");
+    else bump(key, "added");
+    // 同 id 一律用**文件里那份**：用户点了「合并」，期待的是"把我导出的东西拿回来"，
+    // 而不是"保留我那台机器上的旧版本"。
+    next[id] = value;
+  }
+  return next;
+}
+
+/**
+ * 合并两份日志：**同 id 用文件里那份，其余原样保留**。
+ *
+ * 与「替换」的区别只有一句话：替换会丢掉本机独有的记录，合并不会。
+ * 但两者都**不是版本合并器**：没有删除墓碑、没有字段级 diff，
+ * 所以「本机删了、文件里还有」这种情况，合并会把删掉的那条带回来——
+ * 这是"合并"这个动作本身的语义，界面上必须写清楚（见 DataTransferPanel 的文案）。
+ *
+ * 为什么放在纯函数层：合并最容易错的是"哪个算新增、哪个算覆盖"，
+ * 这两个计数要显示给用户看（「加进来 3 条、替换 2 条」），不能靠组件自己猜。
+ */
+export function mergeJournalStores(existing: JournalStore, incoming: JournalStore): MergeResult {
+  const counts: MergeCounts = { added: emptyCounts(), replaced: emptyCounts() };
+  const bump = (key: keyof ImportCounts, kind: "added" | "replaced") => {
+    counts[kind][key] += 1;
+  };
+
+  return {
+    store: {
+      version: JOURNAL_STORE_VERSION,
+      workouts: mergeRecord(existing.workouts, incoming.workouts, bump, "workouts"),
+      dietEntries: mergeRecord(existing.dietEntries, incoming.dietEntries, bump, "dietEntries"),
+      bodyMetrics: mergeRecord(existing.bodyMetrics, incoming.bodyMetrics, bump, "bodyMetrics"),
+      routines: mergeRecord(existing.routines, incoming.routines, bump, "routines"),
+    },
+    counts,
+  };
+}
+
+/** 合并结果的一句话说明（界面与测试共用，避免两处各写一遍措辞） */
+export function describeMergeCounts(counts: MergeCounts): string {
+  const total = (c: ImportCounts) =>
+    c.workouts + c.dietEntries + c.bodyMetrics + c.routines;
+  const added = total(counts.added);
+  const replaced = total(counts.replaced);
+  if (added === 0 && replaced === 0) return "文件里没有能合进来的记录。";
+  const parts: string[] = [];
+  if (added > 0) parts.push(`加进来 ${added} 条`);
+  if (replaced > 0) parts.push(`替换了同号的 ${replaced} 条`);
+  return `${parts.join("，")}。`;
 }

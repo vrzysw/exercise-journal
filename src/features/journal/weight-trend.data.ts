@@ -26,6 +26,9 @@ export interface TrendInput {
 
 export interface TrendPoint {
   date: string;
+  /** 这条折线画的数值（体重 kg、体脂 % 等都走这里） */
+  value: number;
+  /** 兼容旧调用：等于 `value`，只是历史上这个字段叫 weightKg */
   weightKg: number;
   x: number;
   y: number;
@@ -96,13 +99,35 @@ export function buildTrend(
   today: string,
   size: TrendSize = TREND_SIZE,
 ): TrendGeometry {
+  return buildTrendSeries(
+    metrics.map((m) => ({ date: m.date, value: m.weightKg })),
+    window,
+    today,
+    size,
+  );
+}
+
+/**
+ * 通用版本：画任意一条「日期 → 数值」的线（docs/17 #19 用它画体脂）。
+ *
+ * 和 `buildTrend` 的区别只有一个：入参叫 `value` 而不是 `weightKg`。
+ * 几何、留白、刻度、横轴刻法的口径完全共用——两张图如果各写一份，
+ * 迟早在"纵轴留不留余量"这种细节上打架。
+ */
+export function buildTrendSeries(
+  items: readonly { date: string; value: number }[],
+  window: TrendWindow,
+  today: string,
+  size: TrendSize = TREND_SIZE,
+): TrendGeometry {
   const todayMs = isoDayMs(today);
   const startMs = todayMs == null ? null : todayMs - (window - 1) * DAY_MS;
 
-  const visible = metrics
+  const visible = items
     .map((m) => ({ ...m, ms: isoDayMs(m.date) }))
-    .filter((m): m is TrendInput & { ms: number } => {
+    .filter((m): m is { date: string; value: number; ms: number } => {
       if (m.ms == null) return false;
+      if (!Number.isFinite(m.value)) return false;
       if (todayMs == null || startMs == null) return true;
       return m.ms >= startMs! && m.ms <= todayMs;
     })
@@ -138,7 +163,7 @@ export function buildTrend(
     };
   }
 
-  const weights = visible.map((v) => v.weightKg);
+  const weights = visible.map((v) => v.value);
   const rawMin = Math.min(...weights);
   const rawMax = Math.max(...weights);
   // 同一个体重记了多次：给一个 ±0.5kg 的假区间，否则除以 0 会得到 NaN 坐标
@@ -156,9 +181,10 @@ export function buildTrend(
 
   const points: TrendPoint[] = visible.map((v) => ({
     date: v.date,
-    weightKg: v.weightKg,
+    value: v.value,
+    weightKg: v.value,
     x: round1(xOf(v.ms)),
-    y: round1(yOf(v.weightKg)),
+    y: round1(yOf(v.value)),
   }));
 
   const path = points.length >= 2 ? points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ") : "";
@@ -200,7 +226,7 @@ export function buildTrend(
     plot: { left: plotLeft, right: plotRight, top: plotTop, bottom: plotBottom },
     xTicks,
     count,
-    deltaKg: count >= 2 ? round1(points[points.length - 1].weightKg - points[0].weightKg) : null,
+    deltaKg: count >= 2 ? round1(points[points.length - 1].value - points[0].value) : null,
     empty: false,
     single: count === 1,
   };

@@ -23,10 +23,13 @@ import {
   type WriteOutcome,
 } from "@/data/storage/journal-storage";
 import {
+  describeMergeCounts,
+  mergeJournalStores,
   parseJournalFile,
   serializeJournal,
   toCsv,
   type CsvKind,
+  type MergeCounts,
 } from "@/data/storage/journal-transfer";
 import { getFoodById } from "./nutrition";
 import { getExerciseById } from "./exercises";
@@ -482,6 +485,14 @@ export type ImportSummary =
     }
   | { ok: false; error: string };
 
+/** 合并导入的结果：比替换多两个字段——加了几条 / 覆盖了几条 / 一句人话 */
+export type ImportMergeSummary =
+  | (Extract<ImportSummary, { ok: true }> & {
+      merged: MergeCounts;
+      summary: string;
+    })
+  | { ok: false; error: string };
+
 /** 预览导入结果（只解析、不写库）；用于"先让用户看清要覆盖成什么"那一步 */
 export type JournalImportPreview =
   | {
@@ -553,6 +564,42 @@ export async function importJournalText(text: string): Promise<ImportSummary> {
     counts: parsed.counts,
     skipped: parsed.skipped,
     wrote,
+  };
+}
+
+/**
+ * 合并导入（docs/17 #14）：文件里有的按 id 并进来，本机独有的原样留着。
+ *
+ * 和 `importJournalText` 共用解析与持久化，唯一的区别是写之前先跟当前 store 合一把。
+ * 注意「合并」不是版本合并器：本机删掉、文件里还在的那条会被带回来——
+ * 这是合并的语义，界面上必须给用户看这句话（`describeMergeCounts` 也负责说清加了几条）。
+ */
+export async function mergeJournalText(text: string): Promise<ImportMergeSummary> {
+  const parsed = parseJournalFile(text);
+  if (!parsed.ok) return parsed;
+
+  const merged = mergeJournalStores(readStore(), parsed.store);
+  const wrote = persistQuietly(merged.store);
+  if (wrote === "ok") {
+    markSeeded();
+  } else {
+    return {
+      ok: false,
+      error:
+        wrote === "unavailable"
+          ? "这个浏览器不让本站保存数据（无痕模式、或站点数据被禁用），合并没写进去。"
+          : "浏览器本地存储满了，合并没写进去。先删掉一些旧记录再试一次。",
+    };
+  }
+
+  return {
+    ok: true,
+    fromVersion: parsed.fromVersion,
+    counts: parsed.counts,
+    skipped: parsed.skipped,
+    wrote,
+    merged: merged.counts,
+    summary: describeMergeCounts(merged.counts),
   };
 }
 

@@ -14,13 +14,20 @@ import { EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION } from "@/domain";
 import type {
   BodyMetricInput,
   DietEntryInput,
+  ImportMergeSummary,
   ImportSummary,
   JournalImportPreview,
   RoutineInput,
   WorkoutInput,
 } from "@/data/repositories/journal.local";
 import type { CsvKind } from "@/data/storage/journal-transfer";
-import { parseJournalFile, serializeJournal, toCsv } from "@/data/storage/journal-transfer";
+import {
+  describeMergeCounts,
+  mergeJournalStores,
+  parseJournalFile,
+  serializeJournal,
+  toCsv,
+} from "@/data/storage/journal-transfer";
 import { describeError, isTransportFailure, TransportFailure } from "@/data/sync/transport-error";
 
 import type { JournalAdapter } from "./journal-adapter";
@@ -734,8 +741,7 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       }
     },
 
-    async previewJournalImport(text: string): Promise<JournalImportPreview> {
-      const parsed = parseJournalFile(text);
+    async previewJournalImport(text: string): Promise<JournalImportPreview> {      const parsed = parseJournalFile(text);
       if (!parsed.ok) return parsed;
       return { ok: true, fromVersion: parsed.fromVersion, counts: parsed.counts, skipped: parsed.skipped };
     },
@@ -803,6 +809,26 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       }
 
       return { ok: true, fromVersion: parsed.fromVersion, counts: parsed.counts, skipped: parsed.skipped, wrote: "ok" };
+    },
+
+    /**
+     * 合并导入（docs/17 #14）：先算出"两份的并集"，再走覆盖式写入。
+     *
+     * 为什么不逐条 insert：覆盖式写入自带"先清后写"，不会留下半份数据；
+     * 而内容已经是并集，所以对用户的效果就是合并。
+     */
+    async mergeJournalText(text: string): Promise<ImportMergeSummary> {
+      const parsed = parseJournalFile(text);
+      if (!parsed.ok) return parsed;
+      const existing = await adapter.getJournalStore();
+      const merged = mergeJournalStores(existing, parsed.store);
+      const written = await adapter.importJournalText(serializeJournal(merged.store));
+      if (!written.ok) return written;
+      return {
+        ...written,
+        merged: merged.counts,
+        summary: describeMergeCounts(merged.counts),
+      };
     },
 
     async exportJournalText(exportedAt?: string) {

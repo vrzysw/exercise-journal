@@ -2,11 +2,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /**
- * 无障碍守门（M4-3）。
+ * 无障碍守门（M4-3，2026-12-01 按 docs/17 #26 收紧到 moderate）。
  *
- * 只拦 critical 与 serious：这两级是「真的用不了」（对比度不足、控件没名字、
- * 表单没有 label、页面没有 h1 之类）。moderate/minor 会有很多「建议」，全拦
- * 会变成噪声，反而让人开始整段 disable。
+ * 级别口径（axe 的 impact）：
+ *  - critical / serious = 「真的用不了」（对比度不足、控件没名字、没有 h1）——一直拦；
+ *  - **moderate = 「能用但不顺」**（重复 landmark、heading 层级跳级、链接文字只有"→"），
+ *    这一类不难修，但一直放着就会变成"以后再说"。所以现在也拦，只是文案里写清它的性质；
+ *  - minor 不拦：那条多半是建议（例如建议把 lang 换成更具体的子标签），拦了只会让人整段 disable。
  *
  * 打印 violation 的 id 与命中节点数，是为了失败时能直接照着修，而不是只看到一个数字。
  */
@@ -24,8 +26,11 @@ const PAGES = [
   { path: "/offline", name: "离线兜底页" },
 ];
 
+/** 拦下来的级别：critical / serious / moderate */
+const BLOCKING_IMPACTS = new Set(["critical", "serious", "moderate"]);
+
 for (const page of PAGES) {
-  test(`${page.name}（${page.path}）没有 critical / serious 障碍`, async ({ page: pw }) => {
+  test(`${page.name}（${page.path}）没有 critical / serious / moderate 障碍`, async ({ page: pw }) => {
     await pw.goto(page.path, { waitUntil: "networkidle" });
     // 首页的状态行与数据页的迁移卡片都是客户端渲染，等它们落定再扫
     await pw.waitForTimeout(300);
@@ -34,15 +39,20 @@ for (const page of PAGES) {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
 
-    const blocking = results.violations.filter(
-      (v) => v.impact === "critical" || v.impact === "serious",
-    );
+    const blocking = results.violations.filter((v) => v.impact != null && BLOCKING_IMPACTS.has(v.impact));
 
     const summary = blocking
-      .map((v) => `${v.impact}: ${v.id} × ${v.nodes.length} → ${v.help}`)
+      .map(
+        (v) =>
+          `${v.impact}: ${v.id} × ${v.nodes.length} → ${v.help}\n  ` +
+          v.nodes
+            .slice(0, 3)
+            .map((n) => n.target.join(" "))
+            .join("\n  "),
+      )
       .join("\n");
 
-    expect(blocking, summary || "没有 critical / serious 问题").toHaveLength(0);
+    expect(blocking, summary || "没有 critical / serious / moderate 问题").toHaveLength(0);
   });
 }
 

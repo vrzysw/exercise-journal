@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildExerciseHistory,
   computePersonalRecords,
+  describeSessionRecords,
   estimateOneRm,
   listTrainedExercises,
   setVolume,
@@ -330,5 +331,98 @@ describe("边界与脏数据（复查补测）", () => {
     ];
     const pr = computePersonalRecords(buildExerciseHistory(logs, "bench-press"));
     expect(pr.volumeKg).toBeCloseTo(2.5, 10);
+  });
+});
+
+/**
+ * docs/17 #34：未来日期的训练不该被算成「已经发生」。
+ *
+ * 起因：计划里排到下周的一课被误记成已完成时，进度页会立刻冒出 PR，
+ * 而用户其实还没练。过滤放在域层（`options.today`），组件不许自己再写一遍。
+ */
+describe("未来日期的口径（#34）", () => {
+  it("给了 today：今天之后的训练不进历史，也不进「练过哪些动作」", () => {
+    const logs = [
+      workout("past", "2026-11-01", [bench(5, 80)]),
+      workout("future", "2026-12-20", [bench(5, 200)]),
+    ];
+
+    const withToday = buildExerciseHistory(logs, "bench-press", { today: "2026-12-01" });
+    expect(withToday.map((s) => s.workoutId)).toEqual(["past"]);
+
+    const rows = listTrainedExercises(logs, { today: "2026-12-01" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].topSetKg).toBe(80);
+  });
+
+  it("不给 today 就不过滤（纯函数不猜今天）", () => {
+    const logs = [
+      workout("past", "2026-11-01", [bench(5, 80)]),
+      workout("future", "2026-12-20", [bench(5, 200)]),
+    ];
+    expect(buildExerciseHistory(logs, "bench-press")).toHaveLength(2);
+  });
+
+  it("「今天」当天的训练照样算（边界是 > 不是 >=）", () => {
+    const logs = [workout("today", "2026-12-01", [bench(5, 90)])];
+    const history = buildExerciseHistory(logs, "bench-press", { today: "2026-12-01" });
+    expect(history).toHaveLength(1);
+  });
+});
+
+/**
+ * docs/17 #33：最近这一次破了哪几项纪录。
+ *
+ * 三条口径：严格大于才算破 / 第一次训练不算破 / 自重动作没有重量与 1RM 纪录。
+ */
+describe("破纪录标记（#33）", () => {
+  const flagsOf = (logs: WorkoutLog[]) =>
+    describeSessionRecords(buildExerciseHistory(logs, "bench-press"));
+
+  it("第一次训练不算破纪录（没有「之前」）", () => {
+    const flags = flagsOf([workout("w1", "2026-11-01", [bench(5, 80)])]);
+    expect(flags).toEqual({ maxWeight: false, bestSetVolume: false, maxReps: false, bestOneRm: false });
+  });
+
+  it("重量涨了就标记，其他项各自独立判断", () => {
+    const flags = flagsOf([
+      workout("w1", "2026-11-01", [bench(10, 60)]),
+      workout("w2", "2026-11-08", [bench(5, 85)]),
+    ]);
+    expect(flags.maxWeight).toBe(true); // 85 > 60
+    expect(flags.bestOneRm).toBe(true); // 85×(1+5/30)=99.17 > 60×(1+10/30)=80
+    expect(flags.maxReps).toBe(false); // 5 < 10
+    expect(flags.bestSetVolume).toBe(false); // 85×5=425 < 60×10=600，单组容量没破
+  });
+
+  it("同重量再练一次不算破（保持不是刷新）", () => {
+    const flags = flagsOf([
+      workout("w1", "2026-11-01", [bench(5, 85)]),
+      workout("w2", "2026-11-08", [bench(5, 85)]),
+    ]);
+    expect(flags.maxWeight).toBe(false);
+    expect(flags.bestOneRm).toBe(false);
+    expect(flags.bestSetVolume).toBe(false);
+    expect(flags.maxReps).toBe(false);
+  });
+
+  it("次数涨了也算破（自重动作只有次数与容量两项）", () => {
+    const logs = [
+      workout("w1", "2026-11-01", [pullUp(8)]),
+      workout("w2", "2026-11-08", [pullUp(9)]),
+    ];
+    const flags = describeSessionRecords(buildExerciseHistory(logs, "pull-up"));
+    expect(flags.maxReps).toBe(true);
+    expect(flags.maxWeight).toBe(false); // 自重没有重量纪录
+    expect(flags.bestOneRm).toBe(false); // 没有重量就没有 1RM
+  });
+
+  it("空历史与单次历史都不崩", () => {
+    expect(describeSessionRecords([])).toEqual({
+      maxWeight: false,
+      bestSetVolume: false,
+      maxReps: false,
+      bestOneRm: false,
+    });
   });
 });

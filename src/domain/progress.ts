@@ -90,16 +90,29 @@ function countableSetsOfAll(workout: WorkoutLog): WorkoutSet[] {
  * 单个动作的完整历史，按日期升序（同一天两次训练按 createdAt 排）。
  * 没有任何有效组时返回空数组——调用方据此显示空态，而不是显示一排 0。
  */
+/** 统计口径的可选项：`today` 给定时，未来日期的训练不计入（docs/17 #34） */
+export interface HistoryOptions {
+  /**
+   * 今天（本地日期）。给了就按「未来日期不算已经发生的事」处理：
+   * 计划里排到下周的训练被误记成已完成时，不该立刻冒出一个 PR。
+   * 不给则不过滤（纯函数不该自己去猜"今天"，那会让单测随着日历变红）。
+   */
+  today?: IsoDate;
+}
+
 export function buildExerciseHistory(
   workouts: readonly WorkoutLog[],
   exerciseId: ExerciseId,
+  options?: HistoryOptions,
 ): ExerciseSession[] {
   const sessions: ExerciseSession[] = [];
+  const today = options?.today;
 
   for (const workout of workouts) {
     // 示例数据（demo- 前缀）不进任何统计。这条口径放在域层而不是各个组件里：
     // 组件会漏、导出/分享/未来页面会各写一遍，而「80 kg 是示例」算成 PR 是用户会当真的错。
     if (isDemoId(workout.id)) continue;
+    if (today && workout.date > today) continue;
     const sets = countableSets(workout, exerciseId);
     if (sets.length === 0) continue;
 
@@ -292,13 +305,18 @@ export interface TrainedExercise {
  * 练过哪些动作（按最近一次训练倒序）。
  * 只返回「有有效组」的动作——空动作不该出现在进度页里。
  */
-export function listTrainedExercises(workouts: readonly WorkoutLog[]): TrainedExercise[] {
+export function listTrainedExercises(
+  workouts: readonly WorkoutLog[],
+  options?: HistoryOptions,
+): TrainedExercise[] {
   const byExercise = new Map<ExerciseId, TrainedExercise>();
+  const today = options?.today;
   /** 每次训练里一个动作只算一次「练了几次」，用 id 去重 */
   const seen = new Set<string>();
 
   for (const workout of workouts) {
     if (isDemoId(workout.id)) continue;
+    if (today && workout.date > today) continue;
     for (const set of countableSetsOfAll(workout)) {
       const weight = set.weightKg;
       const key = `${workout.id}::${set.exerciseId}`;
@@ -330,6 +348,63 @@ export function listTrainedExercises(workouts: readonly WorkoutLog[]): TrainedEx
   // 不舍入：行与总计要在同一种精度上，否则「1.3 + 1.3 = 3」这种对不平会出现在页面上
   return [...byExercise.values()].sort((a, b) => {
     if (a.lastDate !== b.lastDate) return a.lastDate < b.lastDate ? 1 : -1;
-    return a.exerciseId < b.exerciseId ? -1 : 1;
+    return a.exerciseId < b.exerciseId ? 1 : -1;
   });
+}
+
+/**
+ * 「最近这一次，破了哪几项纪录」（docs/17 #33）。
+ *
+ * 为什么要在域层：界面上那张「你的记录」卡片只显示历史最好值，
+ * 用户看到 85 kg 并不知道**这次**是不是新高。破纪录的判断需要「除这次之外的最好值」，
+ * 这是纯算术，放在组件里没人能穷举边界（同值不算破、首次训练不算破、自重动作没有重量纪录）。
+ *
+ * 三条口径：
+ *   1. **严格大于才算破**：85 → 85 是「保持」，不是「刷新」。
+ *   2. **第一次训练不算破**：没有"之前"就没有纪录可破（否则每个人第一次都满屏新纪录）。
+ *   3. 自重动作（`topSetKg === 0`）只有次数与单组容量两项，没有重量与 1RM。
+ */
+export interface SessionRecordFlags {
+  /** 是否刷新最大重量 */
+  maxWeight: boolean;
+  /** 是否刷新最佳单组容量 */
+  bestSetVolume: boolean;
+  /** 是否刷新单组最多次数 */
+  maxReps: boolean;
+  /** 是否刷新 1RM 估算 */
+  bestOneRm: boolean;
+}
+
+export function describeSessionRecords(history: readonly ExerciseSession[]): SessionRecordFlags {
+  const none: SessionRecordFlags = {
+    maxWeight: false,
+    bestSetVolume: false,
+    maxReps: false,
+    bestOneRm: false,
+  };
+  if (history.length < 2) return none;
+
+  const ordered = sortSessions([...history]);
+  const last = ordered[ordered.length - 1];
+  const previous = ordered.slice(0, -1);
+
+  let prevWeight = 0;
+  let prevSetVolume = 0;
+  let prevReps = 0;
+  let prevOneRm = 0;
+  for (const session of previous) {
+    if (session.topSetKg > prevWeight) prevWeight = session.topSetKg;
+    if (session.bestSetVolumeKg > prevSetVolume) prevSetVolume = session.bestSetVolumeKg;
+    if (session.maxReps > prevReps) prevReps = session.maxReps;
+    if (session.estimatedOneRmKg != null && session.estimatedOneRmKg > prevOneRm) {
+      prevOneRm = session.estimatedOneRmKg;
+    }
+  }
+
+  return {
+    maxWeight: last.topSetKg > 0 && last.topSetKg > prevWeight,
+    bestSetVolume: last.bestSetVolumeKg > prevSetVolume,
+    maxReps: last.maxReps > prevReps,
+    bestOneRm: last.estimatedOneRmKg != null && last.estimatedOneRmKg > prevOneRm,
+  };
 }

@@ -25,6 +25,7 @@ import { QueuedChip, useQueuedMap } from "./QueuedNotice";
 import { useUndoWindow } from "./use-undo";
 import { useBodyMetrics } from "./useJournal";
 import { WeightTrend } from "./WeightTrend";
+import { BodyFatTrend } from "./BodyFatTrend";
 
 /**
  * 身体指标：一张趋势图、一个表单、一张表。
@@ -185,6 +186,8 @@ export function BodyMetricPanel() {
       )}
 
       <WeightTrend metrics={items} />
+      {/* 体脂单独一张图、单独一根轴（docs/17 #19）：和体重叠在一根轴上，80 kg 会把 20% 压成直线 */}
+      <BodyFatTrend metrics={items} />
 
       <section className="flex flex-col gap-3">
         <SectionTitle

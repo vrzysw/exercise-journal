@@ -6,10 +6,11 @@ import { ROUTES } from "@/lib/routes";
 import {
   buildExerciseHistory,
   computePersonalRecords,
+  describeSessionRecords,
   isDemoId,
   type ExerciseSession,
 } from "@/domain";
-import { EmptyState, formatDate, formatNumber } from "./Parts";
+import { EmptyState, formatDate, formatNumber, todayIso } from "./Parts";
 import { useStoredWorkouts } from "./useJournal";
 
 /**
@@ -47,10 +48,12 @@ export function ExerciseRecords({ exerciseId, exerciseNameZh }: ExerciseRecordsP
     const demoCount = workouts.filter(
       (w) => isDemoId(w.id) && w.sets.some((s) => s.exerciseId === exerciseId && s.reps > 0),
     ).length;
-    return { history: buildExerciseHistory(workouts, exerciseId), demoCount };
+    return { history: buildExerciseHistory(workouts, exerciseId, { today: todayIso() }), demoCount };
   }, [workouts, exerciseId]);
 
   const records = useMemo(() => computePersonalRecords(history), [history]);
+  // 最近这一次破了哪几项（#33）：只有两次以上、且严格超过此前最好值才为 true
+  const latestFlags = useMemo(() => describeSessionRecords(history), [history]);
   const hasWeight = records.maxWeight != null;
   const recent = history.slice(-RECENT_ROWS).reverse();
   // 混合动作（有的负重、有的自重）里，自重那几次的 topSetKg 是 0——画进去会在底部砸出一个
@@ -152,23 +155,48 @@ export function ExerciseRecords({ exerciseId, exerciseNameZh }: ExerciseRecordsP
           <div className="flex flex-col gap-1.5">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">最近几次</p>
             <ul className="divide-y divide-line border-y border-line">
-              {recent.map((session) => (
-                <li key={session.workoutId}>
-                  <Link
-                    href={ROUTES.workoutLog(session.workoutId)}
-                    className="flex items-baseline justify-between gap-3 py-2 transition-colors hover:bg-surface/40"
-                  >
-                    <span className="font-mono text-[11px] text-muted">{formatDate(session.date)}</span>
-                    <span className="text-[12px] text-ink">
-                      {session.setCount} 组 · {session.reps} 次
-                      {hasWeight && ` · 最重 ${formatNumber(session.topSetKg, 1)} kg`}
-                    </span>
-                    <span aria-hidden className="text-muted">
-                      →
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {recent.map((session, index) => {
+                // 只有「最近这一次」可能刚破纪录；旧行一律不标（避免每次刷新都像新纪录）
+                const isLatest = index === 0;
+                const flags = isLatest
+                  ? [
+                      latestFlags.maxWeight ? "最大重量" : null,
+                      latestFlags.bestSetVolume ? "单组容量" : null,
+                      latestFlags.maxReps ? "次数" : null,
+                      latestFlags.bestOneRm ? "1RM" : null,
+                    ].filter((label): label is string => label != null)
+                  : [];
+                return (
+                  <li key={session.workoutId}>
+                    <Link
+                      href={ROUTES.workoutLog(session.workoutId)}
+                      className="flex items-baseline justify-between gap-3 py-2 transition-colors hover:bg-surface/40"
+                    >
+                      <span className="font-mono text-[11px] text-muted">
+                        {formatDate(session.date)}
+                      </span>
+                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] text-ink">
+                        <span>
+                          {session.setCount} 组 · {session.reps} 次
+                          {hasWeight && ` · 最重 ${formatNumber(session.topSetKg, 1)} kg`}
+                        </span>
+                        {flags.length > 0 && (
+                          <span
+                            data-session-record={flags.length}
+                            title={`这次刷新了：${flags.join("、")}`}
+                            className="border border-accent/60 px-1.5 py-0.5 font-mono text-[9px] text-accent"
+                          >
+                            新纪录 · {flags.join(" / ")}
+                          </span>
+                        )}
+                      </span>
+                      <span aria-hidden className="text-muted">
+                        →
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </>

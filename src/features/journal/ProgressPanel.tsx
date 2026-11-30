@@ -10,6 +10,7 @@ import {
   StatStrip,
   formatDateShort,
   formatVolume,
+  todayIso,
 } from "./Parts";
 import { useWorkouts } from "./useJournal";
 
@@ -41,7 +42,13 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
     [workouts],
   );
 
-  const rows = useMemo(() => listTrainedExercises(real), [real]);
+  const today = todayIso();
+  // 未来日期的记录不算「已经练过」（docs/17 #34）：计划里排到下周的一课被误记成已完成时，
+  // 不该立刻出现在纪录里。真实有几条未来记录单独数出来，用来在页脚加一句实话。
+  const futureCount = useMemo(() => real.filter((w) => w.date > today).length, [real, today]);
+  const past = useMemo(() => real.filter((w) => w.date <= today), [real, today]);
+
+  const rows = useMemo(() => listTrainedExercises(past, { today }), [past, today]);
 
   const totals = useMemo(() => {
     return rows.reduce(
@@ -58,7 +65,7 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
     return (id: string) => map.get(id) ?? null;
   }, [exercises]);
 
-  const weeks = useMemo(() => countRecentWeeks(real, 12), [real]);
+  const weeks = useMemo(() => countRecentWeeks(past, 12), [past]);
 
   return (
     <div className="flex flex-col gap-7">
@@ -184,6 +191,12 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
       <p className="text-[11px] leading-relaxed text-muted">
         进度只按「次数与重量」这两个你自己填的数算，不含体感与心率。示例数据不计入。
         容量 = 重量 × 次数，所以自重动作的容量是 0——那不是没练，是没有重量可乘。
+        {futureCount > 0 && (
+          <>
+            {" "}
+            另有 {futureCount} 条记录的日期在今天之后，还没发生，所以没算进来。
+          </>
+        )}
       </p>
     </div>
   );

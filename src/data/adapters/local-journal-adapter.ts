@@ -39,6 +39,7 @@ export const localJournalAdapter: JournalAdapter = {
 
   clearJournal: () => local.clearJournal(),
   previewJournalImport: (text) => local.previewJournalImport(text),
+  mergeJournalText: (text) => local.mergeJournalText(text),
   importJournalText: (text) => local.importJournalText(text),
   exportJournalText: (exportedAt) => local.exportJournalText(exportedAt),
   exportJournalCsv: (kind) => local.exportJournalCsv(kind),

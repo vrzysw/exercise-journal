@@ -6,7 +6,9 @@ import {
   exportJournalText,
   getLegacyBackupInfo,
   importJournalText,
+  mergeJournalText,
   previewJournalImport,
+  type ImportMergeSummary,
   type ImportSummary,
   type JournalImportPreview,
 } from "@/data/repositories/journal";
@@ -41,6 +43,9 @@ export function DataTransferPanel() {
   const [importDiff, setImportDiff] = useState<StoreDiff | null>(null);
   const [diffNote, setDiffNote] = useState<string | null>(null);
   const [importLost, setImportLost] = useState<readonly string[]>([]);
+  // 导入方式（docs/17 #14）：默认「替换」——危险的那种必须默认被看见，合并是主动选的
+  // 注意别叫 mode：上面 `const { mode } = useJournalMode()` 已经占了那个名字（本机/云端）
+  const [importMode, setImportMode] = useState<"replace" | "merge">("replace");
   const [armed, setArmed] = useState(false); // 导入的两步确认
   const [clearArmed, setClearArmed] = useState(false);
 
@@ -135,13 +140,15 @@ export function DataTransferPanel() {
 
   const doImport = async () => {
     if (!pendingText) return;
-    if (!armed) {
+    // 合并只加不删（同号替换），所以不需要第二步确认；替换是覆盖式的，必须两步
+    if (importMode === "replace" && !armed) {
       setArmed(true);
       return;
     }
     setBusy("import");
     setError(null);
-    const result: ImportSummary = await importJournalText(pendingText);
+    const result: ImportSummary | ImportMergeSummary =
+      importMode === "merge" ? await mergeJournalText(pendingText) : await importJournalText(pendingText);
     setBusy(null);
     setArmed(false);
     if (!result.ok) {
@@ -149,9 +156,13 @@ export function DataTransferPanel() {
       return;
     }
     setNote(
-      `导入完成：${countLine(result.counts)}（来自 v${result.fromVersion}）。${
-        result.skipped.length > 0 ? `跳过 ${result.skipped.length} 类不完整条目，见下方说明。` : "没有跳过任何条目。"
-      }`,
+      importMode === "merge" && "summary" in result
+        ? `合并完成：${result.summary}${
+            result.skipped.length > 0 ? ` 跳过 ${result.skipped.length} 类不完整条目，见下方说明。` : " 没有跳过任何条目。"
+          }`
+        : `导入完成：${countLine(result.counts)}（来自 v${result.fromVersion}）。${
+            result.skipped.length > 0 ? `跳过 ${result.skipped.length} 类不完整条目，见下方说明。` : "没有跳过任何条目。"
+          }`,
     );
     setPreview(null);
     setPendingText(null);
@@ -223,7 +234,12 @@ export function DataTransferPanel() {
       </div>
 
       <div className="mt-6 border border-line p-5">
-        <SectionTitle index="02" label="导入" en="Import" aside="会替换当前全部记录" />
+        <SectionTitle
+          index="02"
+          label="导入"
+          en="Import"
+          aside={importMode === "merge" ? "只加不删" : "会替换当前全部记录"}
+        />
         {/* 原生 file input 在深色底上会露出浏览器的浅色控件，所以把它藏起来、用 label 当按钮。
             e2e 仍然按 `input[type=file]` 定位（`sr-only` 不影响 setInputFiles）。 */}
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -269,13 +285,64 @@ export function DataTransferPanel() {
             ) : (
               <p className="mt-2 text-[12px] text-muted">没有跳过任何条目。</p>
             )}
-            {importDiff && (
+            {diffNote && (
+              <p data-import-diff-note className="mt-2 text-[12px] leading-relaxed text-[rgb(var(--warn))]">
+                {diffNote}
+              </p>
+            )}
+
+            {/*
+              两种模式（docs/17 #14）：
+              「替换」是本来的语义（先清后写），「合并」只把文件里多出来的并进来。
+              默认仍然是替换——它是危险的那种，必须让人先看见。
+            */}
+            <fieldset data-import-mode={importMode} className="mt-3 border-t border-line pt-3">
+              <legend className="sr-only">导入方式</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-[12px]">
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="import-mode"
+                    value="replace"
+                    checked={importMode === "replace"}
+                    onChange={() => {
+                      setImportMode("replace");
+                      setArmed(false);
+                    }}
+                    data-import-mode-replace
+                  />
+                  <span className="text-text">替换全部</span>
+                  <span className="text-muted">（先清空，再写文件里这份）</span>
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="import-mode"
+                    value="merge"
+                    checked={importMode === "merge"}
+                    onChange={() => {
+                      setImportMode("merge");
+                      setArmed(false);
+                    }}
+                    data-import-mode-merge
+                  />
+                  <span className="text-text">合并</span>
+                  <span className="text-muted">（只加新的；同号用文件里那份，本机独有的一条不动）</span>
+                </label>
+              </div>
+            </fieldset>
+
+            {/*
+              逐条对比必须跟着模式说：替换才有「会没掉」，合并一条都不会掉。
+              之前两种模式共用同一段「原来那 N 条会没掉」，选了合并还在吓人 —— 那是假的。
+            */}
+            {importMode === "replace" && importDiff && (
               <p data-import-diff={importDiff.existingOnly} className="mt-2 text-[12px] leading-relaxed text-muted">
                 逐条比过：现在有 {importDiff.existingTotal} 条、文件里有 {importDiff.incomingTotal} 条；
                 {describeStoreDiff(importDiff)}。
               </p>
             )}
-            {importLost.length > 0 && (
+            {importMode === "replace" && importLost.length > 0 && (
               <details data-import-lost className="mt-1 text-[12px] leading-relaxed text-muted">
                 <summary className="cursor-pointer text-accent">看会没掉的那几条</summary>
                 <ul className="mt-1 space-y-0.5 pl-4">
@@ -290,15 +357,30 @@ export function DataTransferPanel() {
                 </ul>
               </details>
             )}
-            {diffNote && (
-              <p data-import-diff-note className="mt-2 text-[12px] leading-relaxed text-[rgb(var(--warn))]">
-                {diffNote}
+            {importMode === "merge" && importDiff && (
+              <p data-import-diff-merge className="mt-2 text-[12px] leading-relaxed text-muted">
+                逐条比过：文件里 {importDiff.incomingTotal} 条，其中 {importDiff.incomingOnly} 条是新的（加进来）、
+                {importDiff.repeated} 条同号（换成文件里那份）；本机独有的 {importDiff.existingTotal - importDiff.repeated}{" "}
+                条一条不动。
               </p>
             )}
-            <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted">
-              <strong className="text-text">导入会替换这台浏览器里现在的全部日志</strong>
-              （训练 / 饮食 / 体重 / 计划），不是合并。想保留现在的数据，先导出一份。
-            </p>
+
+            {importMode === "replace" ? (
+              <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted">
+                <strong className="text-text">导入会替换这台浏览器里现在的全部日志</strong>
+                （训练 / 饮食 / 体重 / 计划），不是合并。想保留现在的数据，先导出一份。
+              </p>
+            ) : (
+              <p
+                data-import-merge-note
+                className="mt-3 border-l-2 border-accent/50 pl-3 text-[12px] leading-relaxed text-muted"
+              >
+                合并<strong className="text-text">不会删掉</strong>这台浏览器里的任何记录：
+                文件里多出来的加进来，编号相同的用文件里那份。
+                注意它也不认「删除」这件事——你删过的记录如果还在文件里，会被加回来。
+              </p>
+            )}
+
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -310,7 +392,15 @@ export function DataTransferPanel() {
                     : "border-accent bg-accent text-[rgb(var(--accent-ink))]"
                 }`}
               >
-                {busy === "import" ? "导入中…" : armed ? "确认替换（这一步真的会覆盖）" : "导入这份备份"}
+                {busy === "import"
+                  ? importMode === "merge"
+                    ? "合并中…"
+                    : "导入中…"
+                  : armed
+                    ? "确认替换（这一步真的会覆盖）"
+                    : importMode === "merge"
+                      ? "合并这份备份"
+                      : "导入这份备份"}
               </button>
               <button
                 type="button"

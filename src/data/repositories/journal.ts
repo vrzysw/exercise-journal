@@ -20,6 +20,7 @@ export type {
   DietEntryInput,
   RoutineInput,
   ImportSummary,
+  ImportMergeSummary,
   JournalImportPreview,
   RoutineSetDraft,
   WorkoutTotals,
@@ -144,6 +145,11 @@ export async function previewJournalImport(text: string) {
 
 export async function importJournalText(text: string) {
   return getJournalAdapter().importJournalText(text);
+}
+
+/** 合并导入（docs/17 #14）：只加不删，同号用文件里那份。 */
+export async function mergeJournalText(text: string) {
+  return getJournalAdapter().mergeJournalText(text);
 }
 
 export async function exportJournalText(exportedAt?: string) {

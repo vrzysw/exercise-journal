@@ -72,6 +72,7 @@ function adapterThatThrows(error: unknown): JournalAdapter {
     restoreRoutine: boom,
     clearJournal: boom,
     previewJournalImport: boom,
+    mergeJournalText: boom,
     importJournalText: boom,
     exportJournalText: boom,
     exportJournalCsv: boom,

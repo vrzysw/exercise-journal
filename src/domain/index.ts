@@ -80,13 +80,16 @@ export { DEMO_ID_PREFIX, EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, isDemoId } 
 
 export type {
   ExerciseSession,
+  HistoryOptions,
   PersonalRecords,
   RecordEntry,
+  SessionRecordFlags,
   TrainedExercise,
 } from "./progress";
 export {
   buildExerciseHistory,
   computePersonalRecords,
+  describeSessionRecords,
   estimateOneRm,
   listTrainedExercises,
   setVolume,
