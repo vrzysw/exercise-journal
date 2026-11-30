@@ -9,10 +9,27 @@ import {
   getWorkoutById,
   listExercises,
   routineToSetDrafts,
+  updateRoutine,
   updateWorkout,
 } from "@/data/repositories";
-import { MOVEMENT_PATTERN_LABELS, type Exercise, type MovementPattern } from "@/domain";
+import {
+  MOVEMENT_PATTERN_LABELS,
+  type Exercise,
+  type MovementPattern,
+  type Routine,
+  type RoutineItem,
+} from "@/domain";
 import { EmptyState, Field, SectionTitle, inputClass, todayIso } from "./Parts";
+import {
+  MAX_TARGET_REPS,
+  MAX_TARGET_SETS,
+  MIN_TARGET_REPS,
+  MIN_TARGET_SETS,
+  clampTargetReps,
+  clampTargetSets,
+  countExerciseRows,
+  resizeExerciseRows,
+} from "./routine-plan";
 
 interface DraftSet {
   exerciseId: string;
@@ -68,6 +85,14 @@ export function WorkoutForm({
   const [missing, setMissing] = useState(false);
   const [routineName, setRoutineName] = useState<string | null>(null);
   const [routineMissing, setRoutineMissing] = useState(false);
+  /**
+   * 从计划开练时，计划本身也留着：一是「计划目标」区块要显示，二是「存回计划」
+   * 需要 id / name / note 才写回去（只改 items）。
+   */
+  const [routine, setRoutine] = useState<Routine | null>(null);
+  const [planItems, setPlanItems] = useState<RoutineItem[]>([]);
+  const [planSaving, setPlanSaving] = useState(false);
+  const [planSaved, setPlanSaved] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -95,6 +120,8 @@ export function WorkoutForm({
         return;
       }
       setRoutineName(routine.name);
+      setRoutine(routine);
+      setPlanItems(routine.items.map((item) => ({ ...item })));
       setSessionName((prev) => prev || routine.name);
       const drafts = routineToSetDrafts(routine).map((d) => ({
         exerciseId: d.exerciseId,
@@ -181,6 +208,54 @@ export function WorkoutForm({
 
   function removeSet(index: number) {
     setSets((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  /**
+   * 改计划目标（组数 / 每组次数）。
+   *
+   * 两件事一次做：计划目标自己更新，下面同动作的组次行跟着重塑（见 `resizeExerciseRows`）。
+   * **计划本身一个字都不动**——要不要写回去，由用户按「把改动存回计划」显式决定。
+   */
+  function changePlanTarget(
+    exerciseId: string,
+    patch: Partial<Pick<RoutineItem, "targetSets" | "targetReps">>,
+  ) {
+    const next = planItems.map((item) =>
+      item.exerciseId === exerciseId ? { ...item, ...patch } : item,
+    );
+    setPlanItems(next);
+    setPlanSaved(null);
+
+    const target = next.find((item) => item.exerciseId === exerciseId);
+    if (!target) return;
+    setSets((prev) =>
+      resizeExerciseRows(prev, exerciseId, target.targetSets, target.targetReps),
+    );
+  }
+
+  async function savePlanBack() {
+    if (!routine) return;
+    setPlanSaving(true);
+    setError(null);
+    try {
+      const saved = await updateRoutine(routine.id, {
+        name: routine.name,
+        note: routine.note,
+        items: planItems,
+      });
+      if (!saved) {
+        // 别的标签页刚把计划删了：这次训练照常保存，但不假装计划更新成功
+        setError("这份计划已经不在了（可能在别的标签页被删掉）。这次的记录不受影响，照常保存即可。");
+        return;
+      }
+      setRoutine(saved);
+      setPlanItems(saved.items.map((item) => ({ ...item })));
+      setPlanSaved("已存回计划");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "存回计划失败");
+    } finally {
+      setPlanSaving(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -282,6 +357,122 @@ export function WorkoutForm({
           </p>
         </div>
       )}
+      {planItems.length > 0 && (
+        <section className="flex flex-col gap-3 border border-line px-4 py-3" data-plan-editor>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 className="flex items-baseline gap-2 text-[13px] font-bold text-ink">
+              计划目标
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                Targets
+              </span>
+            </h2>
+            <p className="text-[10px] text-muted">
+              改这里只影响这一次：下面的组次行会跟着增减，计划本身不动。
+            </p>
+          </div>
+
+          <ul className="flex flex-col gap-2">
+            {planItems.map((item) => {
+              const name =
+                exercises.find((e) => e.id === item.exerciseId)?.nameZh ?? item.exerciseId;
+              const rows = countExerciseRows(sets, item.exerciseId);
+              return (
+                <li
+                  key={item.exerciseId}
+                  data-plan-row={item.exerciseId}
+                  className="flex flex-col gap-2 border border-line/60 px-2.5 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3"
+                >
+                  <span className="text-[12px] text-ink sm:min-w-[6rem] sm:flex-1">{name}</span>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      data-plan-dec
+                      aria-label={`减一组 ${name}`}
+                      onClick={() =>
+                        changePlanTarget(item.exerciseId, {
+                          targetSets: clampTargetSets(item.targetSets - 1),
+                        })
+                      }
+                      disabled={item.targetSets <= MIN_TARGET_SETS}
+                      className="h-7 w-7 border border-line text-[12px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <span
+                      data-plan-sets
+                      className="w-8 text-center font-mono text-[12px] text-ink"
+                    >
+                      {item.targetSets}
+                    </span>
+                    <button
+                      type="button"
+                      data-plan-inc
+                      aria-label={`加一组 ${name}`}
+                      onClick={() =>
+                        changePlanTarget(item.exerciseId, {
+                          targetSets: clampTargetSets(item.targetSets + 1),
+                        })
+                      }
+                      disabled={item.targetSets >= MAX_TARGET_SETS}
+                      className="h-7 w-7 border border-line text-[12px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                    <span className="text-[10px] text-muted">组</span>
+                    </div>
+
+                    <label className="flex items-center gap-1 text-[10px] text-muted">
+                      每组
+                      <input
+                        type="number"
+                        min={MIN_TARGET_REPS}
+                        max={MAX_TARGET_REPS}
+                        value={item.targetReps}
+                        data-plan-reps
+                        aria-label={`目标次数 ${name}`}
+                        onChange={(e) =>
+                          changePlanTarget(item.exerciseId, {
+                            targetReps: clampTargetReps(Number(e.target.value)),
+                          })
+                        }
+                        className="w-16 border border-line bg-transparent px-2 py-1 text-center font-mono text-[12px] text-ink"
+                      />
+                      次
+                    </label>
+
+                    <span className="font-mono text-[10px] text-muted" data-plan-rows>
+                      下面 {rows} 行
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-plan-save
+              onClick={() => void savePlanBack()}
+              disabled={planSaving}
+              className="border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50"
+            >
+              {planSaving ? "存回中…" : "把改动存回计划"}
+            </button>
+            {planSaved && (
+              <span data-plan-saved className="text-[10px] text-accent">
+                {planSaved}
+              </span>
+            )}
+            <span className="text-[10px] text-muted">
+              不按这个按钮，计划就还是原来那份。
+            </span>
+          </div>
+        </section>
+      )}
+
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="日期 Date">
           <input

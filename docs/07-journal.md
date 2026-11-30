@@ -448,3 +448,35 @@ M4-8 只把训练列表换了真表格，体重与饮食还是 `div` / `ul`。�
 | 红验证（`.cache/m4-9-red.mjs break`） | 摘掉两处行首 `scope="row"` + 让两页的窄屏提示永远隐藏 → e2e **3 failed / 1 passed**；`restore` 后 4 passed |
 | 红验证的坑（第三次栽，同一个位置） | 第一版把 `<th>` 改成 `<td>` **忘了改闭合标签** → `tsc TS17002`、Playwright 的 webServer 起不来。于是「红了」再一次证明的是编译失败。教训升级：改标签类破坏时，**要么同时改闭合标签，要么换一个不动语法的破坏点**（这次改成「摘掉 scope」——语义确实退化，语法完全合法） |
 | 脚本自身的坑 | 破坏脚本是「逐条 apply、命中数≠1 就 abort」，但**已改的前几条不会回滚**；一次 abort 之后文件停在半改状态，后面的读数全部不作数。已在脚本头部写明：abort 后先 `restore`（或手工改回）再重来 |
+
+### 8.11 M4-10（开练页就地改目标组次）的验收读数
+
+以前从计划开练，想练 5 组而计划写的是 4 组，只能退出去改计划、再重新点「从这份开始练」——
+一次临场决策要跳两个页面。这一轮把这件事放回开练页（`docs/17` #22）。
+
+**边界写死在一句话里**：改这里只影响这一次，计划本身不动；要动计划，按「把改动存回计划」。
+
+- 纯计算 `src/features/journal/routine-plan.ts`（`"use client"`，但没有任何 React 依赖，单测直接测）：
+  · `resizeExerciseRows(sets, exerciseId, targetSets, targetReps)`：其它动作原样保留且顺序不变；
+    目标动作前 N 行保留并统一改次数，多出来的**从尾部删**；不够就补在**该动作最后一行之后**，
+    新行复制**最后一行**的重量 / RPE（加起来的那组通常和刚才那组一样；复制第一行在递增组时是错的）；
+    该动作一行都没有时补在列表末尾、重量留空（等当场填）。
+  · `clampTargetSets` / `clampTargetReps` 夹在 1–12 组、1–100 次；非有限值退回最小值（输入框清空时不该炸）。
+  · `countExerciseRows` 供界面显示「下面 N 行」。
+- 界面（`src/features/journal/WorkoutForm.tsx`）：计划 banner 下面多一块 `[data-plan-editor]`，
+  每个动作一行 `[data-plan-row=<exerciseId>]`：`−` / 组数 / `+`（`data-plan-dec` / `data-plan-sets` / `data-plan-inc`）
+  + 「每组 N 次」输入（`data-plan-reps`，`aria-label="目标次数 <动作名>"`）+「下面 N 行」。
+  改目标时同时重塑组次行；`[data-plan-save]` 调 `updateRoutine(routine.id, { name, note, items })`，
+  成功后 `[data-plan-saved]` 显示「已存回计划」。计划在别的标签页被删掉时 `updateRoutine` 返回 `null`，
+  这里**不假装成功**，只提示「这份计划已经不在了，这次的记录不受影响」。
+- 窄屏：行在 390 下改成上下两段（动作名 / 控件），不再挤成一行把「组」字挤出容器。
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**431 单测 / 36 文件**（新增 `tests/unit/routine-plan.test.ts` 11 条） |
+| `npx playwright test` | **74 passed + 1 skipped**（新增 `tests/e2e/routine-inline.spec.ts` 2 条；既有 `routine.spec.ts` 2 条未动、仍绿） |
+| `npm run build` | exit 0，`First Load JS shared by all` 103 kB |
+| 截图复核 | `.shots/m4-10/new-{1440,390}-full.png`，1440/390 `overflow=0` |
+| 红验证（`.cache/m4-10-red.mjs break`） | ① 补行复制第一行（应为最后一行）→ 单测 **2 failed**；② `resizeExerciseRows` 的组数与次数传反 → e2e `routine-inline` **2 failed**。`restore` 后 431 + 74 全绿 |
+| 顺带守住的既有行为 | 「不按『存回计划』，计划就还是原来那份」单独一条 e2e——这一屏最容易写成「改目标顺手把计划也改了」 |
+
