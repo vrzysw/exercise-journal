@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 
 import {
   discardQueuedOperation,
@@ -8,7 +9,10 @@ import {
   retryQueuedOperation,
   subscribeOutboxState,
 } from "@/data/sync/outbox-runner";
+import { describeQueuedFailure } from "@/data/sync/failure-copy";
+import { MAX_FAILED_WARN } from "@/data/sync/outbox-limits";
 import { getSyncStatus, retryFailed, subscribeSyncStatus, syncNow } from "@/data/sync/sync-engine";
+import { ROUTES } from "@/lib/routes";
 
 import type { OutboxOperation } from "@/data/sync/outbox";
 
@@ -107,6 +111,8 @@ export function OutboxPanel() {
   const status = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
   const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxSnapshot);
   const [busy, setBusy] = useState(false);
+  /** 哪一条正在等第二次点击（丢弃要两击）。null = 没有。 */
+  const [armed, setArmed] = useState<string | null>(null);
 
   const failedOps = queue.operations.filter((op) => op.status === "failed");
   const pendingOps = queue.operations.filter((op) => op.status === "pending");
@@ -190,9 +196,17 @@ export function OutboxPanel() {
             所以停在这里等你决定。本机的记录都还在——这里压着的只是「还没送出去的那一步」。
           </p>
 
+          {failedOps.length >= MAX_FAILED_WARN && (
+            <p className="mt-2 text-[12px] leading-relaxed text-accent" data-outbox-failed-hint>
+              已经攒到 {failedOps.length} 条了。失败项和排队项一样占队列容量（上限 200 条），
+              建议先处理掉一些：能改的先改，改不动的再丢。
+            </p>
+          )}
+
           <ul className="mt-3 divide-y divide-line border-t border-line">
             {failedOps.map((op) => {
               const label = targetLabel(op);
+              const copy = describeQueuedFailure(op.lastError);
               return (
                 <li key={op.id} className="py-2.5" data-outbox-failed-item={op.kind}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -204,10 +218,35 @@ export function OutboxPanel() {
                       试了 {op.attempts} 次{op.failedAt ? ` · ${when(op.failedAt)} 起不再重试` : ""}
                     </span>
                   </div>
-                  {op.lastError !== null && (
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-warn">{op.lastError}</p>
+
+                  {/* 人话在前，原话收进 <details>（M4-8）：谁都能看懂发生了什么，要查的时候也查得到 */}
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink" data-failed-human>
+                    {copy.human}
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{copy.hint}</p>
+
+                  {copy.action === "sign-in" && (
+                    <Link
+                      href={ROUTES.login}
+                      data-failed-signin
+                      className="tap mt-2 inline-block border border-accent/60 px-2.5 py-1 text-[11.5px] text-accent transition-colors hover:bg-accent/10"
+                    >
+                      去登录
+                    </Link>
                   )}
-                  <div className="mt-2 flex flex-wrap gap-2">
+
+                  {op.lastError !== null && (
+                    <details className="mt-1.5" data-failed-detail>
+                      <summary className="cursor-pointer text-[11px] text-muted hover:text-ink">
+                        看云端原文
+                      </summary>
+                      <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-muted">
+                        {op.lastError}
+                      </p>
+                    </details>
+                  )}
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -215,18 +254,45 @@ export function OutboxPanel() {
                         void retryPending();
                       }}
                       disabled={busy || status.syncing}
+                      data-outbox-retry-one
                       className="tap border border-line px-2.5 py-1 text-[11.5px] transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50"
                     >
                       重试这条
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => discardQueuedOperation(op.id)}
-                      className="tap border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:border-warn/60 hover:text-warn"
-                      title="放弃这条同步；本机记录不删，下次编辑会重新排队"
-                    >
-                      丢弃这条
-                    </button>
+                    {armed === op.id ? (
+                      // 两击确认（对齐饮食页的两击删除）：丢弃一次就真没了，不做原生弹窗
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-muted">确认丢弃？</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            discardQueuedOperation(op.id);
+                            setArmed(null);
+                          }}
+                          data-outbox-discard-confirm
+                          className="tap border border-warn/60 px-2.5 py-1 text-[11.5px] text-warn transition-colors hover:bg-warn/10"
+                        >
+                          确认丢弃
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setArmed(null)}
+                          className="tap text-[11.5px] text-muted hover:text-ink"
+                        >
+                          取消
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setArmed(op.id)}
+                        data-outbox-discard
+                        className="tap border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:border-warn/60 hover:text-warn"
+                        title="放弃这条同步；本机记录不删，下次编辑会重新排队"
+                      >
+                        丢弃这条
+                      </button>
+                    )}
                   </div>
                 </li>
               );

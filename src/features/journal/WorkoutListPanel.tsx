@@ -13,6 +13,7 @@ import {
   formatVolume,
 } from "./Parts";
 import { isDemoId } from "@/domain";
+import { QueuedChip, useQueuedMap } from "./QueuedNotice";
 import { useWorkouts } from "./useJournal";
 import { UndoBanner } from "./UndoBanner";
 import { useUndoWindow } from "./use-undo";
@@ -29,6 +30,7 @@ import { useUndoWindow } from "./use-undo";
  */
 export function WorkoutListPanel() {
   const { items, loading, reload } = useWorkouts();
+  const queued = useQueuedMap();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<WorkoutLog | null>(null);
@@ -146,87 +148,134 @@ export function WorkoutListPanel() {
           hint="训练日志的价值不在于记下来那一刻，而在于三周后翻回去看同一动作的重量有没有动。"
         />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((log, i) => {
-            const t = totals[i];
-            const names = Array.from(new Set(log.sets.map((s) => s.exerciseId)))
-              .map((id) => exerciseIndex?.get(id)?.nameZh ?? "未知动作")
-              .slice(0, 4);
-            return (
-              <li
-                key={log.id}
-                className="group flex flex-col gap-2.5 border border-line bg-surface/40 px-4 py-3.5 transition-colors hover:border-line-strong"
-              >
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                  <div className="flex min-w-0 items-baseline gap-3">
-                    <span className="shrink-0 font-mono text-[11px] text-muted">
+        /*
+         * 真表格（docs/17 #25）：之前是一串卡片，视觉没问题，但读屏软件拿到的是
+         * 「11月24日 周二 下肢 · 蹲 3 动作 · 7 组 · 2.9 吨 · 60 分」一大段连续文本——
+         * 没有办法按列对比，也没办法说「跳到第 2 列」。表格给了列语义和行列关联。
+         * 窄屏沿用进度页那套：容器可横向滚动且可聚焦（键盘用户能滚），表头用 scope 绑定列。
+         */
+        <div className="flex flex-col gap-2">
+          {/* 手机上 7 列放不下：与其偷偷裁掉，不如说清楚可以滑（容器也可聚焦，键盘能滚） */}
+          <p className="text-[10.5px] text-muted sm:hidden" data-table-hint>
+            这张表有 7 列，左右滑动看全。
+          </p>
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="group"
+            aria-label="训练记录表，内容较宽时可横向滚动"
+          >
+          <table className="w-full min-w-[620px] border-collapse text-left" data-workout-table>
+            <caption className="sr-only">
+              训练记录：日期、主题、动作数、组数、总容量与时长。点主题进详情。
+            </caption>
+            <thead>
+              <tr className="border-b border-line font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                <th scope="col" className="py-2 pr-3 font-normal">日期</th>
+                <th scope="col" className="py-2 pr-3 font-normal">训练</th>
+                <th scope="col" className="py-2 pl-3 text-right font-normal">动作</th>
+                <th scope="col" className="py-2 pl-3 text-right font-normal">组</th>
+                <th scope="col" className="py-2 pl-3 text-right font-normal">总容量</th>
+                <th scope="col" className="py-2 pl-3 text-right font-normal">时长</th>
+                <th scope="col" className="py-2 pl-3 text-right font-normal">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((log, i) => {
+                const t = totals[i];
+                const ids = Array.from(new Set(log.sets.map((s) => s.exerciseId)));
+                const names = ids
+                  .map((id) => exerciseIndex?.get(id)?.nameZh ?? "未知动作")
+                  .slice(0, 4);
+                return (
+                  <tr
+                    key={log.id}
+                    className="group border-b border-line align-top transition-colors hover:bg-surface/40"
+                    data-workout-row
+                  >
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[11px] text-muted">
                       {formatDate(log.date)}
-                    </span>
-                    <Link
-                      href={ROUTES.workoutLog(log.id)}
-                      className="truncate text-[15px] font-bold text-ink hover:text-accent"
-                    >
-                      {log.sessionName}
-                    </Link>
-                    {isDemoId(log.id) && (
-                      <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted">
-                        示例
+                    </td>
+                    <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                      <span className="flex flex-wrap items-baseline gap-2">
+                        <Link
+                          href={ROUTES.workoutLog(log.id)}
+                          className="text-[14.5px] font-bold text-ink hover:text-accent"
+                        >
+                          {log.sessionName}
+                        </Link>
+                        {isDemoId(log.id) && (
+                          <span className="shrink-0 border border-line px-1.5 py-0.5 text-[9px] text-muted">
+                            示例
+                          </span>
+                        )}
+                        {queued.has(log.id) && (
+                          <QueuedChip status={queued.get(log.id) ?? "pending"} />
+                        )}
                       </span>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-mono text-[11px] text-muted">
-                      {t.exerciseCount} 动作 · {t.setCount} 组 · {formatVolume(t.volume)} ·{" "}
+                      <span className="mt-0.5 block text-[11px] text-muted">
+                        {names.join(" / ")}
+                        {ids.length > 4 && " 等"}
+                      </span>
+                    </th>
+                    <td className="py-2.5 pl-3 text-right font-mono text-[11px] text-muted">
+                      {t.exerciseCount}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right font-mono text-[11px] text-muted">
+                      {t.setCount}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right font-mono text-[11px] text-muted">
+                      {formatVolume(t.volume)}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right font-mono text-[11px] text-muted">
                       {log.durationMin ?? 0} 分
-                    </span>
-                    <Link
-                      href={ROUTES.workoutLog(log.id)}
-                      aria-label={`查看 ${log.sessionName}`}
-                      className="text-muted transition-colors hover:text-accent"
-                    >
-                      →
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-[11px] text-muted">
-                    {names.join(" / ")}
-                    {log.sets.length > 0 && new Set(log.sets.map((s) => s.exerciseId)).size > 4 && " 等"}
-                  </p>
-                  {pendingDelete === log.id ? (
-                    <span className="flex items-center gap-2">
-                      <span className="text-[11px] text-muted">确认删除？</span>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleDelete(log.id)}
-                        className="border border-accent/60 px-2 py-0.5 text-[11px] text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))] disabled:opacity-50"
-                      >
-                        删除
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingDelete(null)}
-                        className="text-[11px] text-muted hover:text-ink"
-                      >
-                        取消
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(log.id)}
-                      className="text-[11px] text-muted opacity-0 transition-opacity hover:text-accent focus:opacity-100 group-hover:opacity-100"
-                    >
-                      删除
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pl-3 text-right">
+                      {pendingDelete === log.id ? (
+                        <span className="flex items-baseline justify-end gap-2">
+                          <span className="text-[11px] text-muted">确认删除？</span>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDelete(log.id)}
+                            className="tap border border-accent/60 px-2 py-0.5 text-[11px] text-accent hover:bg-accent hover:text-[rgb(var(--accent-ink))] disabled:opacity-50"
+                          >
+                            删除
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDelete(null)}
+                            className="tap text-[11px] text-muted hover:text-ink"
+                          >
+                            取消
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="flex items-baseline justify-end gap-3">
+                          <Link
+                            href={ROUTES.workoutLog(log.id)}
+                            aria-label={`查看 ${log.sessionName}`}
+                            className="text-[11px] text-muted transition-colors hover:text-accent"
+                          >
+                            详情 →
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDelete(log.id)}
+                            className="tap text-[11px] text-muted opacity-0 transition-opacity hover:text-accent focus:opacity-100 group-hover:opacity-100"
+                          >
+                            删除
+                          </button>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          </div>
+        </div>
       )}
 
       <p className="text-[11px] leading-relaxed text-muted">

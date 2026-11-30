@@ -117,4 +117,15 @@ describe("待同步条数（角标的数据源）", () => {
     expect(fakeWindow.count("outbox:changed")).toBe(0);
     expect(fakeWindow.count("storage")).toBe(0);
   });
+
+  it("失败项不算「待同步」，但算总条数与失败数（角标两个 chip 的数据源）", async () => {
+    const runner = await load();
+    const dead = { ...operation("dead"), status: "failed" as const, failedAt: "2026-11-30T01:00:00.000Z" };
+    fakeStorage.setItem(OUTBOX_KEY, JSON.stringify({ operations: [operation("ok"), dead] }));
+
+    expect(runner.outboxPendingCount()).toBe(1);
+    expect(runner.outboxFailureCount()).toBe(1);
+    // 容量闸看总条数：失败项不清也会占配额，不能让它悄悄吃满
+    expect(runner.outboxOperationCount()).toBe(2);
+  });
 });

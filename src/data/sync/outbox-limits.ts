@@ -12,6 +12,15 @@ export const MAX_OUTBOX_OPERATIONS = 200;
 /** 单条操作负载最多多少字节（序列化后）。 */
 export const MAX_OUTBOX_PAYLOAD_BYTES = 32 * 1024;
 
+/**
+ * 失败项到这个数就该提醒人清理了（M4-8）。
+ *
+ * 它**不是硬上限**：失败项和排队项一样占容量（`MAX_OUTBOX_OPERATIONS` 收拾它们），
+ * 但绝不允许因为"太满了"就自动丢掉——那正是 M4-7 要防的静默失败。
+ * 所以这里只是一个提醒阈值，界面据此说一句"建议先清掉一些"。
+ */
+export const MAX_FAILED_WARN = 15;
+
 export type EnqueueRejectReason = "queue-full" | "payload-too-large";
 
 export function payloadBytes(payload: unknown): number {

@@ -26,7 +26,7 @@ import {
   type OutboxOperation,
   type OutboxState,
 } from "./outbox";
-import { describeError, isTerminalFailure } from "./transport-error";
+import { describeError, isTerminalFailure, isTransportFailure } from "./transport-error";
 
 export const OUTBOX_STORAGE_KEY = "exercise.outbox.v1";
 
@@ -258,9 +258,15 @@ export async function replayOutbox(
       if (outcome === "synced") synced += 1;
       else alreadyThere += 1;
     } catch (error) {
-      // 一条失败分两种：还会自己好的（继续退避排队）、再试也没用的（挂起等人处置）
+      // 一条失败分两种：还会自己好的（继续退避排队）、再试也没用的（挂起等人处置）。
+      //
+      // 「试了几次就放弃」只数**真被云端拒收**的那几次（M4-8）：断网时排队不是人的错，
+      // 火车进隧道两小时出来还得接着补。把它算进上限会导致「断网越久越容易被判成失败」，
+      // 而这批数据其实一点问题都没有。
       const message = describeError(error);
-      const terminal = isTerminalFailure(error) || op.attempts + 1 >= MAX_DELIVERY_ATTEMPTS;
+      const rejected = !isTransportFailure(error);
+      const tooManyRejections = rejected && op.attempts + 1 >= MAX_DELIVERY_ATTEMPTS;
+      const terminal = isTerminalFailure(error) || tooManyRejections;
       state = recordFailure(readOutbox(), op.id, message, nowMs, terminal);
       writeOutbox(state);
       announce();
@@ -284,6 +290,17 @@ export function discardQueuedOperation(operationId: string): OutboxState {
   writeOutbox(next);
   announce();
   return next;
+}
+
+/**
+ * 这条记录（按 targetId）现在是不是还压在队列里？
+ *
+ * 用来在记录详情页说明「这一条还没上传到云端」（docs/17 #30）。
+ * 读的是落盘队列而不是内存事件，所以刷新页面、隔一天再看，状态仍然是对的。
+ */
+export function queuedOperationFor(targetId: string): OutboxOperation | null {
+  const found = readOutbox().operations.find((op) => op.targetId === targetId);
+  return found ?? null;
 }
 
 /** 把一条挂起的操作放回队列（退避清零，立刻可以试）。 */

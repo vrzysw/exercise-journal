@@ -14,6 +14,7 @@ import {
 } from "@/data/repositories";
 import { MOVEMENT_PATTERN_LABELS, type Exercise, type WorkoutLog } from "@/domain";
 import { EmptyState, formatDate, formatVolume, SectionTitle } from "./Parts";
+import { QueuedNotice } from "./QueuedNotice";
 import { buildWorkoutIcs } from "./ics";
 import { UndoBanner } from "./UndoBanner";
 import { useUndoWindow } from "./use-undo";
@@ -204,6 +205,9 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
           </Link>
         </div>
       </div>
+
+      {/* 断网时记的这条只在本机：说清楚「待上传」还是「上传失败」，别让它看起来已经上云 */}
+      <QueuedNotice targetId={log.id} />
 
       {totals && (
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border border-line bg-surface/40 px-4 py-3">

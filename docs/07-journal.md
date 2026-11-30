@@ -388,3 +388,36 @@ M2-3 报告里提了 13 条疑问，本轮落地其中 5 条，其余按结论�
 | 截图复核 | `.shots/m2-6/journal-card-{empty,ready}-{1440,390}.png`（首页日志卡的状态行）、`detail-ics-{1440,390}-fold.png`、`home-*-{390,1440}-*.png` |
 | 截图踩的坑 | 状态行在首页第 4 张 featured 卡里，三档 fold 截图都截不到 → 单独截元素；`element.screenshot()` 卡在「等元素稳定」（卡片有 hover 过渡），改成 `scrollIntoView` + `boundingBox` + `page.screenshot({ clip })`；`a[href="/journal"]` 会先命中顶部导航（390 下隐藏）→ 用 `[data-journal-status]` 的祖先 `a` |
 | e2e 的坑 | .ics 会被按 75 字节折行，直接 `toContain("非医疗建议")` 会失败——断言前先按 RFC 5545 展开（`raw.replace(/\r\n[ \t]/g, "")`），折行本身另做「每物理行 ≤75 字节」的断言 |
+
+### 8.9 M4-8（离线单条提示 + 训练列表真表格）的验收读数
+
+两件事同批做：`docs/17` 的 #30（云端模式离线写入后，这一条到底存哪儿了）和 #25（列表改真表格）。
+
+**#30 单条提示**（`src/features/journal/QueuedNotice.tsx`）
+
+- 详情页（`/journal/workout/[id]`）在「总容量」条之前插一条 `QueuedNotice`（`data-queued-state`）：
+  - `pending`：「这一条还没上传到云端」+「已经存进这台设备，联网后会自动补上去。本机这条记录不会丢。」；
+  - `failed`：「这一条没能上传到云端」+「自动重试已经放弃了，去数据页看看原因。本机这条记录还在。」；
+  - 右侧「看同步队列 →」跳到 `/journal/data`。
+- 列表页每行标题后跟一个 `QueuedChip`（`data-queued-chip`，`待上传` / `未上传`）。
+- 为什么不做成全局横幅：入队是**这一条**的事，全局横幅会让人以为「整站都没同步」；
+  而队列里到底几条、为什么失败，数据页已经有权威答案。这一层只回答「我这条在哪儿」。
+
+**#25 列表改真表格**（`src/features/journal/WorkoutListPanel.tsx`）
+
+- `<table data-workout-table>` + `<caption class="sr-only">` + 7 个 `th scope="col"`
+  （日期 / 训练 / 动作 / 组 / 总容量 / 时长 / 操作）；每行 `tr[data-workout-row]` 的第二列是
+  `th scope="row"`（主题 + 角标 + 动作名小字），读屏能念出「哪一行是哪次训练」。
+- 390 宽放不下 7 列：`<table class="min-w-[620px]">` + 外层 `overflow-x-auto`，
+  容器补 `tabIndex={0}` `role="group"` `aria-label="训练记录表，内容较宽时可横向滚动"`，
+  上方一行 `[data-table-hint]`「这张表有 7 列，左右滑动看全。」。
+  **`min-w` 必须和 hint 一起出现**：只加 `min-w` 会让人以为「就这几列」，M4-6 的进度表踩过。
+
+| 项目 | 结果 |
+|---|---|
+| `npm run verify` | exit 0，**420 单测 / 35 文件**（新增 `tests/unit/failure-copy.test.ts` 8 条；`outbox-badge` 加 1 条） |
+| `npx playwright test` | **68 passed + 1 skipped**（新增 `tests/e2e/queued-notice.spec.ts` 4 条；`outbox-failure` 加权限出口与人话断言） |
+| `npm run build` | exit 0，`First Load JS shared by all 103 kB` |
+| 截图复核 | `.shots/m4-8/{failed,detail,list}-{1440,390}*.png`，1440/390 `overflow=0` |
+| 红验证（`.cache/m4-8-red.mjs break`） | 破坏人话规则表 / 详情页查队列 / 丢弃二次确认 → 单测 **6 failed**、e2e **5 failed**；`restore` 后全绿 |
+| 红验证的坑（第二次栽） | 第一版破坏用 `&& false`（eslint `no-constant-condition`）和「把 hook 换成常量」（`no-unused-vars`），`next build` 直接失败——红的不是测试，是编译。破坏必须落在**运行期语义**上，且破坏后先过 `tsc` + `eslint` |

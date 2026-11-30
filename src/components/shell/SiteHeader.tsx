@@ -57,7 +57,7 @@ export function SiteHeader() {
           <AccountMenu />
           <Link
             href={ROUTES.disclaimer}
-            className="tap border border-line px-2.5 py-1.5 text-[11px] text-muted"
+            className="tap whitespace-nowrap border border-line px-2.5 py-1.5 text-[11px] text-muted"
           >
             免责
           </Link>

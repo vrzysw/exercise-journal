@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -26,21 +26,35 @@ export function OutboxBadge() {
   const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
   if (pending === 0 && failed === 0) return null;
 
-  const label = sync.syncing
-    ? "同步中…"
-    : pending > 0
-      ? `待同步 ${pending}${failed > 0 ? ` · 失败 ${failed}` : ""}`
-      : `同步失败 ${failed}`;
-
+  // 两种状态各占一个 chip（M4-8）：`待同步 2 · 失败 1` 一行在 390 宽会把「登录」挤掉，
+  // 而这两件事的紧急程度也不一样——排队中的会自己好，失败的必须有人去处理。
   return (
-    <Link
-      href={ROUTES.journalData}
-      data-outbox-pending={pending}
-      data-outbox-failed={failed}
-      title={sync.lastError ?? "断网时记的东西会先存在这台设备上"}
-      className="border border-warn/50 px-2 py-1 text-[11px] text-warn transition-colors hover:bg-warn/10"
-    >
-      {label}
-    </Link>
+    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap" data-outbox-badges>
+      {sync.syncing && (
+        <span className="border border-line px-2 py-1 text-[11px] text-muted">同步中…</span>
+      )}
+      {pending > 0 && (
+        <Link
+          href={ROUTES.journalData}
+          data-outbox-pending={pending}
+          data-outbox-failed={failed}
+          title={sync.lastError ?? "断网时记的东西会先存在这台设备上，联网后自动补"}
+          className="whitespace-nowrap border border-warn/50 px-2 py-1 text-[11px] text-warn transition-colors hover:bg-warn/10"
+        >
+          待同步 {pending}
+        </Link>
+      )}
+      {failed > 0 && (
+        <Link
+          href={ROUTES.journalData}
+          data-outbox-pending={pending}
+          data-outbox-failed={failed}
+          title="这几条云端没收，自动重试也放弃了——去数据页看看怎么处理"
+          className="whitespace-nowrap border border-accent/60 px-2 py-1 text-[11px] text-accent transition-colors hover:bg-accent/10"
+        >
+          失败 {failed}
+        </Link>
+      )}
+    </span>
   );
 }

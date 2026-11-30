@@ -39,7 +39,7 @@ export function AccountMenu() {
           href={ROUTES.login}
           data-account-mode="local"
           title="不登录也能用，数据只存在这台浏览器里；登录后可以同步到云端"
-          className="tap border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent"
+          className="tap whitespace-nowrap border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent"
         >
           登录 <span className="text-muted">（可选）</span>
         </Link>
