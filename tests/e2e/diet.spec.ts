@@ -16,6 +16,7 @@ const today = () => new Date().toLocaleDateString("sv-SE");
 
 test("记一条 150 g 鸡胸：出现在列表、合计 = 159 kcal、刷新后还在", async ({ page }) => {
   await page.goto("/journal/diet");
+  await page.locator('form[data-hydrated="true"]').waitFor();
 
   await page.getByLabel("搜索食物").fill("鸡胸");
   await page.getByRole("button", { name: /鸡胸/ }).first().click();
@@ -36,6 +37,7 @@ test("记一条 150 g 鸡胸：出现在列表、合计 = 159 kcal、刷新后�
 
 test("再记 50 g：同日合计变成 212 kcal（159 + 53）", async ({ page }) => {
   await page.goto("/journal/diet");
+  await page.locator('form[data-hydrated="true"]').waitFor();
 
   for (const grams of ["150", "50"]) {
     await page.getByLabel("搜索食物").fill("鸡胸");
@@ -53,6 +55,8 @@ test("再记 50 g：同日合计变成 212 kcal（159 + 53）", async ({ page })
 
 test("记「昨天」那顿饭：保存后日期不被重置回今天", async ({ page }) => {
   await page.goto("/journal/diet");
+  // 先等水合：SSR 的日期框在 React 挂载前就能填，填了会被初始化覆盖成今天（真实竞态）
+  await page.locator('form[data-hydrated="true"]').waitFor();
 
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
@@ -77,6 +81,7 @@ test("记「昨天」那顿饭：保存后日期不被重置回今天", async ({
 
 test("删掉一条要两击确认，撤销后原样回来", async ({ page }) => {
   await page.goto("/journal/diet");
+  await page.locator('form[data-hydrated="true"]').waitFor();
   await page.getByLabel("搜索食物").fill("鸡胸");
   await page.getByRole("button", { name: /鸡胸/ }).first().click();
   await page.getByLabel("克数").fill("120");

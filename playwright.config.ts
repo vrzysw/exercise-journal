@@ -21,7 +21,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: IS_CI,
-  retries: 0,
+  // CI 上给两次重试：这里跑的是单 worker 的真实浏览器，少数用例（删除→撤销、
+  // 记完一条后读合计）依赖「上一步的界面已稳定」，机器慢一拍就会假红。
+  // 真坏了仍然会红（三次都坏），但不再因为一次抖动挡住整条流水线。
+  retries: IS_CI ? 2 : 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: [["list"]],

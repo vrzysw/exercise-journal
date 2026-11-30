@@ -56,6 +56,17 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  /**
+   * 水合标记（与 `/journal/data` 的 `data-hydrated` 同一条经验）：
+   * SSR 出来的日期输入框在 React 挂载前就已经能被填，「填完被初始化覆盖成今天」
+   * 是真实会发生的竞态——人和 e2e 都会撞上。挂载后把标记挂到表单上，
+   * e2e 等这个标记再动手；也顺便说明这块 UI 什么时候才真的可交互。
+   */
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -134,6 +145,7 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
   return (
     <form
       onSubmit={handleSubmit}
+      data-hydrated={hydrated ? "true" : undefined}
       className="border border-line bg-surface/40 px-4 py-4 sm:px-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
