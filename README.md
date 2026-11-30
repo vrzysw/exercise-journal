@@ -139,6 +139,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | — | **运维手册**（RLS 串号、配额满、迁移失败、队列卡住、缓存旧版本怎么处置）→ [docs/20-runbook.md](docs/20-runbook.md) | ✅ |
 | — | **阶段二总结**（做到哪、验到什么程度、九个坑、下一步最值的六件事）→ [docs/21-phase2-summary.md](docs/21-phase2-summary.md) | ✅ |
 | — | **训练进度**（容量与 1RM 的口径、并列纪录怎么算、为什么示例数据不算、踩过的四个坑）→ [docs/22-progress.md](docs/22-progress.md) | ✅ |
+| — | **失败箱**（为什么要把「等会儿会好」和「再试也没用」分开、判据表、老数据兼容、踩过的四个坑）→ [docs/23-failure-box.md](docs/23-failure-box.md) | ✅ |
 | M0-1 | git 基线 + ESLint 分层护栏（domain 禁框架 / 视图禁 mock / feature 禁子路径） | ✅ |
 | M0-2 | vitest 单测 + Playwright 三条冒烟 e2e | ✅ |
 | M0-3 | error / global-error / loading 三件套 + 存储失败提示 | ✅ |
@@ -170,6 +171,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-4c | 构建号（页脚 `v0.1 · <hash>`）+ SW v4 接管自动刷新（解决「线上修好了、浏览器还跑旧 JS」） | ✅ |
 | M4-5 | CI（`.github/workflows/ci.yml`：verify + build + e2e）+ 阶段二总结（[docs/21](docs/21-phase2-summary.md)） | ✅ |
 | — | 食物按营养素反查（`/nutrition` 的 `minProtein` / `maxKcal`，每 100g 口径，条件在 URL 上） | ✅ |
+| M4-7 | 失败箱：`/journal/data` 里「同步不了的 n 条」逐条列出（动作名 + 目标 + 试了几次 + 云端原话 + 重试/丢弃），页头角标在待同步归零时改显示「同步失败 n」，[docs/23](docs/23-failure-box.md) | ✅ |
 | M4-6 | 训练进度：动作详情页「你的记录」（最大重量 / 最佳单组容量 / 1RM 估算 / 走势）+ `/journal/progress`（按动作汇总表 + 12 周频率柱图，[docs/22](docs/22-progress.md)） | ✅ |
 
 ## 日志数据存在哪

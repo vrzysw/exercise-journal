@@ -64,6 +64,8 @@ function operation(id: string) {
     attempts: 0,
     nextAttemptAt: 0,
     lastError: null,
+    status: "pending" as const,
+    failedAt: null,
   };
 }
 

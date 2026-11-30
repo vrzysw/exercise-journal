@@ -16,12 +16,17 @@ import {
   coerceOutbox,
   dueOperations,
   EMPTY_OUTBOX,
+  failedOperations,
+  MAX_DELIVERY_ATTEMPTS,
   pendingCount,
   recordFailure,
   removeOperation,
+  requeueOperation,
+  totalCount,
   type OutboxOperation,
   type OutboxState,
 } from "./outbox";
+import { describeError, isTerminalFailure } from "./transport-error";
 
 export const OUTBOX_STORAGE_KEY = "exercise.outbox.v1";
 
@@ -87,6 +92,45 @@ export function enqueue(operation: OutboxOperation): OutboxState {
 
 export function outboxPendingCount(): number {
   return pendingCount(readOutbox());
+}
+
+/** 还压在队列里的一共多少条（含已放弃的）——容量闸用它，否则失败项会悄悄吃满配额。 */
+export function outboxOperationCount(): number {
+  return totalCount(readOutbox());
+}
+
+/** 被自动重放放弃、等人处置的条数（失败箱）。 */
+export function outboxFailureCount(): number {
+  return failedOperations(readOutbox()).length;
+}
+
+/**
+ * 给 `useSyncExternalStore` 用的快照。
+ *
+ * 必须**按原始字符串缓存**：每次 `readOutbox()` 都新造对象的话，
+ * `getSnapshot` 每次返回新引用 → React 认为「一直在变」→ 无限重渲染。
+ */
+let snapshotCache: { raw: string; state: OutboxState } | null = null;
+
+export function getOutboxSnapshot(): OutboxState {
+  const ls = storage();
+  const raw = ls ? (ls.getItem(OUTBOX_STORAGE_KEY) ?? "") : "";
+  if (snapshotCache && snapshotCache.raw === raw) return snapshotCache.state;
+  let state = EMPTY_OUTBOX;
+  if (raw) {
+    try {
+      state = coerceOutbox(JSON.parse(raw));
+    } catch {
+      state = EMPTY_OUTBOX;
+    }
+  }
+  snapshotCache = { raw, state };
+  return state;
+}
+
+/** 订阅队列的完整状态（失败箱要逐条列出，光有计数不够）。 */
+export function subscribeOutboxState(listener: () => void): () => void {
+  return subscribeOutboxCount(listener);
 }
 
 /**
@@ -214,8 +258,10 @@ export async function replayOutbox(
       if (outcome === "synced") synced += 1;
       else alreadyThere += 1;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      state = recordFailure(readOutbox(), op.id, message, nowMs);
+      // 一条失败分两种：还会自己好的（继续退避排队）、再试也没用的（挂起等人处置）
+      const message = describeError(error);
+      const terminal = isTerminalFailure(error) || op.attempts + 1 >= MAX_DELIVERY_ATTEMPTS;
+      state = recordFailure(readOutbox(), op.id, message, nowMs, terminal);
       writeOutbox(state);
       announce();
       failed += 1;
@@ -226,6 +272,29 @@ export async function replayOutbox(
   return { synced, alreadyThere, failed, lastError };
 }
 
+/**
+ * 丢掉一条排队/挂起的操作（M4-7 失败箱的「丢弃这条」）。
+ *
+ * 说明白它意味着什么：**放弃这条操作同步到云端**，本机那条记录不会被删
+ * （记录的真相在本机存储里，队列只是「还没送出去的信」）。
+ * 所以一旦用户之后又编辑了这条记录，队列会重新排一条新的操作。
+ */
+export function discardQueuedOperation(operationId: string): OutboxState {
+  const next = removeOperation(readOutbox(), operationId);
+  writeOutbox(next);
+  announce();
+  return next;
+}
+
+/** 把一条挂起的操作放回队列（退避清零，立刻可以试）。 */
+export function retryQueuedOperation(operationId: string): OutboxState {
+  const next = requeueOperation(readOutbox(), operationId);
+  writeOutbox(next);
+  announce();
+  return next;
+}
+
 export function clearOutbox(): void {
   writeOutbox(EMPTY_OUTBOX);
+  announce();
 }

@@ -120,3 +120,45 @@ function checkTransportFailure(cause: unknown, depth: number): boolean {
   const nested = cause.cause;
   return nested !== undefined && checkTransportFailure(nested, depth + 1);
 }
+
+/**
+ * 这个错误是不是「再试也不会好」（M4-7 失败箱）。
+ *
+ * 一条操作重放失败分两类，界面上的差别很大：
+ *  - **够不着服务器**（`isTransportFailure`）→ 排队等着就好，人不用管；
+ *  - **云端明确拒收**（约束不满足、权限不够、参数类型错）→ 重放一百次也一样，
+ *    继续显示「待同步」只是在骗人说「马上就好」。
+ *
+ * 判据（任一命中即「不会好」）：
+ *  - `status` 是 4xx 且不是 408/429（超时与限流属于「等会儿再来」）；
+ *  - 有 PostgREST 的 `code` 且非空（如 `23514` 约束、`42501` 权限、`22P02` 类型）。
+ *
+ * 刻意不认 5xx：服务端 500 常常是暂时的，归到「会自己好」更安全。
+ */
+export function isTerminalFailure(cause: unknown): boolean {
+  if (isTransportFailure(cause)) return false;
+  return checkTerminal(cause, 0);
+}
+
+function checkTerminal(cause: unknown, depth: number): boolean {
+  if (depth > 4 || cause == null) return false;
+
+  if (cause instanceof Error) {
+    const nested = (cause as { cause?: unknown }).cause;
+    return nested !== undefined && checkTerminal(nested, depth + 1);
+  }
+
+  if (!isRecord(cause)) return false;
+
+  const status = typeof cause.status === "number" ? cause.status : null;
+  if (status !== null) {
+    const retryable = status === 408 || status === 429;
+    if (status >= 400 && status < 500 && !retryable) return true;
+  }
+
+  const code = text(cause.code);
+  if (code !== "") return true;
+
+  const nested = cause.cause;
+  return nested !== undefined && checkTerminal(nested, depth + 1);
+}

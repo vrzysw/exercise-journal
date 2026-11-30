@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   TransportFailure,
   describeError,
+  isTerminalFailure,
   isTransportFailure,
 } from "@/data/sync/transport-error";
 
@@ -104,5 +105,53 @@ describe("isTransportFailure：分得清「网络断了」和「服务端拒绝�
   it("字符串里的关键词也认", () => {
     expect(isTransportFailure("TypeError: network error")).toBe(true);
     expect(isTransportFailure("随便什么")).toBe(false);
+  });
+});
+
+/**
+ * M4-7 失败箱的分流器：**再试也不会好** vs **等会儿会好**。
+ *
+ * 为什么值得单独测：分错方向的代价不对称 ——
+ * 把「会好」判成「不会好」，用户会看到一条挂起的失败，明明断网恢复就能同步；
+ * 把「不会好」判成「会好」，就是 2026-11-30 那次：时长 0 违反 check 约束，
+ * 永远「待同步 1 条」，界面一直在骗人说「马上就好」。
+ */
+describe("isTerminalFailure：云端明确拒收才算「不会好」", () => {
+  it("PostgREST 检查约束（23514）算终局", () => {
+    expect(isTerminalFailure({ message: "", details: "", hint: "", code: "23514" })).toBe(true);
+  });
+
+  it("权限不足（42501）算终局", () => {
+    expect(isTerminalFailure({ code: "42501", message: "permission denied" })).toBe(true);
+  });
+
+  it("4xx 状态码算终局", () => {
+    expect(isTerminalFailure({ status: 400, message: "bad request" })).toBe(true);
+    expect(isTerminalFailure({ status: 422 })).toBe(true);
+  });
+
+  it("408 与 429 是「等会儿再来」，不算终局", () => {
+    expect(isTerminalFailure({ status: 408 })).toBe(false);
+    expect(isTerminalFailure({ status: 429 })).toBe(false);
+  });
+
+  it("5xx 不算终局（服务端多半是暂时的）", () => {
+    expect(isTerminalFailure({ status: 500 })).toBe(false);
+    expect(isTerminalFailure({ status: 503 })).toBe(false);
+  });
+
+  it("断网一律不算终局——这正是队列存在的理由", () => {
+    expect(isTerminalFailure(new TransportFailure("网络不可用"))).toBe(false);
+    expect(isTerminalFailure(new TypeError("Failed to fetch"))).toBe(false);
+    expect(isTerminalFailure({ message: "", details: "", hint: "", code: "" })).toBe(false);
+  });
+
+  it("包在 Error.cause 里的也能认出来", () => {
+    const wrapped = new Error("保存失败", { cause: { code: "23514" } });
+    expect(isTerminalFailure(wrapped)).toBe(true);
+  });
+
+  it("普通业务 Error（没有 code / status）不臆断", () => {
+    expect(isTerminalFailure(new Error("至少记一组再保存。"))).toBe(false);
   });
 });

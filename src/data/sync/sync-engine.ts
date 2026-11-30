@@ -12,16 +12,26 @@
  */
 
 import type { JournalAdapter } from "@/data/adapters/journal-adapter";
-import { OUTBOX_CHANGED_EVENT, OUTBOX_STORAGE_KEY, outboxPendingCount, readOutbox, replayOutbox } from "./outbox-runner";
+import {
+  OUTBOX_CHANGED_EVENT,
+  OUTBOX_STORAGE_KEY,
+  outboxFailureCount,
+  outboxPendingCount,
+  readOutbox,
+  replayOutbox,
+  retryQueuedOperation,
+} from "./outbox-runner";
 
 export interface SyncStatus {
   readonly pending: number;
+  /** 自动重放已放弃、等人处置的条数（失败箱）。 */
+  readonly failed: number;
   readonly syncing: boolean;
   readonly lastError: string | null;
   readonly lastSyncedAt: string | null;
 }
 
-const IDLE: SyncStatus = { pending: 0, syncing: false, lastError: null, lastSyncedAt: null };
+const IDLE: SyncStatus = { pending: 0, failed: 0, syncing: false, lastError: null, lastSyncedAt: null };
 
 let status: SyncStatus = IDLE;
 let adapter: JournalAdapter | null = null;
@@ -47,7 +57,7 @@ export function subscribeSyncStatus(listener: () => void): () => void {
 
 /** 队列内容被别处改动（入队/出队）时，把计数同步到界面上。 */
 function refreshPending(): void {
-  emit({ pending: outboxPendingCount() });
+  emit({ pending: outboxPendingCount(), failed: outboxFailureCount() });
 }
 
 export async function syncNow(): Promise<void> {
@@ -62,16 +72,34 @@ export async function syncNow(): Promise<void> {
     emit({
       syncing: false,
       pending: outboxPendingCount(),
-      lastError: report.failed > 0 ? report.lastError : null,
+      failed: outboxFailureCount(),
+      // 只有「还会自己好」的失败才配写在「上一次没成功」里；
+      // 终局失败转进失败箱，逐条说的是同一件事，不必再喊一遍。
+      lastError: report.failed > 0 && outboxPendingCount() > 0 ? report.lastError : null,
       lastSyncedAt: report.synced > 0 || report.alreadyThere > 0 ? new Date().toISOString() : status.lastSyncedAt,
     });
   } catch (error) {
     emit({
       syncing: false,
       pending: outboxPendingCount(),
+      failed: outboxFailureCount(),
       lastError: error instanceof Error ? error.message : String(error),
     });
   }
+}
+
+/**
+ * 「重试失败项」：把挂起的操作全部放回队列并立刻同步一次。
+ *
+ * 为什么是全部而不是逐条：界面上逐条有各自的重试按钮，这里回答的是
+ * 「我大概知道原因了，都再试一遍」——一条一条点十次没人受得了。
+ */
+export async function retryFailed(): Promise<void> {
+  for (const op of readOutbox().operations) {
+    if (op.status === "failed") retryQueuedOperation(op.id);
+  }
+  refreshPending();
+  await syncNow();
 }
 
 const onOnline = (): void => {

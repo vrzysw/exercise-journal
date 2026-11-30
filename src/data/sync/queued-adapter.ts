@@ -20,7 +20,7 @@ import type {
   Routine,
   WorkoutLog,
 } from "@/domain";
-import { enqueue, outboxPendingCount } from "./outbox-runner";
+import { enqueue, outboxOperationCount } from "./outbox-runner";
 import {
   MAX_OUTBOX_OPERATIONS,
   MAX_OUTBOX_PAYLOAD_BYTES,
@@ -63,7 +63,7 @@ interface QueueSpec {
 }
 
 function enqueueOrThrow(spec: QueueSpec, targetId: string, nowIso: string): void {
-  if (outboxPendingCount() >= MAX_OUTBOX_OPERATIONS) throw new OutboxRejectedError("queue-full");
+  if (outboxOperationCount() >= MAX_OUTBOX_OPERATIONS) throw new OutboxRejectedError("queue-full");
   if (payloadBytes(spec.payload) > MAX_OUTBOX_PAYLOAD_BYTES) {
     throw new OutboxRejectedError("payload-too-large");
   }
@@ -76,6 +76,8 @@ function enqueueOrThrow(spec: QueueSpec, targetId: string, nowIso: string): void
     attempts: 0,
     nextAttemptAt: 0,
     lastError: null,
+    status: "pending",
+    failedAt: null,
   });
 }
 
