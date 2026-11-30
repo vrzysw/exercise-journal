@@ -109,3 +109,20 @@ lint 直接红——当场改掉了。）
 - 不测「首屏之外的交互性能」（打开弹窗、切标签页）——那需要一份可复现的用户操作脚本，
   当前没有稳定基线。
 - 不做历史曲线归档（要存时序库）；每次只和 `budgets.json` 里的绝对值比。
+
+### 想在本地看 Lighthouse 原始报告时
+
+CI 里不跑 Lighthouse ≠ 不能用它。想看「到底哪一项拖后腿」时：
+
+```bash
+npm run build
+npx next start -p 3100            # 另开一个终端，别在 dev 上跑（dev 的指标没有意义）
+
+npx -y lighthouse http://127.0.0.1:3100/journal/workout \
+  --only-categories=performance --form-factor=mobile \
+  --chrome-flags="--headless=new" --output=html --output-path=.cache/lh.html
+```
+
+注意三点：① 只当**诊断工具**看，不拿分数当门槛；② 同一份代码跑两次分数可能差 5 分以上，
+比较时看具体指标的绝对值（LCP 多少 ms），别看总分；③ 报告里的「opportunities」比分数有用得多。
+

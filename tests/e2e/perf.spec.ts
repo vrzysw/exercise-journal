@@ -65,6 +65,9 @@ async function measure(page: import("@playwright/test").Page, path: string): Pro
 }
 
 test.describe("运行时性能", () => {
+  // 本机被别的东西占满 CPU 时会假红：本地想跳过就 SKIP_PERF=1（CI 永远跑）
+  test.skip(process.env.SKIP_PERF === "1", "本地临时跳过：SKIP_PERF=1");
+
   for (const target of PAGES) {
     test(`${target.name}：LCP / CLS / TBT 落在预算内`, async ({ page }) => {
       const sample = await measure(page, target.path);
