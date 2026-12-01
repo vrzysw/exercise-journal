@@ -23,7 +23,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        {/*
+          主题要在**首帧之前**定好（docs/17 #20）：这段脚本同步执行，
+          读 localStorage 或系统偏好后直接写 data-theme。
+          放到 React 里做，会先画一帧深色再跳浅色，看起来像闪屏。
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("exercise.theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-dvh bg-bg text-ink antialiased">
         {/* 跳过导航：键盘用户第一个 Tab 就能跳过 5 个导航项直奔正文 */}
         <a href="#main" className="skip-link">

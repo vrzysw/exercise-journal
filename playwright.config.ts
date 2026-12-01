@@ -40,6 +40,9 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     headless: true,
+    // 默认按深色跑：产品的主色是深色，其余用例（尤其对比度那条）都以深色为准。
+    // 浅色由 tests/e2e/theme.spec.ts 自己 emulateMedia / 写 localStorage 切换。
+    colorScheme: "dark",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...(IS_CI ? {} : { channel: "msedge" }),

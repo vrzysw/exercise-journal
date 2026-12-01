@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { MODULES, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 import { AccountMenu } from "@/features/account/AccountMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -43,6 +44,7 @@ export function SiteHeader() {
             </Link>
           ))}
           <div className="ml-2 flex items-center gap-2">
+            <ThemeToggle />
             <AccountMenu />
             <Link
               href={ROUTES.disclaimer}
@@ -54,6 +56,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 md:hidden">
+          <ThemeToggle />
           <AccountMenu />
           <Link
             href={ROUTES.disclaimer}

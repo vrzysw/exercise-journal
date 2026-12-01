@@ -31,6 +31,33 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
+/* ------------------------------------------------------------------
+   浅色主题（docs/17 #20，M4-17）
+
+   只换 token，不换任何组件——这正是当初把颜色都收进 :root 的理由。
+   每个值都按「浅底上有字」重新算过对比度（WCAG AA，正文 4.5:1）：
+     text 在 bg 上 ≈ 17.2:1 · muted ≈ 6.2:1 · accent ≈ 5.7:1 · danger ≈ 7.5:1 · warn ≈ 6.9:1
+   注意 --accent 在深色里是「亮橙」，浅色下必须压暗，否则白底上的橙字只有 3:1 上下。
+------------------------------------------------------------------ */
+[data-theme="light"] {
+  --bg: 250 250 248;
+  --surface: 255 255 255;
+  --surface-2: 242 242 239;
+  --line: 214 214 210;
+  --line-strong: 178 178 174;
+  --text: 24 24 26;
+  --muted: 94 94 100;
+  --accent: 179 58 12;
+  --accent-ink: 255 255 255;
+  --danger: 161 27 27;
+  --warn: 122 78 0;
+  color-scheme: light;
+}
+
+:root {
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }

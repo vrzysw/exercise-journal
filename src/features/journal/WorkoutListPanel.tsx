@@ -254,7 +254,9 @@ export function WorkoutListPanel() {
                         <span className="flex items-baseline justify-end gap-3">
                           <Link
                             href={ROUTES.workoutLog(log.id)}
-                            aria-label={`查看 ${log.sessionName}`}
+                            // 不再写 aria-label：可见文字是「详情 →」，而 aria-label 写的是
+                            // 「查看 <主题>」，两者不一致会触发 WCAG 2.5.3（label-content-name-mismatch）。
+                            // 行首的 <th scope="row"> 已经给出上下文，读屏会连读。
                             className="text-[11px] text-muted transition-colors hover:text-accent"
                           >
                             详情 →
