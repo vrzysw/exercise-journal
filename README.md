@@ -246,11 +246,12 @@ blender.exe -b .cache/blender/z-anatomy/Z-Anatomy/Startup.blend \
   --python scripts/atlas-export.py -- --inspect --list .cache/blender/inspect.txt
 # 3) 生成 slug → 对象名映射（60 块；改话术/补别名都改这个脚本）
 node .cache/blender/build-map.mjs        # → scripts/atlas-map.json
-# 4) 导出 GLB（v2：肌肉 + 皮肤外壳，Draco）+ 节点清单
+# 4) 导出 GLB（v3：肌肉 + 皮肤外壳 + 骨骼绑定，Draco）+ 节点清单
 blender.exe -b .cache/blender/z-anatomy/Z-Anatomy/Startup.blend \
-  --python scripts/atlas-export-v2.py -- --mapping scripts/atlas-map.json \
-  --out .cache/blender/out/muscles-draco.glb --max-tris 4000
-# 5) 拷到 public/models/，并用浏览器验收
+  --python scripts/atlas-export-v3.py -- --mapping scripts/atlas-map.json \
+  --out public/models/muscles.glb --max-tris 4000 --body-tris 90000 --rig --neutral
+#    没有 --rig 时 sidecar 仍是 v2（纯静态模型）；带 --rig 才是 v3（含 neutral 姿态与骨骼）
+# 5) 用浏览器验收（体积预算会连 GLB 一起查）
 npm run check:budget
 ```
 
