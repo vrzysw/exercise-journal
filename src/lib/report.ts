@@ -11,6 +11,8 @@
  *   错误上报把自己炸了，比不报还糟——调用点都在 catch / useEffect 里，没有人再接住它。
  */
 
+import { recordError } from "@/lib/telemetry";
+
 export interface ErrorPayload {
   name: string;
   message: string;
@@ -74,6 +76,10 @@ export function reportError(error: unknown, context: { where: string; digest?: s
     where: context.where,
     at: new Date().toISOString(),
   };
+
+  // 阶段三 M5-3：同一份现场也进遥测（诊断页能看、能导出）。
+  // recordError 自己永不抛，所以放在上报器之前——上报器挂了也留得下一条。
+  recordError({ kind: "ui", label: context.where, message: payload.message, error });
 
   const sink = getErrorSink();
   if (sink) {

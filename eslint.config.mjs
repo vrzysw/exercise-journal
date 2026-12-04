@@ -42,6 +42,10 @@ export default tseslint.config(
       ".shots/**",
       ".cache/**",
       "out/**",
+      // 并行 agent 的 worktree 是独立 checkout，各自跑自己的 lint
+      ".agents/**",
+      // 第三方 Draco 解码器（three 原样拷过来，压缩过的 JS，不该按我们的规范审）
+      "public/models/draco/**",
       "next-env.d.ts",
       "eslint.config.mjs",
       // 体检脚本是 .mjs，用的是另一种语言习惯（无类型），单独对待

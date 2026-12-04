@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   getJournalAdapter,
+  isRemoteJournal,
   localJournalAdapter,
   resetJournalAdapter,
   setJournalAdapter,
@@ -39,7 +40,11 @@ afterEach(() => {
 
 describe("适配器工厂：一个入口决定数据从哪来", () => {
   it("默认实现是本地（localStorage）那一份", () => {
-    expect(getJournalAdapter()).toBe(localJournalAdapter);
+    // M5-2 起实现外面套了遥测代理，identity 不再等于 localJournalAdapter；
+    // 判「本机模式」一律看 isRemoteJournal()（它读模块级布尔，不靠对象比较）。
+    expect(isRemoteJournal()).toBe(false);
+    expect(Object.keys(getJournalAdapter())).toHaveLength(35);
+    expect(typeof getJournalAdapter().listWorkouts).toBe("function");
   });
 
   it("换掉实现后，仓储出口立刻跟着换（页面不用改）", async () => {
@@ -77,9 +82,12 @@ describe("适配器工厂：一个入口决定数据从哪来", () => {
   });
 
   it("resetJournalAdapter 把实现换回本地（用例之间不串味）", () => {
-    setJournalAdapter(stub({ listWorkouts: async () => [] }));
+    const custom = stub({ listWorkouts: async () => [] });
+    setJournalAdapter(custom);
     resetJournalAdapter();
-    expect(getJournalAdapter()).toBe(localJournalAdapter);
+    expect(getJournalAdapter()).not.toBe(custom);
+    expect(isRemoteJournal()).toBe(false);
+    expect(Object.keys(getJournalAdapter())).toHaveLength(35);
   });
 });
 
@@ -89,17 +97,21 @@ describe("契约完整性：本地实现不许漏方法", () => {
     "getJournalStore",
     "listJournalLabels",
     "listWorkouts",
+    "listWorkoutsPage",
     "getWorkoutById",
     "createWorkout",
     "updateWorkout",
     "deleteWorkout",
     "restoreWorkout",
+    "listExerciseRecords",
+    "listExerciseSummary",
     "listBodyMetrics",
     "createBodyMetric",
     "updateBodyMetric",
     "deleteBodyMetric",
     "restoreBodyMetric",
     "listDietEntries",
+    "listDietEntriesPage",
     "createDietEntry",
     "deleteDietEntry",
     "restoreDietEntry",
@@ -118,8 +130,8 @@ describe("契约完整性：本地实现不许漏方法", () => {
     "getLegacyBackupInfo",
   ];
 
-  it("30 个方法一个不少，且都是函数", () => {
-    expect(METHODS).toHaveLength(31);
+  it("35 个方法一个不少，且都是函数", () => {
+    expect(METHODS).toHaveLength(35);
     for (const name of METHODS) {
       expect(typeof localJournalAdapter[name], `本地实现缺 ${name}`).toBe("function");
     }

@@ -7,6 +7,7 @@ import { ROUTES } from "@/lib/routes";
 
 import { initJournalMode, signOutJournalMode, useJournalMode } from "./journal-mode-store";
 import { OutboxBadge } from "./OutboxBadge";
+import { PasswordForm } from "./PasswordForm";
 
 /**
  * 页头右上角的账号位（M3-4）。
@@ -22,7 +23,7 @@ import { OutboxBadge } from "./OutboxBadge";
  * 判定完成后才把适配器切到云端——不登录就一直是本机模式。
  */
 export function AccountMenu() {
-  const { ready, mode, email } = useJournalMode();
+  const { ready, mode, email, problem } = useJournalMode();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -53,6 +54,17 @@ export function AccountMenu() {
       <span className="hidden max-w-[16rem] truncate text-muted md:inline" title={email ?? undefined}>
         {email ?? "已登录"}
       </span>
+      {problem && (
+        <Link
+          href={ROUTES.login}
+          data-session-problem
+          title={problem}
+          className="tap whitespace-nowrap border border-warn/50 px-2 py-1 text-warn transition-colors hover:border-warn hover:text-warn"
+        >
+          登录已过期
+        </Link>
+      )}
+      <PasswordForm />
       <button
         type="button"
         disabled={busy}

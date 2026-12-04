@@ -226,6 +226,37 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 所以 120 条全部 `data.verified=false` + note「编辑内容，非权威来源」，卡片与详情页亮「编辑内容」角标。
 等以后某批动作真有可引原文，再单独改成 `verified:true` —— 类型（`Provenance`）和界面都已备好。
 
+## 三维模型怎么再生成
+
+`public/models/muscles.glb`（Draco 压缩后 1.25 MB，60 个单块肌肉节点 + 完整人体外壳）由
+[Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) 导出，原模型 **CC BY-SA 4.0**；
+我们做了合并、减面、按 slug 重命名，并把 242 块皮肤区域焊成一层外壳，导出物同样按 CC BY-SA 4.0 提供（`/terms` 有署名）。
+模型是静态资产，不进 JS bundle；`check:budget` 守 4 MB 上限，滚到解剖台、进入视口才下载。
+
+外壳节点：`BodySurface`（皮肤）、`BodyNails`、`BodyHair`、`EyeSclera`、`EyeIris`；肌肉节点名就是 slug。
+Draco 解码器在 `public/models/draco/`（从 `node_modules/three/examples/jsm/libs/draco/gltf/` 拷来，别手改）。
+
+重新生成（一次性，约 5 分钟）：
+
+```bash
+# 1) 素材放到 .cache/（已 gitignore）：Z-Anatomy.zip 解压出 Z-Anatomy/Startup.blend
+#    Blender 用便携版解压到 .cache/blender/bin，不装系统
+# 2) 列对象清单（UTF-8，脚本自己写文件，别用 > 重定向）
+blender.exe -b .cache/blender/z-anatomy/Z-Anatomy/Startup.blend \
+  --python scripts/atlas-export.py -- --inspect --list .cache/blender/inspect.txt
+# 3) 生成 slug → 对象名映射（60 块；改话术/补别名都改这个脚本）
+node .cache/blender/build-map.mjs        # → scripts/atlas-map.json
+# 4) 导出 GLB（v2：肌肉 + 皮肤外壳，Draco）+ 节点清单
+blender.exe -b .cache/blender/z-anatomy/Z-Anatomy/Startup.blend \
+  --python scripts/atlas-export-v2.py -- --mapping scripts/atlas-map.json \
+  --out .cache/blender/out/muscles-draco.glb --max-tris 4000
+# 5) 拷到 public/models/，并用浏览器验收
+npm run check:budget
+```
+
+两个踩过的坑写进 docs/28 M9-8：`join()` 不能拿 0 面对象当 active（否则整块变空壳）；
+join 后要把残留原对象删掉，否则 GLB 会多出上百个节点、体积翻十倍。
+
 ## 免责
 
 全站内容仅供健身知识学习与训练参考，**非医疗建议**。详见 `/disclaimer`。

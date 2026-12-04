@@ -1,6 +1,14 @@
+"use client";
+
 import { useSyncExternalStore } from "react";
 
 import { isRemoteJournal } from "@/data/adapters";
+import {
+  classifyRefreshFailure,
+  createSingleFlight,
+  isSessionExpired,
+  type RefreshErrorLike,
+} from "@/lib/auth/refresh-guard";
 
 import { countRecords, withoutDemoRecords } from "./journal-mode";
 
@@ -60,6 +68,19 @@ export function journalModeReady(): Promise<void> {
   return initJournalMode();
 }
 
+/**
+ * 登录成功后重新判定一次（M7-1）。
+ *
+ * `initJournalMode()` 是单飞的：它跑完一次就不再重跑，所以验证码换到
+ * 会话之后必须显式把单飞闸打开、状态退回「判定中」，否则页面还拿着
+ * 登录前的本机适配器，用户会以为「登录了但数据没同步」。
+ */
+export async function refreshJournalMode(): Promise<void> {
+  inflight = null;
+  set({ ready: false, email: null, problem: null });
+  await initJournalMode();
+}
+
 async function runInitJournalMode(): Promise<void> {
   try {
     const [{ getBrowserSupabase }, adapters, sync] = await Promise.all([
@@ -79,8 +100,9 @@ async function runInitJournalMode(): Promise<void> {
     // 断网时 `getUser()` 必然失败——若据此判「没登录」切回本机，离线写就会直接写本机、
     // 而不是进队列等联网，M3-4 的离线写穿等于白做。
     const { data: sessionData } = await client.auth.getSession();
-    let email = sessionData.session?.user?.email ?? null;
-    if (!sessionData.session?.user) {
+    const session = sessionData.session;
+    let email = session?.user?.email ?? null;
+    if (!session?.user) {
       const { data, error } = await client.auth.getUser();
       if (error || !data.user) {
         adapters.useLocalJournal();
@@ -90,13 +112,42 @@ async function runInitJournalMode(): Promise<void> {
       email = data.user.email ?? null;
     }
 
+    /*
+     * M7-3：会话快到期时主动刷一次，并区分「网络断了」与「refresh token 被拒」。
+     *
+     * 断网：继续走远端 + 离线队列（写会排队，联网后重放），不提示；
+     * 被拒：继续走远端，但挂一条「登录已过期」——**绝不静默切回本机**，
+     *       否则用户会以为云端记录全没了，而其实只是这台设备没权限了。
+     * 单飞：一个页面里多处检查会话时只发一次刷新（refresh token 一次一换，
+     * 并发刷新会让后到的拿着作废 token 把会话刷没）；跨标签页由 supabase-js
+     * 自己的 navigator.locks 兜底。
+     */
+    let problem: string | null = null;
+    if (session && isSessionExpired(session)) {
+      const refreshOnce = createSingleFlight(() => client.auth.refreshSession());
+      try {
+        const { data: refreshed, error: refreshError } = await refreshOnce();
+        const outcome = classifyRefreshFailure((refreshError ?? null) as RefreshErrorLike | null);
+        if (outcome === "expired" || outcome === "unknown") {
+          problem = "登录已过期：重新登录一次。云端记录还在，这次不会切回本机模式。";
+        } else if (outcome === "ok") {
+          email = refreshed.session?.user?.email ?? email;
+        }
+      } catch (cause: unknown) {
+        // 刷新本身抛错（多半是网络）：按断网处理，不打扰用户
+        if (classifyRefreshFailure({ message: cause instanceof Error ? cause.message : String(cause) }) !== "offline") {
+          problem = "登录状态没刷新成功：先断网记录也能用，联网后如果还提示就重新登录。";
+        }
+      }
+    }
+
     adapters.useRemoteJournal(client);
     // 云端写路径套上离线队列：断网时新增/删除/撤销先入队，联网自动重放
     const engine = await import("@/data/sync/sync-engine");
     const queued = sync.withOfflineQueue(adapters.getJournalAdapter());
     adapters.setJournalAdapter(queued);
     engine.startSync(queued);
-    set({ ready: true, mode: "remote", email });
+    set({ ready: true, mode: "remote", email, problem });
   } catch (cause: unknown) {
     set({ ready: true, problem: cause instanceof Error ? cause.message : String(cause) });
   }

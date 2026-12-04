@@ -4,14 +4,12 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { ROUTES } from "@/lib/routes";
 import {
-  buildExerciseHistory,
   computePersonalRecords,
   describeSessionRecords,
-  isDemoId,
   type ExerciseSession,
 } from "@/domain";
-import { EmptyState, formatDate, formatNumber, todayIso } from "./Parts";
-import { useStoredWorkouts } from "./useJournal";
+import { EmptyState, formatDate, formatNumber } from "./Parts";
+import { useExerciseRecords } from "./useJournal";
 
 /**
  * 动作详情页的「你的记录」。
@@ -40,16 +38,9 @@ const TREND_POINTS = 12;
 const RECENT_ROWS = 3;
 
 export function ExerciseRecords({ exerciseId, exerciseNameZh }: ExerciseRecordsProps) {
-  const { items: workouts, loading } = useStoredWorkouts();
-
-  const { history, demoCount } = useMemo(() => {
-    // demo- 的过滤在域层（src/domain/progress.ts）已经做过一遍，所以这里不能再拿
-    // buildExerciseHistory 去数示例——那样恒为 0。示例次数只用来改措辞，单独数。
-    const demoCount = workouts.filter(
-      (w) => isDemoId(w.id) && w.sets.some((s) => s.exerciseId === exerciseId && s.reps > 0),
-    ).length;
-    return { history: buildExerciseHistory(workouts, exerciseId, { today: todayIso() }), demoCount };
-  }, [workouts, exerciseId]);
+  // M6-6：历史改由适配器聚合（云端=exercise_records RPC，本机=同一份域函数），
+  // 不再把整本训练日志拉到浏览器里现算。
+  const { items: history, demoCount, loading } = useExerciseRecords(exerciseId);
 
   const records = useMemo(() => computePersonalRecords(history), [history]);
   // 最近这一次破了哪几项（#33）：只有两次以上、且严格超过此前最好值才为 true

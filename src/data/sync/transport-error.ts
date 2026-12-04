@@ -24,6 +24,59 @@ export class TransportFailure extends Error {
   }
 }
 
+/** PostgREST 错误对象上我们真正需要的三个字段（阶段三 M5-3）。 */
+export interface ErrorFields {
+  code?: string;
+  status?: number;
+  hint?: string;
+}
+
+/**
+ * 从 PostgREST 的错误对象里挑出 code / status / hint。
+ *
+ * 阶段二 `fail()` 只留了一句人话，`429` 和 `42501 (RLS 拒绝)` 在界面上长得一模一样；
+ * 诊断页要能一眼分开，就得把这三个字段带出来。
+ */
+export function pickErrorFields(cause: unknown): ErrorFields {
+  if (!isRecord(cause)) return {};
+  const code = text(cause.code);
+  const hint = text(cause.hint);
+  const status = typeof cause.status === "number" && Number.isFinite(cause.status) ? cause.status : undefined;
+  return {
+    code: code || undefined,
+    status,
+    hint: hint || undefined,
+  };
+}
+
+/**
+ * 云端明确拒绝（不是断网）时抛的错误。带 code / status / hint / table，
+ * 界面照旧显示同一条人话；诊断页与失败箱能据此分清「429 等会儿再来」还是「RLS 拒绝别试了」。
+ *
+ * 注意：`isTerminalFailure` 走的是 `cause` 链，所以必须把原始错误挂在 `cause` 上。
+ */
+export class JournalDataError extends Error {
+  code?: string;
+  status?: number;
+  hint?: string;
+  table?: string;
+
+  constructor(
+    message: string,
+    options?: { cause?: unknown; code?: string; status?: number; hint?: string; table?: string },
+  ) {
+    super(message);
+    this.name = "JournalDataError";
+    if (options) {
+      if ("cause" in options) this.cause = options.cause;
+      this.code = options.code;
+      this.status = options.status;
+      this.hint = options.hint;
+      this.table = options.table;
+    }
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }

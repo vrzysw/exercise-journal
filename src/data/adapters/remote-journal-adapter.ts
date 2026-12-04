@@ -3,14 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   BodyMetric,
   DietLogEntry,
+  ExerciseSession,
   JournalStore,
   MealSlot,
   Routine,
   RoutineItem,
+  TrainedExercise,
   WorkoutLog,
   WorkoutSet,
 } from "@/domain";
 import { EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION } from "@/domain";
+import { buildExerciseHistory, listTrainedExercises } from "@/domain";
 import type {
   BodyMetricInput,
   DietEntryInput,
@@ -28,9 +31,15 @@ import {
   serializeJournal,
   toCsv,
 } from "@/data/storage/journal-transfer";
-import { describeError, isTransportFailure, TransportFailure } from "@/data/sync/transport-error";
+import {
+  describeError,
+  isTransportFailure,
+  JournalDataError,
+  pickErrorFields,
+  TransportFailure,
+} from "@/data/sync/transport-error";
 
-import type { JournalAdapter } from "./journal-adapter";
+import type { JournalAdapter, JournalPageOptions } from "./journal-adapter";
 
 /**
  * Supabase 实现（M3-3）。
@@ -52,6 +61,59 @@ const DIET_COLUMNS = "id, date, slot, food_id, grams, created_at";
 const ROUTINE_COLUMNS = "id, name, note, created_at, updated_at, revision, items:routine_items(exercise_id, target_sets, target_reps, note, position)";
 
 export const NOT_SIGNED_IN_MESSAGE = "还没登录：云端模式需要先登录（或者切回本机模式）。";
+
+/** 导入每批条数（M6-5）：100 条既避开请求体上限，也让失败能定位到「哪一批」。 */
+export const IMPORT_BATCH_SIZE = 100;
+
+/**
+ * PostgREST 对 `numeric` 有时给字符串（大数保精度），有时给 number。
+ * 聚合列一律过一遍 `numberOf`，别让界面拿到 "1020.00" 这种字符串去做比较。
+ */
+function numberOf(value: unknown): number {
+  const parsed = typeof value === "string" ? Number(value) : (value as number);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * RPC 函数还没建出来（0002 迁移未执行）的两种错误形状：
+ * Postgres 的 42883（undefined_function）与 PostgREST 的 PGRST202。
+ * 遇到它们要**退回旧写法**，而不是把「数据库没升级」当成保存失败。
+ */
+function isMissingFunction(error: unknown): boolean {
+  const { code } = pickErrorFields(error);
+  if (code === "42883" || code === "PGRST202") return true;
+  return /could not find the function|function .* does not exist/i.test(describeError(error));
+}
+
+/** M6-6：`exercise_records` RPC 的行 → 域里的 `ExerciseSession`（口径见 0003 与 progress.ts）。 */
+function mapExerciseSession(row: Record<string, unknown>): ExerciseSession {
+  return {
+    workoutId: String(row.workout_id),
+    date: String(row.date),
+    createdAt: String(row.created_at),
+    setCount: numberOf(row.set_count),
+    reps: numberOf(row.reps),
+    volumeKg: numberOf(row.volume_kg),
+    topSetKg: numberOf(row.top_set_kg),
+    topSetReps: numberOf(row.top_set_reps),
+    bestSetVolumeKg: numberOf(row.best_set_volume_kg),
+    maxReps: numberOf(row.max_reps),
+    estimatedOneRmKg: row.estimated_one_rm_kg == null ? null : numberOf(row.estimated_one_rm_kg),
+  };
+}
+
+/** M6-6：`exercise_summary` RPC 的行 → `TrainedExercise`。 */
+function mapTrainedExercise(row: Record<string, unknown>): TrainedExercise {
+  return {
+    exerciseId: String(row.exercise_id),
+    sessions: numberOf(row.sessions),
+    setCount: numberOf(row.set_count),
+    volumeKg: numberOf(row.volume_kg),
+    topSetKg: numberOf(row.top_set_kg),
+    maxReps: numberOf(row.max_reps),
+    lastDate: String(row.last_date),
+  };
+}
 
 function numeric(value: unknown): number {
   return typeof value === "number" ? value : Number(value ?? 0);
@@ -191,13 +253,15 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     return data.user.id;
   }
 
-  async function fail(message: string, cause: unknown): Promise<never> {
+  async function fail(message: string, cause: unknown, table?: string): Promise<never> {
     const detail = describeError(cause);
     const text = detail === "未知错误" ? message : `${message}（${detail}）`;
     // 断网时把「够不着服务器」标出来，离线队列才认得出该入队。
     // 否则用户只会看到一句「保存训练记录失败（[object Object]）」，记录却没进队列。
     if (isTransportFailure(cause)) throw new TransportFailure(text, { cause });
-    throw new Error(text);
+    // 云端拒绝：人话不变，但把 code / status / hint 带出来（M5-3），
+    // 否则诊断页上「429 限流」和「42501 权限」永远长得一样。
+    throw new JournalDataError(text, { cause, table, ...pickErrorFields(cause) });
   }
 
   async function readWorkouts(): Promise<WorkoutLog[]> {
@@ -207,6 +271,30 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       .select(WORKOUT_COLUMNS)
       .eq("owner_id", uid)
       .order("date", { ascending: false });
+    if (error) await fail("读训练记录失败", error);
+    return ((data ?? []) as Row[]).map(toWorkout);
+  }
+
+  /**
+   * 分页边界：Supabase 的 `.range(from, to)` 是**闭区间**。
+   * limit=0 时 to=-1，PostgREST 会返回空数组而不是报错（本地实现同样给空）。
+   */
+  function pageBounds(options: JournalPageOptions): { from: number; to: number } {
+    const from = Math.max(0, Math.floor(options.offset ?? 0));
+    const limit = Math.max(0, Math.floor(options.limit));
+    return { from, to: from + limit - 1 };
+  }
+
+  async function readWorkoutsPage(options: JournalPageOptions): Promise<WorkoutLog[]> {
+    const uid = await ownerId();
+    const { from, to } = pageBounds(options);
+    let query = client.from("workouts").select(WORKOUT_COLUMNS).eq("owner_id", uid);
+    if (options.since) query = query.gte("date", options.since);
+    const { data, error } = await query
+      .order("date", { ascending: false })
+      // 同一天可能有多条：加 created_at 兜底，翻页才不会在两页之间来回漂
+      .order("created_at", { ascending: false })
+      .range(from, to);
     if (error) await fail("读训练记录失败", error);
     return ((data ?? []) as Row[]).map(toWorkout);
   }
@@ -232,6 +320,88 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       weight_kg: set.weightKg,
       rpe: set.rpe ?? null,
     }));
+  }
+
+  /**
+   * `save_workout` RPC（M6-4）：主表 + 组次一次写完。
+   *
+   * 为什么带 `missing` 三态：0002 迁移还没在项目里执行时，函数不存在会报
+   * `PGRST202 / 42883`。这时**不能**让保存直接失败——数据库还没升级不该等于
+   * 功能坏掉，所以退回到原来的多次往返写法。迁移执行后自动切到 1 次往返。
+   *
+   * 注意 revision 语义与 0002 一致：`revision: null` = 新建；有值 = 乐观锁更新，
+   * 0 行返回 conflict（不覆盖别人）。
+   */
+  async function saveWorkoutRpc(
+    uid: string,
+    log: WorkoutLog,
+    expectedRevision: number | null,
+  ): Promise<{ status: "ok"; revision: number } | { status: "conflict" } | { status: "missing" }> {
+    if (typeof client.rpc !== "function") return { status: "missing" };
+    const { data, error } = await client.rpc("save_workout", {
+      p_workout: {
+        id: log.id,
+        date: log.date,
+        session_name: log.sessionName,
+        duration_min: durationOrNull(log.durationMin),
+        note: log.note,
+        revision: expectedRevision,
+        created_at: log.createdAt,
+        updated_at: log.updatedAt,
+      },
+      p_sets: log.sets.map((set, index) => ({
+        position: index,
+        exercise_id: set.exerciseId,
+        reps: set.reps,
+        weight_kg: set.weightKg,
+        rpe: set.rpe ?? null,
+      })),
+    });
+    if (error) {
+      if (isMissingFunction(error)) return { status: "missing" };
+      await fail("保存训练记录失败", error);
+    }
+    const row = (data ?? {}) as { status?: string; revision?: number };
+    if (row.status === "conflict") return { status: "conflict" };
+    return {
+      status: "ok",
+      revision: typeof row.revision === "number" ? row.revision : (expectedRevision ?? 0) + 1,
+    };
+  }
+
+  /** `save_routine` RPC（M6-4）：计划 + 条目一次写完；缺函数时返回 missing 由调用方回退。 */
+  async function saveRoutineRpc(
+    routine: Routine,
+    expectedRevision: number | null,
+  ): Promise<{ status: "ok"; revision: number } | { status: "conflict" } | { status: "missing" }> {
+    if (typeof client.rpc !== "function") return { status: "missing" };
+    const { data, error } = await client.rpc("save_routine", {
+      p_routine: {
+        id: routine.id,
+        name: routine.name,
+        note: routine.note,
+        revision: expectedRevision,
+        created_at: routine.createdAt,
+        updated_at: routine.updatedAt,
+      },
+      p_items: routine.items.map((item, index) => ({
+        position: index,
+        exercise_id: item.exerciseId,
+        target_sets: item.targetSets,
+        target_reps: item.targetReps,
+        note: item.note,
+      })),
+    });
+    if (error) {
+      if (isMissingFunction(error)) return { status: "missing" };
+      await fail("保存训练计划失败", error);
+    }
+    const row = (data ?? {}) as { status?: string; revision?: number };
+    if (row.status === "conflict") return { status: "conflict" };
+    return {
+      status: "ok",
+      revision: typeof row.revision === "number" ? row.revision : (expectedRevision ?? 0) + 1,
+    };
   }
 
   async function saveWorkoutSets(uid: string, log: WorkoutLog): Promise<void> {
@@ -324,6 +494,19 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     return ((data ?? []) as Row[]).map(toDietEntry);
   }
 
+  async function fetchDietEntriesPage(options: JournalPageOptions): Promise<DietLogEntry[]> {
+    const uid = await ownerId();
+    const { from, to } = pageBounds(options);
+    let query = client.from("diet_entries").select(DIET_COLUMNS).eq("owner_id", uid);
+    if (options.since) query = query.gte("date", options.since);
+    const { data, error } = await query
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (error) await fail("读饮食条目失败", error);
+    return ((data ?? []) as Row[]).map(toDietEntry);
+  }
+
   async function clearAll(): Promise<void> {
     const uid = await ownerId();
     for (const table of ["workouts", "body_metrics", "diet_entries", "routines"] as const) {
@@ -374,6 +557,33 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     // ── 训练记录 ──────────────────────────────────────────────────────────
     async listWorkouts() {
       return readWorkouts();
+    },
+
+    async listWorkoutsPage(options: JournalPageOptions) {
+      return readWorkoutsPage(options);
+    },
+
+    async listExerciseRecords(exerciseId: string, options?: { today?: string }) {
+      const args: Record<string, unknown> = { p_exercise_id: exerciseId };
+      if (options?.today) args.p_today = options.today;
+      const { data, error } = await client.rpc("exercise_records", args);
+      if (error) {
+        // 0003 还没执行：退回「拉全量 + 本地同一份纯函数」，读数口径不变、只是多下载。
+        if (isMissingFunction(error)) return buildExerciseHistory(await readWorkouts(), exerciseId, options);
+        return fail("读取动作历史失败", error, "workout_sets");
+      }
+      return ((data ?? []) as Record<string, unknown>[]).map(mapExerciseSession);
+    },
+
+    async listExerciseSummary(options?: { today?: string }) {
+      const args: Record<string, unknown> = {};
+      if (options?.today) args.p_today = options.today;
+      const { data, error } = await client.rpc("exercise_summary", args);
+      if (error) {
+        if (isMissingFunction(error)) return listTrainedExercises(await readWorkouts(), options);
+        return fail("读取进度汇总失败", error, "workout_sets");
+      }
+      return ((data ?? []) as Record<string, unknown>[]).map(mapTrainedExercise);
     },
 
     /**
@@ -447,6 +657,9 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         updatedAt: now,
         revision: 1,
       };
+      const rpc = await saveWorkoutRpc(uid, log, null);
+      if (rpc.status === "ok") return { ...log, revision: rpc.revision };
+
       const { error } = await client.from("workouts").insert({
         owner_id: uid,
         id: log.id,
@@ -476,6 +689,11 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         updatedAt: new Date().toISOString(),
         revision: existing.revision + 1,
       };
+
+      // M6-4：迁移已执行时 1 次 RPC；没执行时自动退回「update + 两组次请求」。
+      const rpc = await saveWorkoutRpc(uid, next, existing.revision);
+      if (rpc.status === "ok") return { ...next, revision: rpc.revision };
+      if (rpc.status === "conflict") return null;
 
       const { data, error } = await client
         .from("workouts")
@@ -619,6 +837,10 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       return fetchDietEntries();
     },
 
+    async listDietEntriesPage(options: JournalPageOptions) {
+      return fetchDietEntriesPage(options);
+    },
+
     async createDietEntry(input: DietEntryInput) {
       const uid = await ownerId();
       const entry: DietLogEntry = {
@@ -701,6 +923,9 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         updatedAt: now,
         revision: 1,
       };
+      const rpc = await saveRoutineRpc(routine, null);
+      if (rpc.status === "ok") return { ...routine, revision: rpc.revision };
+
       const { error } = await client.from("routines").insert({
         owner_id: uid,
         id: routine.id,
@@ -730,6 +955,12 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
         updatedAt: new Date().toISOString(),
         revision: existing.revision + 1,
       };
+
+      // M6-4：迁移已执行时 1 次 RPC；没执行时退回「update + 两组条目请求」。
+      const rpc = await saveRoutineRpc(next, existing.revision);
+      if (rpc.status === "ok") return { ...next, revision: rpc.revision };
+      if (rpc.status === "conflict") return null;
+
       const { data, error } = await client
         .from("routines")
         .update({ name: next.name, note: next.note, revision: next.revision, updated_at: next.updatedAt })
@@ -774,13 +1005,20 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     // ── 清空与搬运 ────────────────────────────────────────────────────────
     async clearJournal() {
       const uid = await ownerId();
+      // M6-4：0002 的 clear_journal 一次清四张主表（子表 cascade）；没执行时退回串行 delete。
+      if (typeof client.rpc === "function") {
+        const { error } = await client.rpc("clear_journal");
+        if (!error) return;
+        if (!isMissingFunction(error)) await fail("清空云端记录失败", error);
+      }
       for (const table of ["workouts", "body_metrics", "diet_entries", "routines"] as const) {
         const { error } = await client.from(table).delete().eq("owner_id", uid);
         if (error) await fail(`清空 ${table} 失败`, error);
       }
     },
 
-    async previewJournalImport(text: string): Promise<JournalImportPreview> {      const parsed = parseJournalFile(text);
+    async previewJournalImport(text: string): Promise<JournalImportPreview> {
+      const parsed = parseJournalFile(text);
       if (!parsed.ok) return parsed;
       return { ok: true, fromVersion: parsed.fromVersion, counts: parsed.counts, skipped: parsed.skipped };
     },
@@ -793,13 +1031,57 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
       await clearAll();
 
+      /*
+       * M6-5：按表分批写，而不是一条一次 insert。
+       * 1000 条记录 = 1000 次训练 + 上千组次；一条一请求是 2000+ 次往返，
+       * 手机上能跑十几分钟。每批 100 条既避开 PostgREST 请求体上限，
+       * 也让失败能定位到「这一批的哪几条」。
+       *
+       * 仍然**不是事务**：中途失败会留下半份数据，所以文案继续说实话。
+       */
       const failures: string[] = [];
-      for (const log of Object.values(store.workouts)) {
-        const outcome = await upsertWorkout(uid, log);
-        if (outcome === "failed") failures.push(log.id);
-      }
-      for (const metric of Object.values(store.bodyMetrics)) {
-        const { error } = await client.from("body_metrics").insert({
+
+      const workouts = Object.values(store.workouts);
+      await insertBatches(
+        "workouts",
+        workouts.map((log) => ({
+          owner_id: uid,
+          id: log.id,
+          date: log.date,
+          session_name: log.sessionName,
+          duration_min: durationOrNull(log.durationMin),
+          note: log.note,
+          revision: log.revision,
+          created_at: log.createdAt,
+          updated_at: log.updatedAt,
+        })),
+        "训练记录",
+        (row) => String(row.id),
+        failures,
+      );
+
+      // 组次要在训练之后：外键指向 workouts。
+      await insertBatches(
+        "workout_sets",
+        workouts.flatMap((log) =>
+          log.sets.map((set, index) => ({
+            owner_id: uid,
+            workout_id: log.id,
+            position: index,
+            exercise_id: set.exerciseId,
+            reps: set.reps,
+            weight_kg: set.weightKg,
+            rpe: set.rpe ?? null,
+          })),
+        ),
+        "组次",
+        (row) => String(row.workout_id),
+        failures,
+      );
+
+      await insertBatches(
+        "body_metrics",
+        Object.values(store.bodyMetrics).map((metric) => ({
           owner_id: uid,
           id: metric.id,
           date: metric.date,
@@ -809,11 +1091,15 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
           note: metric.note,
           revision: metric.revision,
           created_at: metric.createdAt,
-        });
-        if (error) failures.push(metric.id);
-      }
-      for (const entry of Object.values(store.dietEntries)) {
-        const { error } = await client.from("diet_entries").insert({
+        })),
+        "身体指标",
+        (row) => String(row.id),
+        failures,
+      );
+
+      await insertBatches(
+        "diet_entries",
+        Object.values(store.dietEntries).map((entry) => ({
           owner_id: uid,
           id: entry.id,
           date: entry.date,
@@ -821,11 +1107,16 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
           food_id: entry.foodId,
           grams: entry.grams,
           created_at: entry.createdAt,
-        });
-        if (error) failures.push(entry.id);
-      }
-      for (const routine of Object.values(store.routines)) {
-        const { error } = await client.from("routines").insert({
+        })),
+        "饮食记录",
+        (row) => String(row.id),
+        failures,
+      );
+
+      const routines = Object.values(store.routines);
+      await insertBatches(
+        "routines",
+        routines.map((routine) => ({
           owner_id: uid,
           id: routine.id,
           name: routine.name,
@@ -833,13 +1124,29 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
           revision: routine.revision,
           created_at: routine.createdAt,
           updated_at: routine.updatedAt,
-        });
-        if (error) {
-          failures.push(routine.id);
-          continue;
-        }
-        await saveRoutineItems(uid, routine);
-      }
+        })),
+        "训练计划",
+        (row) => String(row.id),
+        failures,
+      );
+
+      await insertBatches(
+        "routine_items",
+        routines.flatMap((routine) =>
+          routine.items.map((item, index) => ({
+            owner_id: uid,
+            routine_id: routine.id,
+            position: index,
+            exercise_id: item.exerciseId,
+            target_sets: item.targetSets,
+            target_reps: item.targetReps,
+            note: item.note,
+          })),
+        ),
+        "计划动作",
+        (row) => String(row.routine_id),
+        failures,
+      );
 
       if (failures.length > 0) {
         throw new Error(
@@ -885,6 +1192,30 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
   };
 
   return adapter;
+
+  /**
+   * 导入分批写（M6-5）：每批 100 条。
+   *
+   * 失败分两种：
+   * - 服务端拒绝（约束/权限）：记下这一批的 id，**继续后面的批次**，最后一起汇报；
+   * - 断网：后面的批次也一定失败，立刻抛（`fail` 会包成 TransportFailure），
+   *   别让用户对着 20 个「网络断了」的重复错误发呆。
+   */
+  async function insertBatches(
+    table: string,
+    rows: Record<string, unknown>[],
+    label: string,
+    idOf: (row: Record<string, unknown>) => string,
+    failures: string[],
+  ): Promise<void> {
+    for (let start = 0; start < rows.length; start += IMPORT_BATCH_SIZE) {
+      const batch = rows.slice(start, start + IMPORT_BATCH_SIZE);
+      const { error } = await client.from(table).insert(batch);
+      if (!error) continue;
+      failures.push(...batch.map(idOf));
+      if (isTransportFailure(error)) await fail(`导入${label}失败`, error);
+    }
+  }
 
   async function saveRoutineItems(uid: string, routine: Routine): Promise<void> {
     const { error: clearError } = await client.from("routine_items").delete().eq("owner_id", uid).eq("routine_id", routine.id);

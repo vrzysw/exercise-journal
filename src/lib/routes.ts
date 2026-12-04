@@ -31,6 +31,11 @@ export const ROUTES = {
   journalData: "/journal/data",
   /** 训练进度：按动作把历史记录并排比（M4-6），与按日期的列表互补 */
   journalProgress: "/journal/progress",
+  /**
+   * 诊断页（M5-4）：遥测读数、同步队列、导出诊断包。
+   * 不放进主导航——它是排障入口，不是日常功能。
+   */
+  diagnostics: "/diagnostics",
   /** 登录页：邮箱魔法链接（M3-3）。没登录也能用，这里只是"要不要把记录放到云端"的入口 */
   login: "/login",
   /** Supabase 魔法链接的落点，只做换会话然后跳回去 */

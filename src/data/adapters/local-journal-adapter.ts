@@ -1,5 +1,19 @@
-import type { JournalAdapter } from "./journal-adapter";
+import type { JournalAdapter, JournalPageOptions } from "./journal-adapter";
 import * as local from "@/data/repositories/journal.local";
+import { buildExerciseHistory, listTrainedExercises } from "@/domain";
+
+/**
+ * 本地分页：`list*` 已经按日期倒序排好，这里只做 `since` 过滤 + 切片。
+ * 语义必须和远程实现一致（含 since 的边界：当天算「在窗口内」）。
+ */
+function pageSlice<T extends { date: string }>(
+  all: readonly T[],
+  options: JournalPageOptions,
+): readonly T[] {
+  const from = Math.max(0, options.offset ?? 0);
+  const to = from + Math.max(0, options.limit);
+  return all.filter((item) => !options.since || item.date >= options.since).slice(from, to);
+}
 
 /**
  * 本地（localStorage）实现：M3-1 新建，M3-2 接 Supabase 之前它就是唯一实现。
@@ -26,6 +40,12 @@ export const localJournalAdapter: JournalAdapter = {
     };
   },
   listWorkouts: () => local.listWorkouts(),
+  listWorkoutsPage: async (options) => pageSlice(await local.listWorkouts(), options),
+  // M6-6：本机没有数据库聚合，走同一份纯函数口径（见 domain/progress.ts）。
+  listExerciseRecords: async (exerciseId, options) =>
+    buildExerciseHistory(await local.listWorkouts(), exerciseId, options),
+  listExerciseSummary: async (options) =>
+    listTrainedExercises(await local.listWorkouts(), options),
   getWorkoutById: (id) => local.getWorkoutById(id),
   createWorkout: (input) => local.createWorkout(input),
   updateWorkout: (id, input) => local.updateWorkout(id, input),
@@ -39,6 +59,7 @@ export const localJournalAdapter: JournalAdapter = {
   restoreBodyMetric: (metric) => local.restoreBodyMetric(metric),
 
   listDietEntries: () => local.listDietEntries(),
+  listDietEntriesPage: async (options) => pageSlice(await local.listDietEntries(), options),
   createDietEntry: (input) => local.createDietEntry(input),
   deleteDietEntry: (id) => local.deleteDietEntry(id),
   restoreDietEntry: (entry) => local.restoreDietEntry(entry),

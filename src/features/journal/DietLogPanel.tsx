@@ -21,7 +21,7 @@ import { EmptyState, SectionTitle, formatDate } from "./Parts";
 import { QueuedChip, useQueuedMap } from "./QueuedNotice";
 import { FoodPicker } from "./FoodPicker";
 import { UndoBanner } from "./UndoBanner";
-import { useDietEntries } from "./useJournal";
+import { usePagedDietEntries } from "./useJournal";
 import { useUndoWindow } from "./use-undo";
 
 /**
@@ -37,7 +37,7 @@ import { useUndoWindow } from "./use-undo";
  * 那属于 M4 的复盘功能，这一版凑上去只会给出一个看起来很专业的错误数字。
  */
 export function DietLogPanel() {
-  const { items, loading, reload } = useDietEntries();
+  const { items, loading, loadingMore, hasMore, reload, loadMore } = usePagedDietEntries();
   const [foods, setFoods] = useState<ReadonlyMap<string, Food> | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -151,7 +151,8 @@ export function DietLogPanel() {
           hint="上面选一种食物、填克数就能记下第一条。不知道吃什么可以先去 /nutrition 看看库里有 200 条。"
         />
       ) : (
-        days.map((day) => {
+        <>
+          {days.map((day) => {
           const resolved = day.entries.map((entry) => {
             const food = foods?.get(entry.foodId) ?? null;
             return {
@@ -288,7 +289,22 @@ export function DietLogPanel() {
               </div>
             </section>
           );
-        })
+          })}
+
+          {hasMore && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                data-load-more
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="tap border border-line px-4 py-2 text-[11px] text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+              >
+                {loadingMore ? "加载中…" : "加载更多饮食记录"}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">

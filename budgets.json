@@ -2,5 +2,14 @@
   "//": "首屏 JS 预算（gzip 后 KB）。改这个文件等于放宽或收紧门槛，review 时看一眼数字变化。",
   "sharedKb": 115,
   "routeKb": 240,
-  "reportTop": 8
+  "reportTop": 8,
+  "//external": "第三方外链脚本（Sentry Loader 等）：条数上限 + 单条声明体积（KB）。体积离线量不到，按声明值记账。",
+  "externalScriptMax": 2,
+  "externalScriptKb": 3,
+  "//atlas": "三维模型资产（M9-8）：public/models/muscles.glb 的硬上限（MB）。模型不进 JS，但进首屏下载要人掏流量。",
+  "atlasAssetMb": 4,
+  "//api": "压测读数（M8）：只报告、不拦 CI。数字以 docs/30-bench.md 的实测为准；同一环境复跑才有意义。",
+  "apiP95Ms": 1600,
+  "dbP95Ms": 150,
+  "longListFirstRowMs": 1500
 }

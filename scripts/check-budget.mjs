@@ -10,7 +10,7 @@
  * 读数来源：`.next/app-build-manifest.json`（每个路由真正加载哪些 chunk）
  *          + `.next/static/chunks/*.js` 的 gzip 后大小。
  */
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 
@@ -81,6 +81,55 @@ if (sharedKb > BUDGETS.sharedKb) {
   failures.push(`共享基线 ${sharedKb.toFixed(1)} kB > 预算 ${BUDGETS.sharedKb} kB`);
 }
 
+/**
+ * 外链脚本（M5-6）：Sentry Loader 这类第三方不进 `app-build-manifest.json`，
+ * 只能从预渲染 HTML 里数 `<script src="https://…">`。体积离线量不到，
+ * 按 budgets.json 的声明值记账；条数超了直接红。
+ */
+function prerenderedHtml(dir = join(ROOT, ".next", "server", "app")) {
+  try {
+    return readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+      .map((entry) => join(entry.parentPath ?? entry.path ?? dir, entry.name));
+  } catch {
+    return [];
+  }
+}
+
+const externalScripts = new Set();
+for (const file of prerenderedHtml()) {
+  let html = "";
+  try {
+    html = readFileSync(file, "utf8");
+  } catch {
+    continue;
+  }
+  for (const match of html.matchAll(/<script[^>]*\bsrc="(https?:\/\/[^"]+)"/g)) {
+    externalScripts.add(match[1]);
+  }
+}
+
+const externalMax = Number(BUDGETS.externalScriptMax ?? 0);
+if (externalScripts.size > externalMax) {
+  failures.push(
+    `外链脚本 ${externalScripts.size} 条 > 上限 ${externalMax} 条：${[...externalScripts].join(", ")}`,
+  );
+}
+
+// 三维模型（M9-8）：GLB 不进 JS bundle，但它是首屏之后最大的一次下载，
+// 体积失控同样会让人在手机上等——所以单独记一笔硬账。
+const ATLAS_MODEL = "public/models/muscles.glb";
+const atlasLimitMb = Number(BUDGETS.atlasAssetMb ?? 0);
+let atlasMb = null;
+try {
+  atlasMb = statSync(ATLAS_MODEL).size / (1024 * 1024);
+} catch {
+  failures.push(`缺少三维模型 ${ATLAS_MODEL}（构建/部署会 404）`);
+}
+if (atlasMb !== null && atlasLimitMb > 0 && atlasMb > atlasLimitMb) {
+  failures.push(`三维模型 ${atlasMb.toFixed(2)} MB > 预算 ${atlasLimitMb} MB`);
+}
+
 for (const row of measured) {
   if (row.total > BUDGETS.routeKb) {
     failures.push(`${row.route} 首屏 ${row.total.toFixed(1)} kB > 预算 ${BUDGETS.routeKb} kB`);
@@ -92,6 +141,13 @@ for (const row of measured) {
 
 const lines = measured.slice(0, Number(BUDGETS.reportTop ?? 8));
 console.log(`[budget] 共享基线 ${sharedKb.toFixed(1)} kB（预算 ${BUDGETS.sharedKb} kB，${sharedChunks.length} 个 chunk）`);
+console.log(
+  `[budget] 外链脚本 ${externalScripts.size} 条（上限 ${externalMax} 条，单条声明 ≤ ${BUDGETS.externalScriptKb ?? 0} kB）` +
+    (externalScripts.size > 0 ? `：${[...externalScripts].join(", ")}` : ""),
+);
+if (atlasMb !== null) {
+  console.log(`[budget] 三维模型 ${atlasMb.toFixed(2)} MB（预算 ${atlasLimitMb} MB）`);
+}
 console.log(`[budget] 首屏最大的 ${lines.length} 条路由（预算每条 ≤ ${BUDGETS.routeKb} kB）：`);
 for (const row of lines) {
   console.log(`  ${row.total.toFixed(1).padStart(7)} kB  ${row.route}`);

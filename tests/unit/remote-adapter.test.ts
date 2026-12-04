@@ -12,6 +12,7 @@ import {
   createRemoteJournalAdapter,
 } from "@/data/adapters/remote-journal-adapter";
 import { isNetworkError } from "@/data/sync/queued-adapter";
+import { JournalDataError } from "@/data/sync/transport-error";
 
 /**
  * 远程适配器的单测：**不联网**，注入一个假的 Supabase client。
@@ -339,8 +340,12 @@ describe("远程适配器：导入是先清后写", () => {
     const tables = calls.filter((call) => call.op === "delete").map((call) => call.table);
     expect(tables).toEqual(expect.arrayContaining(["workouts", "body_metrics", "diet_entries", "routines"]));
 
-    const insert = calls.find((call) => call.table === "workouts" && call.op === "upsert");
-    expect((insert?.payload as Record<string, unknown>).session_name).toBe("导入进来的");
+    // M6-5 起导入按表分批 insert（不再是逐条 upsert），payload 是一整批
+    const insert = calls.find((call) => call.table === "workouts" && call.op === "insert");
+    const rows = insert?.payload as Record<string, unknown>[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].session_name).toBe("导入进来的");
+    expect(rows[0].revision).toBe(2);
   });
 
   it("坏文件一字节不写", async () => {
@@ -414,6 +419,24 @@ describe("远程适配器：断网错误的形状（M4-4b）", () => {
     const error = await adapter.createWorkout(input).catch((err: unknown) => err);
     expect(isNetworkError(error)).toBe(false);
     expect((error as Error).message).toContain("permission denied");
+    // M5-3：RLS 拒绝要留下 PostgREST 的 code，诊断页才能分清「权限」与「限流」
+    expect(error).toBeInstanceOf(JournalDataError);
+    expect((error as JournalDataError).code).toBe("42501");
+  });
+
+  it("429 限流：保留 status，界面仍是同一句人话", async () => {
+    const { client } = makeClient((call) => {
+      if (call.table === "workouts" && call.op === "insert") {
+        return { error: { message: "Too many requests", status: 429 } };
+      }
+      return undefined;
+    });
+    const adapter = createRemoteJournalAdapter(client);
+
+    const error = await adapter.createWorkout(input).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(JournalDataError);
+    expect((error as JournalDataError).status).toBe(429);
+    expect(isNetworkError(error)).toBe(false);
   });
 
   it("删除失败也抛（不能返回 false，否则队列分不清）", async () => {

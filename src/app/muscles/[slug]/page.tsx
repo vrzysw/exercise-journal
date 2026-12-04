@@ -99,6 +99,12 @@ export default async function MuscleDetailPage({
         <span>{REGION_LABELS[muscle.region]}</span>
         <span className="text-muted">/</span>
         <span className="text-ink">{groupLabel(muscle.group)}</span>
+        <Link
+          href={`${ROUTES.muscles}/atlas?focus=${encodeURIComponent(muscle.slug)}`}
+          className="ml-auto normal-case tracking-normal text-accent underline decoration-accent/40 underline-offset-4 hover:text-ink"
+        >
+          在图谱里看 →
+        </Link>
       </div>
 
       <header className="flex flex-col gap-4 border-b border-line pb-7">

@@ -26,6 +26,9 @@ import {
 const STATE_PATH = process.env.CLOUD_E2E_STATE ?? "tests/e2e/.auth/state.json";
 const BASE = process.env.CLOUD_E2E_BASE ?? "";
 
+/** 剩余多少分钟就不主动刷新（M7-5）：够跑完一轮 e2e 即可，别把 refresh token 当消耗品。 */
+const SKIP_REFRESH_MINUTES = 10;
+
 interface StorageState {
   cookies?: CookieLike[];
 }
@@ -132,6 +135,18 @@ async function main(): Promise<number> {
   const left = minutesLeft(session.expiresAtMs, Date.now());
   const who = session.email ?? "（不知道谁）";
   note(`· 登录态快照：${who}，access token ${left === null ? "到期时间未知" : left >= 0 ? `还剩 ${left} 分钟` : `已过期 ${-left} 分钟`}`);
+
+  /*
+   * M7-5：还剩 >10 分钟就别刷。
+   *
+   * 每次 refresh 都会把 refresh token 换掉，而换到的那个必须写回文件；
+   * 本地连跑几轮时，本来够用的 token 被主动刷没，反而多一次失败机会。
+   * 10 分钟是「跑完一轮 e2e + 余量」的经验值。
+   */
+  if (left !== null && left > SKIP_REFRESH_MINUTES) {
+    note(`✓ 还剩 ${left} 分钟，够跑一轮，跳过刷新（refresh token 一次一换，不浪费它）——可以跑云端用例。`);
+    return 0;
+  }
 
   const supabase = loadSupabase();
   if (!supabase) {

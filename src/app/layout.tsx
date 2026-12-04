@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/shell/SiteHeader";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { MobileTabBar } from "@/components/shell/MobileTabBar";
 import { ServiceWorkerRegistrar } from "@/components/shell/ServiceWorkerRegistrar";
+import { sentryInitSnippet, sentryLoaderUrl } from "@/lib/sentry";
 
 export const metadata: Metadata = {
   title: {
@@ -22,6 +23,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const sentryLoader = sentryLoaderUrl();
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -35,6 +38,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: `(function(){try{var t=localStorage.getItem("exercise.theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`,
           }}
         />
+        {/*
+          Sentry Loader（M5-6）：没配 NEXT_PUBLIC_SENTRY_LOADER_URL 就完全不注入。
+          先放 init 回调、再放 loader —— loader 拉完 SDK 会调 window.sentryOnLoad。
+        */}
+        {sentryLoader ? (
+          <>
+            <script dangerouslySetInnerHTML={{ __html: sentryInitSnippet() }} />
+            {/*
+              这条必须是同步外链：Loader 的职责就是在其余脚本之前先接住错误，
+              交给 next/script 的 defer 就失去意义了。它本身很小，体积另由
+              check:budget 的外链清单记账（budgets.json: externalScriptMax/Kb）。
+            */}
+            {/* eslint-disable-next-line @next/next/no-sync-scripts -- Sentry Loader 需要尽早执行，见上 */}
+            <script src={sentryLoader} crossOrigin="anonymous" />
+          </>
+        ) : null}
       </head>
       <body className="min-h-dvh bg-bg text-ink antialiased">
         {/* 跳过导航：键盘用户第一个 Tab 就能跳过 5 个导航项直奔正文 */}

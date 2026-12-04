@@ -21,14 +21,19 @@
     "shots": "node scripts/shoot.mjs",
     "auth:state": "node scripts/save-auth-state.mjs",
     "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test",
-    "icons": "node scripts/gen-icons.mjs"
+    "icons": "node scripts/gen-icons.mjs",
+    "bench:seed": "node scripts/seed-cloud.mjs",
+    "bench:clean": "node scripts/seed-cloud.mjs --clean",
+    "bench:load": "node scripts/loadtest.mjs",
+    "bench:password": "node scripts/set-bench-password.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "next": "^15.5.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -38,6 +43,7 @@
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
+    "@types/three": "^0.180.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.4",
     "eslint-config-next": "^15.5.29",

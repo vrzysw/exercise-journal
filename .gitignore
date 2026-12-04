@@ -1,4 +1,4 @@
-﻿# dependencies
+# dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -45,3 +45,6 @@ yarn-error.log*
 
 # 构建产物：由 scripts/gen-offline-assets.mjs 生成（docs/17 #24）
 /public/offline-assets.json
+
+# 压测读数：每次跑都新生成，属于本机证据，不该进仓库（docs/30）
+/bench-*.json

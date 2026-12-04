@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
 import { deleteWorkout, getExerciseIndex, restoreWorkout } from "@/data/repositories";
 import type { Exercise, WorkoutLog } from "@/domain";
@@ -14,7 +14,7 @@ import {
 } from "./Parts";
 import { isDemoId } from "@/domain";
 import { QueuedChip, useQueuedMap } from "./QueuedNotice";
-import { useWorkouts } from "./useJournal";
+import { usePagedWorkouts, JOURNAL_PAGE_SIZE } from "./useJournal";
 import { UndoBanner } from "./UndoBanner";
 import { useUndoWindow } from "./use-undo";
 
@@ -29,7 +29,7 @@ import { useUndoWindow } from "./use-undo";
  * 而这两步（确认 + 撤销）成本都很低，比"删了重记一遍"便宜得多。
  */
 export function WorkoutListPanel() {
-  const { items, loading, reload } = useWorkouts();
+  const { items, loading, loadingMore, hasMore, reload, loadMore } = usePagedWorkouts();
   const queued = useQueuedMap();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,6 +37,21 @@ export function WorkoutListPanel() {
   const [undoError, setUndoError] = useState<string | null>(null);
   const [exerciseIndex, setExerciseIndex] = useState<ReadonlyMap<string, Exercise> | null>(null);
   const undo = useUndoWindow();
+
+  /*
+   * M6-7：给读屏用户一句「又加载了 N 条」。
+   * 列表变长对看得见的人是自然的；对读屏用户来说，页面上凭空多了 50 行，
+   * 不主动说一声，他们只会以为「刚才点到别的东西了」。
+   */
+  const [announcement, setAnnouncement] = useState("");
+  const previousCount = useRef(items.length);
+  useEffect(() => {
+    const previous = previousCount.current;
+    previousCount.current = items.length;
+    if (items.length > previous) {
+      setAnnouncement(`又加载了 ${items.length - previous} 条，现在显示 ${items.length} 条。`);
+    }
+  }, [items.length]);
 
   // 动作 id → 名字的索引，挂载时取一次即可（mock 不变，将来接后端再谈缓存失效）
   useEffect(() => {
@@ -137,7 +152,7 @@ export function WorkoutListPanel() {
         index="01"
         label="训练记录"
         en="Workouts"
-        aside={`${items.length} 条`}
+        aside={hasMore ? `已显示 ${items.length} 条` : `${items.length} 条`}
       />
 
       {loading ? (
@@ -277,6 +292,33 @@ export function WorkoutListPanel() {
             </tbody>
           </table>
           </div>
+
+          {/* M6-2：一页 50 条。还有更多时不自动预取——用户滚到底才点，流量花在真要看的东西上。 */}
+          {hasMore && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                data-load-more
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="tap border border-line px-4 py-2 text-[11px] text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+              >
+                {loadingMore ? "加载中…" : "加载更多训练"}
+              </button>
+            </div>
+          )}
+
+          {/* 到底了就说清楚，别让用户怀疑是不是还有没加载出来的 */}
+          {!hasMore && items.length > JOURNAL_PAGE_SIZE && (
+            <p className="pt-1 text-center font-mono text-[10.5px] text-muted" data-list-end>
+              没有更多了 · 共 {items.length} 条
+            </p>
+          )}
+
+          {/* 读屏才知道的加载播报：看得见的人看列表长度就够了 */}
+          <p role="status" aria-live="polite" className="sr-only" data-load-more-status>
+            {announcement}
+          </p>
         </div>
       )}
 

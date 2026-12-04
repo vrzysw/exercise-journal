@@ -1,0 +1,920 @@
+{
+  "kind": "exercise.atlas.nodes",
+  "version": 2,
+  "source": "Z-Anatomy (CC BY-SA 4.0)",
+  "generator": "scripts/atlas-export-v2.py",
+  "units": "meters",
+  "yUp": true,
+  "height": 1.709,
+  "maxTriangles": 4000,
+  "totalTriangles": 306540,
+  "body": {
+    "BodySurface": {
+      "triangles": 44496,
+      "center": [
+        -0.0015,
+        0.8544,
+        -0.0014
+      ],
+      "size": [
+        0.683,
+        1.7155,
+        0.2999
+      ]
+    },
+    "BodyNails": {
+      "triangles": 962,
+      "center": [
+        -0.0,
+        0.3975,
+        0.1028
+      ],
+      "size": [
+        0.6801,
+        0.7644,
+        0.0826
+      ]
+    },
+    "BodyHair": {
+      "triangles": 18263,
+      "center": [
+        -0.005,
+        1.6334,
+        -0.0185
+      ],
+      "size": [
+        0.1958,
+        0.22,
+        0.2262
+      ]
+    },
+    "EyeSclera": {
+      "triangles": 1988,
+      "center": [
+        0.0,
+        1.5907,
+        0.0633
+      ],
+      "size": [
+        0.0877,
+        0.0266,
+        0.0251
+      ]
+    },
+    "EyeIris": {
+      "triangles": 11854,
+      "center": [
+        0.0,
+        1.5909,
+        0.073
+      ],
+      "size": [
+        0.0839,
+        0.0223,
+        0.0103
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "slug": "adductor-brevis",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.7537,
+        0.0151
+      ],
+      "size": [
+        0.197,
+        0.1763,
+        0.0478
+      ]
+    },
+    {
+      "slug": "adductor-longus",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.7092,
+        0.023
+      ],
+      "size": [
+        0.1898,
+        0.2649,
+        0.0596
+      ]
+    },
+    {
+      "slug": "adductor-magnus",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.6414,
+        -0.0096
+      ],
+      "size": [
+        0.221,
+        0.3574,
+        0.0523
+      ]
+    },
+    {
+      "slug": "biceps-brachii",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.2294,
+        -0.0159
+      ],
+      "size": [
+        0.4747,
+        0.3567,
+        0.0487
+      ]
+    },
+    {
+      "slug": "biceps-femoris",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.6081,
+        -0.0455
+      ],
+      "size": [
+        0.2567,
+        0.4236,
+        0.0619
+      ]
+    },
+    {
+      "slug": "brachialis",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.2219,
+        -0.0216
+      ],
+      "size": [
+        0.4859,
+        0.339,
+        0.0415
+      ]
+    },
+    {
+      "slug": "brachioradialis",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.035,
+        -0.0126
+      ],
+      "size": [
+        0.5795,
+        0.3487,
+        0.0693
+      ]
+    },
+    {
+      "slug": "coracobrachialis",
+      "triangles": 2320,
+      "center": [
+        0.0,
+        1.3123,
+        -0.0184
+      ],
+      "size": [
+        0.3913,
+        0.1587,
+        0.035
+      ]
+    },
+    {
+      "slug": "deltoid",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.3389,
+        -0.0441
+      ],
+      "size": [
+        0.4707,
+        0.1762,
+        0.1329
+      ]
+    },
+    {
+      "slug": "diaphragm",
+      "triangles": 3999,
+      "center": [
+        -0.0005,
+        1.1513,
+        0.017
+      ],
+      "size": [
+        0.2512,
+        0.2219,
+        0.1687
+      ]
+    },
+    {
+      "slug": "erector-spinae",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.228,
+        -0.0574
+      ],
+      "size": [
+        0.2083,
+        0.6894,
+        0.0911
+      ]
+    },
+    {
+      "slug": "extensor-carpi-radialis-longus",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.9954,
+        -0.0151
+      ],
+      "size": [
+        0.574,
+        0.333,
+        0.0703
+      ]
+    },
+    {
+      "slug": "external-oblique",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.0703,
+        0.0353
+      ],
+      "size": [
+        0.282,
+        0.4165,
+        0.1798
+      ]
+    },
+    {
+      "slug": "fibularis-longus",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.2182,
+        -0.0189
+      ],
+      "size": [
+        0.2701,
+        0.3798,
+        0.0897
+      ]
+    },
+    {
+      "slug": "flexor-carpi-radialis",
+      "triangles": 3332,
+      "center": [
+        0.0,
+        0.9734,
+        0.0023
+      ],
+      "size": [
+        0.5621,
+        0.2858,
+        0.0676
+      ]
+    },
+    {
+      "slug": "flexor-carpi-ulnaris",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.9692,
+        -0.0099
+      ],
+      "size": [
+        0.5092,
+        0.2755,
+        0.0922
+      ]
+    },
+    {
+      "slug": "gastrocnemius",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.3562,
+        -0.0624
+      ],
+      "size": [
+        0.2694,
+        0.2999,
+        0.0882
+      ]
+    },
+    {
+      "slug": "gluteus-maximus",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.8445,
+        -0.0634
+      ],
+      "size": [
+        0.2928,
+        0.2697,
+        0.097
+      ]
+    },
+    {
+      "slug": "gluteus-medius",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.9134,
+        -0.024
+      ],
+      "size": [
+        0.2996,
+        0.1674,
+        0.0918
+      ]
+    },
+    {
+      "slug": "gluteus-minimus",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        0.9011,
+        -0.0092
+      ],
+      "size": [
+        0.3006,
+        0.134,
+        0.0608
+      ]
+    },
+    {
+      "slug": "gracilis",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.5909,
+        -0.0029
+      ],
+      "size": [
+        0.1248,
+        0.4923,
+        0.0906
+      ]
+    },
+    {
+      "slug": "iliopsoas",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.9644,
+        0.0041
+      ],
+      "size": [
+        0.2372,
+        0.3826,
+        0.0895
+      ]
+    },
+    {
+      "slug": "infraspinatus",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        1.3427,
+        -0.0712
+      ],
+      "size": [
+        0.391,
+        0.1137,
+        0.0919
+      ]
+    },
+    {
+      "slug": "intercostales-externi",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        1.2557,
+        -0.0002
+      ],
+      "size": [
+        0.2817,
+        0.3704,
+        0.1936
+      ]
+    },
+    {
+      "slug": "internal-oblique",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.0452,
+        0.0344
+      ],
+      "size": [
+        0.255,
+        0.3919,
+        0.175
+      ]
+    },
+    {
+      "slug": "latissimus-dorsi",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.1363,
+        -0.069
+      ],
+      "size": [
+        0.3685,
+        0.4109,
+        0.1013
+      ]
+    },
+    {
+      "slug": "levator-scapulae",
+      "triangles": 3998,
+      "center": [
+        -0.0,
+        1.463,
+        -0.0523
+      ],
+      "size": [
+        0.1733,
+        0.1528,
+        0.0859
+      ]
+    },
+    {
+      "slug": "multifidus",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.2657,
+        -0.0592
+      ],
+      "size": [
+        0.0923,
+        0.5459,
+        0.0702
+      ]
+    },
+    {
+      "slug": "pectineus",
+      "triangles": 3904,
+      "center": [
+        0.0,
+        0.7989,
+        0.0257
+      ],
+      "size": [
+        0.1971,
+        0.1312,
+        0.0606
+      ]
+    },
+    {
+      "slug": "pectoralis-major",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.2908,
+        0.0547
+      ],
+      "size": [
+        0.3994,
+        0.2371,
+        0.1431
+      ]
+    },
+    {
+      "slug": "pectoralis-minor",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.3308,
+        0.0288
+      ],
+      "size": [
+        0.2707,
+        0.1391,
+        0.095
+      ]
+    },
+    {
+      "slug": "piriformis",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.8864,
+        -0.0434
+      ],
+      "size": [
+        0.2681,
+        0.0664,
+        0.0619
+      ]
+    },
+    {
+      "slug": "plantaris",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.2693,
+        -0.0454
+      ],
+      "size": [
+        0.2091,
+        0.4824,
+        0.0798
+      ]
+    },
+    {
+      "slug": "pyramidalis",
+      "triangles": 2224,
+      "center": [
+        0.0,
+        0.8862,
+        0.0614
+      ],
+      "size": [
+        0.0621,
+        0.0717,
+        0.0269
+      ]
+    },
+    {
+      "slug": "quadratus-lumborum",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        1.0435,
+        -0.0513
+      ],
+      "size": [
+        0.1383,
+        0.2062,
+        0.0452
+      ]
+    },
+    {
+      "slug": "quadriceps-femoris",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.6432,
+        0.0123
+      ],
+      "size": [
+        0.3171,
+        0.5448,
+        0.0956
+      ]
+    },
+    {
+      "slug": "rectus-abdominis",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.0543,
+        0.0823
+      ],
+      "size": [
+        0.1641,
+        0.408,
+        0.0746
+      ]
+    },
+    {
+      "slug": "rhomboid-major",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.3495,
+        -0.098
+      ],
+      "size": [
+        0.1747,
+        0.1798,
+        0.0308
+      ]
+    },
+    {
+      "slug": "rhomboid-minor",
+      "triangles": 2988,
+      "center": [
+        0.0,
+        1.4102,
+        -0.0851
+      ],
+      "size": [
+        0.1285,
+        0.1011,
+        0.0347
+      ]
+    },
+    {
+      "slug": "sartorius",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.6486,
+        0.0124
+      ],
+      "size": [
+        0.2487,
+        0.5985,
+        0.0901
+      ]
+    },
+    {
+      "slug": "semimembranosus",
+      "triangles": 3998,
+      "center": [
+        -0.0,
+        0.5939,
+        -0.0415
+      ],
+      "size": [
+        0.1576,
+        0.4172,
+        0.0553
+      ]
+    },
+    {
+      "slug": "semitendinosus",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.5813,
+        -0.0465
+      ],
+      "size": [
+        0.1378,
+        0.4597,
+        0.0583
+      ]
+    },
+    {
+      "slug": "serratus-anterior",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.2852,
+        -0.0243
+      ],
+      "size": [
+        0.2979,
+        0.2746,
+        0.1718
+      ]
+    },
+    {
+      "slug": "serratus-posterior-inferior",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.1109,
+        -0.0763
+      ],
+      "size": [
+        0.2221,
+        0.179,
+        0.037
+      ]
+    },
+    {
+      "slug": "serratus-posterior-superior",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.4014,
+        -0.0606
+      ],
+      "size": [
+        0.2077,
+        0.1251,
+        0.0664
+      ]
+    },
+    {
+      "slug": "soleus",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        0.2715,
+        -0.0515
+      ],
+      "size": [
+        0.2574,
+        0.2757,
+        0.0551
+      ]
+    },
+    {
+      "slug": "subclavius",
+      "triangles": 1588,
+      "center": [
+        0.0,
+        1.3988,
+        0.018
+      ],
+      "size": [
+        0.2033,
+        0.0277,
+        0.0616
+      ]
+    },
+    {
+      "slug": "subscapularis",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.3348,
+        -0.0538
+      ],
+      "size": [
+        0.3403,
+        0.1145,
+        0.105
+      ]
+    },
+    {
+      "slug": "supraspinatus",
+      "triangles": 2860,
+      "center": [
+        -0.0,
+        1.3949,
+        -0.0535
+      ],
+      "size": [
+        0.3896,
+        0.0328,
+        0.0848
+      ]
+    },
+    {
+      "slug": "tensor-fasciae-latae",
+      "triangles": 3724,
+      "center": [
+        0.0,
+        0.8838,
+        0.0304
+      ],
+      "size": [
+        0.3042,
+        0.1615,
+        0.0352
+      ]
+    },
+    {
+      "slug": "teres-major",
+      "triangles": 3012,
+      "center": [
+        -0.0,
+        1.2987,
+        -0.0587
+      ],
+      "size": [
+        0.3778,
+        0.0861,
+        0.0827
+      ]
+    },
+    {
+      "slug": "teres-minor",
+      "triangles": 3044,
+      "center": [
+        -0.0,
+        1.3395,
+        -0.0593
+      ],
+      "size": [
+        0.3945,
+        0.0895,
+        0.0759
+      ]
+    },
+    {
+      "slug": "tibialis-anterior",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        0.2265,
+        0.0013
+      ],
+      "size": [
+        0.2349,
+        0.3684,
+        0.0723
+      ]
+    },
+    {
+      "slug": "tibialis-posterior",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.2105,
+        -0.0177
+      ],
+      "size": [
+        0.2159,
+        0.3431,
+        0.0819
+      ]
+    },
+    {
+      "slug": "transversus-abdominis",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.0513,
+        0.0206
+      ],
+      "size": [
+        0.2647,
+        0.4198,
+        0.1666
+      ]
+    },
+    {
+      "slug": "trapezius",
+      "triangles": 4000,
+      "center": [
+        0.0,
+        1.3473,
+        -0.0648
+      ],
+      "size": [
+        0.3338,
+        0.4543,
+        0.1305
+      ]
+    },
+    {
+      "slug": "triceps-brachii",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        1.2264,
+        -0.0581
+      ],
+      "size": [
+        0.4729,
+        0.2785,
+        0.0551
+      ]
+    },
+    {
+      "slug": "vastus-intermedius",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        0.603,
+        0.0142
+      ],
+      "size": [
+        0.2658,
+        0.4083,
+        0.0476
+      ]
+    },
+    {
+      "slug": "vastus-lateralis",
+      "triangles": 3998,
+      "center": [
+        0.0,
+        0.6123,
+        0.0037
+      ],
+      "size": [
+        0.3178,
+        0.4575,
+        0.0791
+      ]
+    },
+    {
+      "slug": "vastus-medialis",
+      "triangles": 4000,
+      "center": [
+        -0.0,
+        0.5884,
+        0.0147
+      ],
+      "size": [
+        0.2078,
+        0.4071,
+        0.0683
+      ]
+    }
+  ]
+}

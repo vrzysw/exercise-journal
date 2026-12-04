@@ -1,4 +1,6 @@
 export { AccountMenu } from "./AccountMenu";
+export { NetworkNotice } from "./NetworkNotice";
+export { NETWORK_NOTICE_COOLDOWN_MS, shouldShowNetworkNotice } from "./network-notice";
 export {
   countRecords,
   describeJournalMode,
