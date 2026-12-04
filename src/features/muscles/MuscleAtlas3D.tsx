@@ -42,9 +42,12 @@ function hasWebGL(): boolean {
 export function MuscleAtlas3D({
   muscles,
   selectedSlug,
+  highlightSlugs = null,
 }: {
   muscles: readonly AtlasMuscleVM[];
   selectedSlug: string | null;
+  /** 整组高亮（按锻炼部位搜索）：不给镜头、不写 URL，只点亮这几块。 */
+  highlightSlugs?: readonly string[] | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -53,6 +56,7 @@ export function MuscleAtlas3D({
   const engineRef = useRef<AtlasEngine | null>(null);
   const hoverLabelRef = useRef<HTMLDivElement | null>(null);
   const selectedSlugRef = useRef<string | null>(selectedSlug);
+  const highlightSlugsRef = useRef<readonly string[] | null>(highlightSlugs);
   const selectRef = useRef<(slug: string | null) => void>(() => undefined);
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -76,6 +80,7 @@ export function MuscleAtlas3D({
   const hovered = hover ? muscleBySlug.get(hover.slug) ?? null : null;
 
   selectedSlugRef.current = selectedSlug;
+  highlightSlugsRef.current = highlightSlugs;
 
   const select = useCallback(
     (slug: string | null) => {
@@ -91,6 +96,12 @@ export function MuscleAtlas3D({
   useEffect(() => {
     const node = mountRef.current;
     if (!node || requested) return;
+    // 深链接例外：URL 已经指定了「看哪块肌肉 / 哪一组」，用户意图明确，
+    // 不必再等他滚到解剖台——否则 ?focus= 打开后停在「准备中」，像坏了。
+    if (selectedSlug || (highlightSlugs && highlightSlugs.length > 0)) {
+      setRequested(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -102,7 +113,7 @@ export function MuscleAtlas3D({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [requested]);
+  }, [requested, selectedSlug, highlightSlugs]);
 
   useEffect(() => {
     if (!requested) return;
@@ -167,7 +178,12 @@ export function MuscleAtlas3D({
           return;
         }
         engineRef.current = engine;
-        engine.setFocus(selectedSlugRef.current, { animate: false });
+        const initialHighlight = highlightSlugsRef.current;
+        if (initialHighlight && initialHighlight.length > 0) {
+          engine.setHighlight(initialHighlight);
+        } else {
+          engine.setFocus(selectedSlugRef.current, { animate: false });
+        }
       } catch (error: unknown) {
         if (cancelled) return;
         const message = error instanceof Error ? error.message : String(error);
@@ -184,10 +200,18 @@ export function MuscleAtlas3D({
     };
   }, [started]);
 
+  const highlightKey = highlightSlugs ? highlightSlugs.join(",") : "";
+
   useEffect(() => {
-    engineRef.current?.setFocus(selectedSlug, { animate: true });
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (highlightKey) {
+      engine.setHighlight(highlightKey.split(","));
+      return;
+    }
+    engine.setFocus(selectedSlug, { animate: true });
     if (selectedSlug) setView("front");
-  }, [selectedSlug]);
+  }, [selectedSlug, highlightKey]);
 
   useEffect(() => {
     engineRef.current?.setMode(mode);
@@ -226,7 +250,7 @@ export function MuscleAtlas3D({
     engineRef.current?.reset();
     setView("front");
     engineRef.current?.setAutoRotate(autoRotate);
-    if (selectedSlug) select(null);
+    if (selectedSlug || (highlightSlugs && highlightSlugs.length > 0)) select(null);
   };
 
   const moveHoverLabel = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -255,6 +279,7 @@ export function MuscleAtlas3D({
       data-atlas-3d-phase={phase}
       data-atlas-3d-mode={mode}
       data-atlas-3d-focus={selectedSlug ?? "none"}
+      data-atlas-3d-group={highlightKey ? String(highlightSlugs?.length ?? 0) : "none"}
       className={`relative isolate flex flex-col overflow-hidden border border-line bg-[radial-gradient(125%_95%_at_50%_0%,rgb(var(--surface-2))_0%,rgb(var(--surface))_46%,rgb(var(--bg))_100%)] ${
         fullscreen ? "h-screen" : ""
       }`}
@@ -455,7 +480,7 @@ export function MuscleAtlas3D({
         </p>
       </div>
 
-      {selectedSlug ? (
+      {selectedSlug || highlightKey ? (
         <button
           type="button"
           data-atlas-3d-clear

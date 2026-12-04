@@ -60,9 +60,11 @@ test.describe("肌肉图谱 /muscles/atlas", () => {
     const viewer = page.locator("[data-atlas-viewer]");
     await expect(viewer).toHaveAttribute("data-highlight", "back");
 
-    // 不用鼠标：从输入框 Tab 到视图器（中间可能有结果/详情链接）。
+    // 不用鼠标：从输入框 Tab 到视图器（中间可能有结果链接与三维台的控制按钮）。
+    // 3D 解剖台上线后多了「皮肤/透视/肌肉/自动旋转/全屏」几颗按钮，10 次不够；
+    // 上限放到 30 仍然能抓住「视图器被键盘困在角落」这类回归。
     let reachedViewer = false;
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       await page.keyboard.press("Tab");
       const isViewer = await viewer.evaluate((el) => el === document.activeElement);
       if (isViewer) {
@@ -70,7 +72,7 @@ test.describe("肌肉图谱 /muscles/atlas", () => {
         break;
       }
     }
-    expect(reachedViewer, "10 次 Tab 之内应该能走到三视图视图器").toBe(true);
+    expect(reachedViewer, "30 次 Tab 之内应该能走到三视图视图器").toBe(true);
 
     // 背面 → ← 切到侧面。
     await page.keyboard.press("ArrowLeft");

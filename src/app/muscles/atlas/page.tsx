@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "在可旋转的三维人体上查肌肉：皮肤、透视、肌肉三种看法，单块肌肉高亮，选中后联动动作与位置示意。",
 };
 
-type SearchParams = { focus?: string | string[] };
+type SearchParams = { focus?: string | string[]; group?: string | string[] };
 
 const MAX_TOP_EXERCISES = 3;
 
@@ -65,7 +65,18 @@ export default async function MuscleAtlasPage({
 
   // URL 是不可信输入：不匹配任何 slug 就当作没选（不 404）。
   const focus = typeof sp.focus === "string" ? sp.focus : "";
+  const groupParam = typeof sp.group === "string" ? sp.group : "";
+  // 用 id 查一遍既做校验又把类型收窄成 MuscleGroupId，非法值直接当没选。
+  const groupInfo = groupParam
+    ? MUSCLE_GROUPS.find((group) => group.id === groupParam) ?? null
+    : null;
+  const activeGroup = groupInfo?.id ?? null;
+  const groupMuscles = activeGroup
+    ? items.filter((item) => item.group === activeGroup)
+    : [];
+  const groupSlugs = groupMuscles.length > 0 ? groupMuscles.map((item) => item.slug) : null;
   const selected = focus ? items.find((item) => item.slug === focus) ?? null : null;
+  // 单块优先：同时带 ?group 和 ?focus 时以 ?focus 为准。
   const selectedSlug = selected?.slug ?? null;
 
   return (
@@ -81,9 +92,12 @@ export default async function MuscleAtlasPage({
       <div className="flex flex-wrap items-start justify-between gap-4 border-y border-line py-3">
         <p className="max-w-2xl text-[12px] leading-relaxed text-muted">
           共 <span className="text-ink">{items.length}</span> 块肌肉。
-          左上角搜索中文名 / 英文名 / 拉丁名 / 功能关键词；在三维解剖台上拖动旋转、滚轮缩放、
-          直接点肌肉就能选中。选中状态写在地址栏的 <span className="font-mono text-ink">?focus=</span>{" "}
-          里，三视图、信息卡和以后的动作 / 器械面板都读同一个 slug。
+          搜索框里输入中文名 / 英文名 / 拉丁名，或者直接输入锻炼部位（背、胸、腿、核心）；
+          部位会一次点亮整组，点具体肌肉再切到单块。在三维解剖台上拖动旋转、滚轮缩放、
+          直接点肌肉也能选中。选中状态写在地址栏的{" "}
+          <span className="font-mono text-ink">?focus=</span>（单块）或{" "}
+          <span className="font-mono text-ink">?group=</span>（整组）里，
+          三视图、信息卡和以后的动作 / 器械面板都读同一份状态。
         </p>
         <Link
           href={ROUTES.muscles}
@@ -93,7 +107,11 @@ export default async function MuscleAtlasPage({
         </Link>
       </div>
 
-      <MuscleSearch muscles={items} selectedSlug={selectedSlug} />
+      <MuscleSearch
+        muscles={items}
+        selectedSlug={selectedSlug}
+        selectedGroup={selected ? null : activeGroup}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
         <div className="order-2 flex flex-col gap-5 lg:order-1">
@@ -178,6 +196,51 @@ export default async function MuscleAtlasPage({
                   打开详情 → {selected.nameZh}
                 </Link>
               </div>
+            ) : groupInfo ? (
+              <div className="flex flex-col gap-4" data-muscle-group-info={groupInfo.id}>
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+                    Body Part · 整组高亮
+                  </p>
+                  <h2 className="mt-1 flex items-baseline gap-2 text-[26px] font-black leading-tight text-ink">
+                    {groupInfo.label}
+                    <span className="font-mono text-[12px] font-normal uppercase tracking-[0.12em] text-muted">
+                      {groupInfo.labelEn}
+                    </span>
+                  </h2>
+                  <p className="mt-1 text-[12px] leading-relaxed text-muted">
+                    三维人体上这一组 {groupMuscles.length} 块同时点亮；点下面任意一块，
+                    切到单块高亮并显示功能与主发力动作。
+                  </p>
+                </div>
+
+                <ul className="flex flex-col divide-y divide-line/70 border-y border-line/70">
+                  {groupMuscles.map((muscle) => (
+                    <li key={muscle.slug}>
+                      <Link
+                        href={`/muscles/atlas?focus=${encodeURIComponent(muscle.slug)}`}
+                        scroll={false}
+                        data-group-muscle={muscle.slug}
+                        className="flex items-baseline justify-between gap-3 px-1 py-2 hover:bg-surface"
+                      >
+                        <span className="min-w-0">
+                          <span className="text-[14px] text-ink">{muscle.nameZh}</span>
+                          <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                            {muscle.nameEn}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px] text-muted">
+                          {LAYER_LABELS[muscle.layer]}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="text-[11px] leading-relaxed text-muted">
+                  想回到全身：点搜索区的「全部」，或按三维解剖台左下角的「清除选中」。
+                </p>
+              </div>
             ) : (
               <div className="flex flex-col gap-3">
                 <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
@@ -187,7 +250,8 @@ export default async function MuscleAtlasPage({
                   搜一块肌肉，或者直接在三维人体上点它。
                 </p>
                 <p className="text-[12px] leading-relaxed text-muted">
-                  选中后这里会显示：身体部位、肌群、层次、主要功能，以及主发力动作前 3 条。
+                  直接输入部位（背 / 胸 / 腿 / 核心）会整组点亮；
+                  选中单块后这里显示：身体部位、肌群、层次、主要功能，以及主发力动作前 3 条。
                 </p>
               </div>
             )}
@@ -216,13 +280,22 @@ export default async function MuscleAtlasPage({
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-              3D · {selected ? `${selected.nameZh}（单块高亮）` : "整个人体 · 点肌肉选中"}
+              3D ·{" "}
+              {selected
+                ? `${selected.nameZh}（单块高亮）`
+                : groupInfo
+                  ? `${groupInfo.label} · ${groupMuscles.length} 块（整组高亮）`
+                  : "整个人体 · 点肌肉选中"}
             </h2>
             <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               Z-Anatomy · CC BY-SA 4.0
             </p>
           </div>
-          <MuscleAtlas3D muscles={items} selectedSlug={selectedSlug} />
+          <MuscleAtlas3D
+            muscles={items}
+            selectedSlug={selectedSlug}
+            highlightSlugs={selectedSlug ? null : groupSlugs}
+          />
           <p className="text-[11px] leading-relaxed text-muted">
             60 块浅层肌肉 + 完整体表，共约 30.7 万三角面，Draco 压缩后 1.25 MB。
             皮肤模式看外观，透视模式把皮肤降到半透明，肌肉模式只看肌肉层；

@@ -48,6 +48,8 @@ interface EngineOptions {
 
 export interface AtlasEngine {
   setFocus: (slug: string | null, options?: { animate?: boolean }) => void;
+  /** 不换镜头，只把一组肌肉换成高亮材质（按锻炼部位搜索时用）。 */
+  setHighlight: (slugs: readonly string[] | null) => void;
   setMode: (mode: AtlasMode) => void;
   setView: (view: AtlasViewName) => void;
   reset: () => void;
@@ -450,6 +452,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
 
   let mode: AtlasMode = "skin";
   let focusSlug: string | null = null;
+  let highlightSlugs: Set<string> | null = null;
   let hoverSlug: string | null = null;
   let autoRotate = !reducedMotion;
   let ghost = 0; // 0 = 皮肤不透明，1 = 皮肤几乎透明
@@ -539,10 +542,12 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
   };
 
   const applyMaterials = () => {
+    const hasSelection = Boolean(focusSlug) || Boolean(highlightSlugs);
     for (const [slug, meshes] of muscleMeshes) {
       let material: THREE.Material = muscleMaterial;
-      if (focusSlug && slug === focusSlug) material = accentMaterial;
-      else if (focusSlug) material = dimMaterial;
+      const highlighted = highlightSlugs ? highlightSlugs.has(slug) : slug === focusSlug;
+      if (highlighted) material = accentMaterial;
+      else if (hasSelection) material = dimMaterial;
       else if (hoverSlug && slug === hoverSlug) material = hoverMaterial;
       for (const mesh of meshes) mesh.material = material;
     }
@@ -813,9 +818,19 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
       // 先记下 slug 再刷材质：applyMaterials 读的是 focusSlug，
       // 顺序反了就会出现「镜头对着它、身上却不亮」。
       focusSlug = slug;
+      highlightSlugs = slug ? new Set([slug]) : null;
       if (slug && mode === "skin") setModeInternal("xray", true);
       applyMaterials();
       focusOn(slug, focusOptions?.animate ?? true);
+    },
+    setHighlight(slugs) {
+      // 整组高亮（按锻炼部位搜出来的那几块）：不改镜头，只换材质。
+      const next = slugs && slugs.length ? new Set(slugs) : null;
+      highlightSlugs = next;
+      focusSlug = null;
+      if (next && mode === "skin") setModeInternal("xray", true);
+      applyMaterials();
+      if (!next) resetCamera(true);
     },
     setMode(next) {
       setModeInternal(next, false);
@@ -849,6 +864,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     },
     reset() {
       focusSlug = null;
+      highlightSlugs = null;
       hoverSlug = null;
       applyMaterials();
       resetCamera(true);
