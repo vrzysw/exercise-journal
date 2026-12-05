@@ -25,6 +25,7 @@ export const ATLAS_DRACO_PATH = "/models/draco/";
 
 export const BODY_NODE_NAMES = [
   "BodySurface",
+  "BodyBriefs",
   "BodyNails",
   "BodyHair",
   "EyeSclera",
@@ -58,6 +59,12 @@ export interface AtlasEngine {
   project: (slug: string) => { x: number; y: number; visible: boolean } | null;
   /** 某块肌肉的世界包围盒（以后挂点、放大镜、器械锚点用）。 */
   getBounds: (slug: string) => { center: [number, number, number]; size: [number, number, number] } | null;
+  /** 模型里有哪些骨骼（"thigh-l" 这类归一化名字）。 */
+  listBones: () => string[];
+  /** 按骨骼名给一组欧拉角（弧度，XYZ），做姿势演示/动作回放。 */
+  setPose: (pose: Record<string, [number, number, number]>) => void;
+  /** 回到绑定姿势（A-pose）。 */
+  clearPose: () => void;
   resize: () => void;
   dispose: () => void;
 }
@@ -244,6 +251,9 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     envMapIntensity: 0.85,
     transparent: true,
     opacity: 1,
+    // 这套网格的三角形绕序是反的（GLB 自带的材质是 doubleSided）：只画正面会把
+    // 整个人剔除掉、只剩内侧壳，看起来就是一张平的米色剪影。
+    side: THREE.DoubleSide,
   });
   addSkinDetail(skinMaterial);
 
@@ -261,6 +271,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     clearcoatRoughness: 0.45,
     transparent: true,
     opacity: 1,
+    side: THREE.DoubleSide,
   });
   const hairMaterial = new THREE.MeshStandardMaterial({
     color: 0x241812,
@@ -268,6 +279,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     metalness: 0,
     transparent: true,
     opacity: 1,
+    side: THREE.DoubleSide,
   });
   const scleraMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xf0ebe3,
@@ -320,9 +332,20 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     envMapIntensity: 0.35,
   });
 
+  const briefsMaterial = new THREE.MeshStandardMaterial({
+    // 中性化用的一条运动短裤：深灰蓝，和皮肤明确区分，读作衣物而不是身体。
+    color: 0x2f3a45,
+    roughness: 0.88,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 1,
+    side: THREE.DoubleSide,
+  });
+
   const customMaterials = [
     skinMaterial,
     innerSkinMaterial,
+    briefsMaterial,
     nailMaterial,
     hairMaterial,
     scleraMaterial,
@@ -335,6 +358,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
 
   const bodyMaterials: Record<BodyNodeName, THREE.Material> = {
     BodySurface: skinMaterial,
+    BodyBriefs: briefsMaterial,
     BodyNails: nailMaterial,
     BodyHair: hairMaterial,
     EyeSclera: scleraMaterial,
@@ -372,6 +396,20 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
   const muscleMeshes = new Map<string, THREE.Mesh[]>();
   let triangleCount = 0;
 
+  // 骨架：v3 模型带 22 根骨骼，后续「选中动作 → 演示标准动作」就靠它。
+  const bones = new Map<string, THREE.Bone>();
+  const restPose = new Map<string, THREE.Quaternion>();
+  root.traverse((object) => {
+    if (!object.name) return;
+    const bone = object as THREE.Bone;
+    if (!bone.isBone) return;
+    // 骨骼名的大小写/点/下划线/连字符都不可靠：glTF 里是 `thigh.l`，
+    // three 的 GLTFLoader sanitize 之后变成 `thighl`。统一压成小写字母数字。
+    const key = object.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    bones.set(key, bone);
+    restPose.set(key, bone.quaternion.clone());
+  });
+
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -379,7 +417,10 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     const count = geometry.index ? geometry.index.count : geometry.attributes.position?.count ?? 0;
     triangleCount += count / 3;
 
-    const bodyName = BODY_NODE_NAMES.find((name) => mesh.name === name || mesh.name.startsWith(`${name}_`));
+    // glTF 导出后节点名常带 `.001` / `_1` / `001` 后缀（导出器会把点去掉，
+    // 变成 `BodyBriefs001`），先归一化再匹配，否则它会被当成一块肌肉。
+    const normalizedName = mesh.name.replace(/[._-]?\d+$/, "");
+    const bodyName = BODY_NODE_NAMES.find((name) => normalizedName === name);
     if (bodyName) {
       mesh.material = bodyMaterials[bodyName];
       mesh.castShadow = bodyName === "BodySurface" || bodyName === "BodyHair";
@@ -390,7 +431,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     }
 
     // 肌肉节点的名字就是 slug；glTF 里偶尔会带 `_1` 这类后缀，统一去掉。
-    const slug = mesh.name.replace(/_\d+$/, "");
+    const slug = mesh.name.replace(/[._-]?\d+$/, "");
     if (!slug) return;
     mesh.material = muscleMaterial;
     mesh.castShadow = false;
@@ -446,7 +487,22 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     return box;
   };
 
-  const bodyBounds = new THREE.Box3().setFromObject(root.getObjectByName("BodySurface") ?? root);
+  // 用皮肤几何体自己的包围盒，而不是 setFromObject：带骨架后 root 的
+  // 包围盒会把骨骼节点算进去（v3 上读到 3.4m，是人体高度的两倍），
+  // 相机因此被拉远、整个人缩在画布中间。
+  const bodyBounds = new THREE.Box3();
+  let hasBodyBounds = false;
+  for (const mesh of bodyMeshes.get("BodySurface") ?? []) {
+    const geometry = mesh.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (geometry.boundingBox) {
+      bodyBounds.union(geometry.boundingBox);
+      hasBodyBounds = true;
+    }
+  }
+  if (!hasBodyBounds) {
+    bodyBounds.setFromObject(root.getObjectByName("BodySurface") ?? root);
+  }
   const bodyHeight = Math.max(bodyBounds.max.y - bodyBounds.min.y, 1);
   const bodyCenterY = (bodyBounds.max.y + bodyBounds.min.y) / 2;
 
@@ -765,6 +821,10 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
       hairMaterial.transparent = hairOpacity < 0.985;
       nailMaterial.opacity = opacity;
       nailMaterial.transparent = skinMaterial.transparent;
+      // 短裤跟着外壳一起淡出，否则透视/肌肉档会留下一圈深色箍。
+      const briefsOpacity = 1 - ghost * 0.94;
+      briefsMaterial.opacity = briefsOpacity;
+      briefsMaterial.transparent = briefsOpacity < 0.985;
       for (const mesh of bodySurfaceMeshes) {
         mesh.castShadow = ghost < 0.5;
         mesh.receiveShadow = ghost < 0.5;
@@ -893,6 +953,32 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
         center: [center.x, center.y, center.z],
         size: [size.x, size.y, size.z],
       };
+    },
+    listBones() {
+      return [...bones.keys()];
+    },
+    setPose(pose) {
+      const euler = new THREE.Euler();
+      let applied = 0;
+      for (const [name, angles] of Object.entries(pose)) {
+        const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const bone = bones.get(key);
+        const rest = restPose.get(key);
+        if (!bone || !rest) continue;
+        euler.set(angles[0], angles[1], angles[2], "XYZ");
+        bone.quaternion.copy(rest).multiply(new THREE.Quaternion().setFromEuler(euler));
+        applied += 1;
+      }
+      renderer.domElement.dataset.atlasPose = `${applied}/${Object.keys(pose).length}|${[...bones.keys()].join(",")}`;
+      // 蒙皮矩阵要在渲染前更新，否则第一帧还是旧姿势。
+      root.updateMatrixWorld(true);
+    },
+    clearPose() {
+      for (const [key, bone] of bones) {
+        const rest = restPose.get(key);
+        if (rest) bone.quaternion.copy(rest);
+      }
+      root.updateMatrixWorld(true);
     },
     resize,
     dispose() {

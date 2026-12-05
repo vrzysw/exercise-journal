@@ -169,58 +169,88 @@ def decimate(obj, max_tris):
 # ---------------------------------------------------------------------------
 
 NEUTRAL_OBJECTS = ("Urogenital region.l", "Urogenital region.r")
-# Front of the anterior thigh is y=-0.0797; the genital patches reach y=-0.1109.
-# Clamping at -0.072 tucks them behind the thigh/inguinal plane, and the
-# smoothing pass keeps the seam from folding into a visible ridge.
-NEUTRAL_FRONT_Y = -0.072
+NEUTRAL_GROUP = "ATLAS_GENITAL"
 
 
 def neutralise_body(objects):
-    """Flatten the genital skin patches into the pelvis (no protrusion)."""
-    touched = 0
+    """Tag the urogenital skin patches so they can be removed after the join.
+
+    Deleting them before the join rips each patch out of its own shell; the cut
+    has to happen on the welded body surface, where the patches share vertices
+    with the surrounding skin (see neutral_cut_lid).
+    """
+    count = 0
     for obj in objects:
         if obj.name not in NEUTRAL_OBJECTS:
             continue
-        mesh = obj.data
-        if mesh.users > 1:
-            obj.data = mesh = mesh.copy()
-        mw = obj.matrix_world
-        inv = mw.inverted()
-        clamped = []
-        for vertex in mesh.vertices:
-            world = mw @ vertex.co
-            if world.y < NEUTRAL_FRONT_Y:
-                world.y = NEUTRAL_FRONT_Y
-                vertex.co = inv @ world
-                clamped.append(vertex.index)
-        if not clamped:
-            continue
-        # Relax the clamped band so the flat front blends into the rest.
-        neighbours = [[] for _ in mesh.vertices]
-        for edge in mesh.edges:
-            a, b = edge.vertices
-            neighbours[a].append(b)
-            neighbours[b].append(a)
-        target = set(clamped)
-        for _ in range(4):
-            moved = {}
-            for index in target:
-                ring = neighbours[index]
-                if not ring:
-                    continue
-                avg = Vector((0.0, 0.0, 0.0))
-                for other in ring:
-                    avg += mesh.vertices[other].co
-                avg /= len(ring)
-                moved[index] = mesh.vertices[index].co.lerp(avg, 0.55)
-            for index, co in moved.items():
-                mesh.vertices[index].co = co
-        mesh.update()
-        touched += 1
-        print(f"  neutralised {obj.name}: {len(clamped)} vertices clamped")
-    if not touched:
+        group = obj.vertex_groups.get(NEUTRAL_GROUP) or obj.vertex_groups.new(
+            name=NEUTRAL_GROUP
+        )
+        group.add([vertex.index for vertex in obj.data.vertices], 1.0, "REPLACE")
+        count += 1
+    if not count:
         print("  ! neutral: no urogenital patches found", file=sys.stderr)
-    return touched
+    else:
+        print(f"  neutral: tagged {count} urogenital patches")
+    return count
+
+
+def neutral_cut_lid(joined, subdiv=2, smooth_iterations=12):
+    """Retired: geometric genital removal on this 242-patch shell always tore.
+
+    Kept as a no-op so old calls stay harmless; the neutral body is now made by
+    covering the pelvis with a garment-shaped shell (make_briefs), which is
+    watertight, contour-safe and never punches holes in the skin.
+    """
+    return
+
+
+def make_briefs(name="BodyBriefs"):
+    """A closed, smoothly-shaded briefs shell around the pelvis.
+
+    Built as stacked elliptical rings so the silhouette follows hips → waist
+    instead of looking like a sphere stuck on the body. It fully contains the
+    urogenital patches, so no genital geometry is visible in any camera angle.
+    """
+    profile = [
+        (0.655, 0.150, 0.112),
+        (0.700, 0.160, 0.120),
+        (0.760, 0.168, 0.127),
+        (0.820, 0.168, 0.126),
+        (0.870, 0.157, 0.119),
+        (0.905, 0.143, 0.110),
+    ]
+    segments = 64
+    bm = bmesh.new()
+    rings = []
+    for z, rx, ry in profile:
+        ring = []
+        for index in range(segments):
+            angle = 2.0 * math.pi * index / segments
+            ring.append(
+                bm.verts.new((math.cos(angle) * rx, math.sin(angle) * ry - 0.008, z))
+            )
+        rings.append(ring)
+    bm.verts.ensure_lookup_table()
+    for lower, upper in zip(rings, rings[1:]):
+        for index in range(segments):
+            nxt = (index + 1) % segments
+            bm.faces.new((lower[index], lower[nxt], upper[nxt], upper[index]))
+    bottom = bm.verts.new((0.0, -0.008, profile[0][0] - 0.012))
+    top = bm.verts.new((0.0, -0.008, profile[-1][0] + 0.008))
+    for index in range(segments):
+        nxt = (index + 1) % segments
+        bm.faces.new((rings[0][nxt], rings[0][index], bottom))
+        bm.faces.new((rings[-1][index], rings[-1][nxt], top))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
 
 
 # ---------------------------------------------------------------------------
@@ -329,14 +359,109 @@ def rigid_soft_weights(obj, rig, segments, keep=2):
             groups[name].add([vertex.index], weight / total, "REPLACE")
 
 
-def parent_skin(meshes, rig):
-    """Blender's bone-heat weights — good for the continuous body shell."""
+def parent_skin(meshes, rig, segments=None):
+    """Blender's bone-heat weights, then repair and smooth the shell's weights.
+
+    Bone heat fails on a few bones of this 242-patch shell ("Bone Heat
+    Weighting: failed to find solution for one or more bones"): those vertices
+    keep no weight, stay at rest while their neighbours move, and the posed
+    body tears.  Repair them with distance-blended weights (three nearest
+    bones), then smooth the whole field so the repaired patch does not form a
+    hard seam against heat-weighted neighbours.
+    """
     bpy.ops.object.select_all(action="DESELECT")
     for obj in meshes:
         obj.select_set(True)
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+
+    if segments:
+        for obj in meshes:
+            patched = fill_unweighted(obj, segments)
+            normalize_weights(obj)
+            smooth_weights(obj, iterations=6)
+            normalize_weights(obj)
+            print(f"  skin: {obj.name} repaired {patched} unweighted vertices")
+
+
+def _distances(world, segments):
+    return sorted(
+        ((point_segment_distance(world, head, tail), name) for name, head, tail in segments),
+        key=lambda item: item[0],
+    )
+
+
+def fill_unweighted(obj, segments, keep=3):
+    """Give every zero-weight vertex distance-blended weights from nearby bones."""
+    mesh = obj.data
+    mw = obj.matrix_world
+    groups = {
+        name: obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)
+        for name, _head, _tail in segments
+    }
+    patched = 0
+    for vertex in mesh.vertices:
+        if sum(membership.weight for membership in vertex.groups) > 1e-5:
+            continue
+        nearest = _distances(mw @ vertex.co, segments)[:keep]
+        weights = [(name, 1.0 / (dist ** 4 + 1e-6)) for dist, name in nearest]
+        total = sum(weight for _name, weight in weights)
+        for name, weight in weights:
+            groups[name].add([vertex.index], weight / total, "REPLACE")
+        patched += 1
+    return patched
+
+
+def normalize_weights(obj):
+    for vertex in obj.data.vertices:
+        total = sum(membership.weight for membership in vertex.groups)
+        if total <= 1e-5 or abs(total - 1.0) < 1e-4:
+            continue
+        for membership in vertex.groups:
+            group = obj.vertex_groups[membership.group]
+            group.add([vertex.index], membership.weight / total, "REPLACE")
+
+
+def smooth_weights(obj, iterations=6, factor=0.5):
+    """Laplacian smoothing of the weight field across mesh edges."""
+    mesh = obj.data
+    count = len(mesh.vertices)
+    if not count:
+        return
+    names = [group.name for group in obj.vertex_groups]
+    index_of = {name: i for i, name in enumerate(names)}
+    weights = [[0.0] * len(names) for _ in range(count)]
+    for vertex in mesh.vertices:
+        row = weights[vertex.index]
+        for membership in vertex.groups:
+            row[index_of[obj.vertex_groups[membership.group].name]] = membership.weight
+
+    neighbours = [[] for _ in range(count)]
+    for edge in mesh.edges:
+        a, b = edge.vertices
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+
+    for _ in range(iterations):
+        updated = [row[:] for row in weights]
+        for index, row in enumerate(weights):
+            near = neighbours[index]
+            if not near:
+                continue
+            for slot in range(len(row)):
+                average = sum(weights[other][slot] for other in near) / len(near)
+                updated[index][slot] = row[slot] * (1.0 - factor) + average * factor
+        weights = updated
+
+    for name, slot in index_of.items():
+        group = obj.vertex_groups[name]
+        for vertex in mesh.vertices:
+            weight = weights[vertex.index][slot]
+            if weight > 1e-4:
+                group.add([vertex.index], weight, "REPLACE")
+            else:
+                group.remove([vertex.index])
 
 
 def parent_rigid(meshes, rig):
@@ -401,6 +526,7 @@ def export(args):
         "hair": make_material("HAIR", (0.030, 0.021, 0.016), 0.62),
         "sclera": make_material("SCLERA", (0.780, 0.750, 0.720), 0.28),
         "iris": make_material("IRIS", (0.090, 0.045, 0.025), 0.22),
+        "brief": make_material("BRIEF", (0.075, 0.092, 0.115), 0.86),
     }
 
     exported = []
@@ -448,12 +574,14 @@ def export(args):
             f"sclera={len(sclera)} iris={len(iris)}"
         )
 
-        def build(parts, name, mat, weld_dist=0.0, max_tris=0, kind="body"):
+        def build(parts, name, mat, weld_dist=0.0, max_tris=0, kind="body", neutral=False):
             joined = join_objects(parts, name)
             if joined is None:
                 return None
             if weld_dist:
                 weld(joined, weld_dist)
+            if neutral:
+                neutral_cut_lid(joined)
             tris = decimate(joined, max_tris) if max_tris else tri_count(joined)
             set_single_material(joined, mat)
             joined["atlasKind"] = kind
@@ -463,7 +591,16 @@ def export(args):
             body[name] = {"triangles": tris, "center": center, "size": size}
             return joined
 
-        build(skin, "BodySurface", mats["skin"], weld_dist=0.0006, max_tris=args.body_tris)
+        build(
+            skin,
+            "BodySurface",
+            mats["skin"],
+            weld_dist=0.0006,
+            max_tris=args.body_tris,
+        )
+        if args.neutral:
+            briefs = make_briefs()
+            build([briefs], "BodyBriefs", mats["brief"], weld_dist=0.0)
         build(nails, "BodyNails", mats["nail"], weld_dist=0.0002)
         build(hair, "BodyHair", mats["hair"], weld_dist=0.0)
         build(sclera, "EyeSclera", mats["sclera"], weld_dist=0.0001)
@@ -482,7 +619,7 @@ def export(args):
         rig = build_armature()
         segments = bone_segments(rig)
         print("  skinning body shell (auto weights)…")
-        parent_skin(body_meshes, rig)
+        parent_skin(body_meshes, rig, segments)
         if muscles:
             print("  skinning muscles (distance blend)…")
             parent_rigid(muscles, rig)
@@ -523,6 +660,10 @@ def export(args):
         export_skins=bool(args.rig),
         export_morph=False,
         export_def_bones=False,
+        # Z-Anatomy 自带 COLOR_0/COLOR_1，带出来会让 three 打开 vertexColors，
+        # 皮肤被顶点色乘成一片扁平土色（v3 第一版就是这个 bug）。
+        export_vertex_color="NONE",
+        export_all_vertex_colors=False,
     )
     if not args.no_draco:
         export_kwargs.update(

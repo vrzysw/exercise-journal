@@ -41,7 +41,9 @@ export function matchGroupQueries(rawQuery: string): MuscleGroupId[] {
       if (!normalized) continue;
       if (normalized === query) best = Math.max(best, 100);
       else if (normalized.startsWith(query)) best = Math.max(best, 80);
-      else if (query.includes(normalized)) best = Math.max(best, 70);
+      // 单字别名（「背」「胸」「腿」）只在整词相等时算命中；
+      // 否则「背阔」会被「背」抢走，整组高亮盖掉用户真正想选的那块肌肉。
+      else if (normalized.length >= 2 && query.includes(normalized)) best = Math.max(best, 70);
       else if (normalized.includes(query) && query.length >= 2) best = Math.max(best, 50);
     }
     if (best > 0) scored.push({ id: group.id, score: best });
@@ -164,6 +166,9 @@ export function MuscleSearch({
   const groupCount = (group: MuscleGroupId) =>
     muscles.filter((muscle) => muscle.group === group).length;
 
+  const safeActiveIndex =
+    results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       if (!results.length) return;
@@ -179,7 +184,22 @@ export function MuscleSearch({
     }
     if (event.key === "Enter") {
       // 只输了一个部位（如「背」）而没挑具体肌肉时，Enter 直接整组高亮。
-      const target = results[activeIndex];
+      // 判据是「没有哪块肌肉的名字正好等于输入」：这样「背」= 整组，
+      // 「背阔肌」= 单块，不会因为模糊匹配把部位查杀成第一块肌肉。
+      const normalizedQuery = normalizeMuscleQuery(query);
+      const exactMuscle = results.find(
+        (muscle) =>
+          normalizeMuscleQuery(muscle.nameZh) === normalizedQuery ||
+          normalizeMuscleQuery(muscle.nameEn) === normalizedQuery ||
+          normalizeMuscleQuery(muscle.latinName ?? "") === normalizedQuery,
+      );
+      const groupOnly = groupMatches.length > 0 && !exactMuscle;
+      if (groupOnly) {
+        event.preventDefault();
+        chooseGroup(groupMatches[0]);
+        return;
+      }
+      const target = results[safeActiveIndex];
       if (target) {
         event.preventDefault();
         choose(target);
@@ -195,9 +215,6 @@ export function MuscleSearch({
       setQuery("");
     }
   };
-
-  const safeActiveIndex =
-    results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
 
   return (
     <div

@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * M9-9 / M9-11：三维解剖台的三条硬约束。
+ * M9-9 / M9-11 / M9-13：三维解剖台的硬约束。
  *
  * 1. **进视口才下载**：手机首屏不该为一个 MB 级的模型付流量；
  * 2. **没有 WebGL 也要活**：给一句人话，而不是白屏 + 控制台红字；
- * 3. **选中的 slug 只有一个来源**：URL 的 `?focus=`，模式/视角按钮不能把它冲掉。
+ * 3. **选中的 slug 只有一个来源**：URL 的 `?focus=`，模式/视角按钮不能把它冲掉；
+ * 4. **部位 = 整组**：输入「背」回车要整组点亮，点 chip 同理；
+ * 5. **骨架动作**：动作按钮只切姿势，不能动选中状态。
  */
 
 test("手机首屏不下载模型，滚到解剖台才请求一次", async ({ page }) => {
@@ -71,4 +73,33 @@ test("选中走 URL，切模式不丢选中", async ({ page }) => {
   await page.locator("[data-atlas-3d-clear]").click();
   await expect(page).toHaveURL(/\/muscles\/atlas$/);
   await expect(stage).toHaveAttribute("data-atlas-3d-focus", "none");
+});
+
+test("输入锻炼部位回车，整组一起高亮", async ({ page }) => {
+  await page.goto("/muscles/atlas");
+  const search = page.locator('input[placeholder*="肌肉名"]');
+  await search.click();
+  await search.type("背", { delay: 60 });
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(/\?group=back/);
+  const stage = page.locator("[data-atlas-3d]");
+  await expect(stage).toHaveAttribute("data-atlas-3d-phase", "ready", { timeout: 45_000 });
+  await expect(stage).toHaveAttribute("data-atlas-3d-focus", "none");
+  expect(Number(await stage.getAttribute("data-atlas-3d-group"))).toBeGreaterThan(3);
+});
+
+test("部位 chip 与骨架动作开关都能用", async ({ page }) => {
+  await page.goto("/muscles/atlas");
+  await page.locator('[data-muscle-group="chest"]').click();
+  await expect(page).toHaveURL(/\?group=chest/);
+  const stage = page.locator("[data-atlas-3d]");
+  await expect(stage).toHaveAttribute("data-atlas-3d-phase", "ready", { timeout: 45_000 });
+  expect(Number(await stage.getAttribute("data-atlas-3d-group"))).toBeGreaterThan(3);
+
+  await expect(stage).toHaveAttribute("data-atlas-3d-pose", "rest");
+  await page.locator("[data-atlas-3d-pose-button]").click();
+  await expect(stage).toHaveAttribute("data-atlas-3d-pose", "demo");
+  await page.locator("[data-atlas-3d-pose-button]").click();
+  await expect(stage).toHaveAttribute("data-atlas-3d-pose", "rest");
 });

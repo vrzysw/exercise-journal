@@ -154,6 +154,11 @@ create index if not exists workout_sets_owner_exercise_idx
 | 动作历史（`x-bench-press`） | `Seq Scan on workout_sets`，`rows=3000`，`Rows Removed by Filter: 6` | 1.3 ms | **不证明索引缺失**：压测数据全部落在这一个动作上，选择率≈100%，顺序扫才是对的 |
 | 进度汇总 group by | `Hash Join` + `Sort` + `GroupAggregate` | 19.7 ms | 同上；等真实数据里动作分散、组次上万时，`(owner_id, exercise_id)` 才会被规划器选中 |
 
+**索引存在性已复核（2026-12-05，`verify-phase3.sql`）：**
+
+- `pg_proc` 5 行：`clear_journal`、`exercise_records(p_exercise_id text, p_today date)`、`exercise_summary(p_today date)`、`save_routine(p_routine jsonb, p_items jsonb)`、`save_workout(p_workout jsonb, p_sets jsonb)`；
+- `pg_indexes` 2 行：`workout_sets_owner_exercise_idx (owner_id, exercise_id)` 与 `workout_sets_pkey (owner_id, workout_id, position)`。
+
 所以 §9 的结论要说得更准确：
 
 - 列表类索引**已由计划证实**（走了 `workouts_owner_date_idx`，且没有额外排序）；

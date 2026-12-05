@@ -196,7 +196,7 @@
 - [x] **M6-8 EXPLAIN 复核与索引决策** — 只加被证明需要的索引。
   - 做法：用户跑 `pg_indexes` + 三条 EXPLAIN；本鱼读计划后决定加不加索引。
   - 实测（2026-12-04）：索引清单 9 条 + **三条 EXPLAIN 计划已回**：列表页走 `Index Scan using workouts_owner_date_idx`（4.8 ms、无 Sort）；动作历史与进度汇总都是 `Seq Scan on workout_sets`（3000 行里 2994 行命中、`Rows Removed by Filter: 6`）——**压测数据全落在同一个 exercise_id，选择率≈100%，顺序扫才是对的，不能据此说索引没建/没被用**。
-  - 结论：列表索引已由计划证实；`workout_sets` 的 `exercise_id` **没有前缀索引**（结构事实）——动作历史/进度汇总都按 `owner_id + exercise_id` 过滤。补 `0004_phase3_indexes.sql`：`workout_sets_owner_exercise_idx (owner_id, exercise_id)`；索引是否真的建上，用 `supabase/verify-phase3.sql` 的 `pg_indexes` 结果确认。
+  - 结论：列表索引已由计划证实；`workout_sets` 的 `exercise_id` **没有前缀索引**（结构事实）——动作历史/进度汇总都按 `owner_id + exercise_id` 过滤。补 `0004_phase3_indexes.sql`：`workout_sets_owner_exercise_idx (owner_id, exercise_id)`。**2026-12-05 已复核**：`verify-phase3.sql` 返回 5 个函数 + 2 条索引，`workout_sets_owner_exercise_idx` 确认存在。
   - 诚实边界：这批数据证明不了新索引会被选中（全命中同一动作）；等真实数据动作分散、组次上万后再跑一次 `explain-2-history.sql` 复核。写进 docs/30 §9。
   - 边界遵守：1000 条以下不因「看起来会慢」加索引；新索引只服务读，不改变 RLS。
 
@@ -366,14 +366,18 @@
 
 ### M10 收尾（交接）
 
-- [ ] **M10-1 全量体检** — `verify` → `build` → `check:budget` → `npx playwright test` → `npm run bench`（只读档）；读数与 M5-0 基线并列。
-  - 验收：全绿；任何一项退步都要写原因。
+- [x] **M10-1 全量体检** — `verify` → `build` → `check:budget` → `npx playwright test` → `npm run bench`（只读档）；读数与 M5-0 基线并列。
+  - 实测（2026-12-05）：`verify` 绿 **621 passed / 59 files**；`build` 绿（共享 **101.0 kB**、最大路由 **218.8 kB**）；`check:budget` 绿（外链 0、GLB **1.53 MB**）；`npx playwright test` **98 passed / 5 skipped（2.7 m，exit 0）**；bench 只读档见 [docs/30](30-bench.md)（S1–S8，1000 档）。
+  - 与基线对比：单测 507→621（+114）；e2e 84→98（+14）；共享 JS 103→101 kB；最大路由 210.4→218.8 kB（3D 路由与图谱页，仍在 240 内）。
+  - 偏差：`npm run bench` 不是单条命令，实际用 `bench:load`（需 `.env.bench.local`）；本轮已清空压测数据，复跑要先 seed。
 
-- [ ] **M10-2 文档收口** — 新建 `docs/31-phase3-summary.md`（做到哪/读数/九个坑/下一步）；README 进度表更新；docs/17 重排（把阶段三做掉的移出）；docs/24 补外链预算；docs/15 补本轮手工清单。
+- [x] **M10-2 文档收口** — 新建 `docs/31-phase3-summary.md`（做到哪/读数/九个坑/下一步）；README 进度表更新；docs/17 重排（把阶段三做掉的移出）；docs/24 补外链预算；docs/15 补本轮手工清单。
+  - 实测：`docs/31` 已写（五条线/总账/九坑/欠账/验收 14 条/接手路径）；README 命令表加 `bench:*`、进度表补 M5–M10 六行并改掉「未挂登录」的过期段；`docs/17` #37 改已完成、新增 #39–#42；`docs/24` 补外链脚本与 GLB 预算；`docs/15` 补三条手工操作。
   - 验收：只看 docs 能接手；过期数字全部改掉。
 
-- [ ] **M10-3 交接验收** — 按 docs/27 §9 的总验收表逐条打勾；未达标的写「差在哪、何时补」。
-  - 验收：14 条全勾或有明确欠账。
+- [x] **M10-3 交接验收** — 按 docs/27 §9 的总验收表逐条打勾；未达标的写「差在哪、何时补」。
+  - 实测：14 条里 **12 条达成**；#6「写场景 S6 并发 10 错误率 ≤1%」未达成（首轮 11.4% 未定性、复跑 0%；待近区或连接池复测）；#9「云端 30 条种子逐字段一致」待用户执行迁移后跑；其余 12 条以单测/e2e/体积预算/压测读数留证。
+  - 验收：14 条全勾或有明确欠账 —— 以「12 ✅ + 2 条写明差在哪」收口。
 
 ## 2. 公共接口与数据流变化
 

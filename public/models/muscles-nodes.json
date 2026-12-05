@@ -7,7 +7,7 @@
   "yUp": true,
   "height": 1.709,
   "maxTriangles": 4000,
-  "totalTriangles": 306526,
+  "totalTriangles": 307308,
   "neutral": true,
   "rig": {
     "bones": [
@@ -39,7 +39,7 @@
   },
   "body": {
     "BodySurface": {
-      "triangles": 44482,
+      "triangles": 44496,
       "center": [
         -0.0015,
         0.8544,
@@ -49,6 +49,19 @@
         0.683,
         1.7155,
         0.2999
+      ]
+    },
+    "BodyBriefs": {
+      "triangles": 768,
+      "center": [
+        0.0,
+        0.778,
+        0.008
+      ],
+      "size": [
+        0.336,
+        0.27,
+        0.254
       ]
     },
     "BodyNails": {

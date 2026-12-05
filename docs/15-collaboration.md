@@ -195,6 +195,44 @@ Supabase 控制台 → 左侧最下面齿轮 **Project Settings** → 左侧栏 
 > 两点要记住：① `localhost` 与 `127.0.0.1` 是两个不同站点，**存与跑必须用同一个 origin**；
 > ② `tests/e2e/.auth/` 里是真实会话，已在 `.gitignore` 里，别手动复制进仓库。
 
+### 4.6 照做清单：阶段三的云端与压测（2026-12 收尾）
+
+三件事，按顺序做：
+
+1. **执行迁移与函数**（一次）：
+   Supabase SQL Editor 里贴 `supabase/apply-phase3.sql` 全文 → Run（应显示 `Success. No rows returned`）；
+   再贴 `supabase/verify-phase3.sql`，应看到 5 个函数（`save_workout` / `save_routine` / `clear_journal` /
+   `exercise_records` / `exercise_summary`）和 `workout_sets` 上 2 条索引（含 `workout_sets_owner_exercise_idx`）。
+   - [ ] 函数 5 条、索引 2 条都对得上
+2. **压测账号凭据**（只写本机文件）：
+   Supabase SQL Editor 给压测账号设口令 →
+   ```sql
+   create extension if not exists pgcrypto with schema extensions;
+   update auth.users
+   set encrypted_password = extensions.crypt('换成口令', extensions.gen_salt('bf'))
+   where email = '压测账号邮箱';
+   ```
+   然后在仓库根目录 `npm run bench:password`（隐藏输入，写回 `.env.bench.local` 并立即验登录）。
+   - [ ] 看到 `✓ 登录验证通过`
+3. **跑一轮压测**（可选，10 分钟）：
+   ```powershell
+   npm run bench:seed -- --count 1000 --yes
+   npm run bench:load -- --scenarios S1,S2,S3,S4,S5,S8 --concurrency 1,10 --duration 10
+   npm run bench:load -- --scenarios S6,S7 --concurrency 1,10 --duration 10 --write
+   npm run bench:clean -- --yes
+   ```
+ 读数会落到仓库根 `bench-*.json`（已 gitignore）；对照 [docs/30](30-bench.md) 的表看是否同量级。
+
+> 这三件事 **不做也不会让应用坏**：登录、离线队列、3D、诊断页都已能在本机跑；
+> 它们只影响「云端聚合读/写 RPC 是否走新函数」与「压测读数能否复现」。
+
+### 4.7 照做清单：3D 与诊断页的本地验收（5 分钟）
+
+1. `npm run dev` → `/muscles/atlas` → 搜「背阔」或点部位 chip → 三维台应在首屏下方，
+   点开后单块/整组高亮；WebGL 不可用时应显示「没有可用的 WebGL」而不是白屏。
+2. `/diagnostics` → 翻两页再回来，聚合表仍有读数（sessionStorage 跨页）；点「导出」下载 JSON。
+3. 断网后记一笔：页头出现「待同步 1 条」，联网后自动清零（失败箱在 `/journal/data`）。
+
 ## 5. 这条约定以后怎么落地
 - 每个里程碑的 7 段式报告里，凡涉及人操作的部分都指向本文件的对应小节；
 - 新的"人要做的事"直接追加到第 4 节，旧的做完打勾保留（能看出踩过什么坑）；

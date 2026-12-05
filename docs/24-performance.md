@@ -110,6 +110,22 @@ lint 直接红——当场改掉了。）
   当前没有稳定基线。
 - 不做历史曲线归档（要存时序库）；每次只和 `budgets.json` 里的绝对值比。
 
+## 7. 阶段三追加：外链脚本与三维模型（M5-6 / M9-10）
+
+`scripts/check-budget.mjs` 现在多管两样东西，都是**不拦就会悄悄变胖**的：
+
+| 预算键 | 现值 | 上限 | 说明 |
+|---|---|---|---|
+| `externalScriptKb` | 0 条 | 2 条 / 单条 ≤3 kB | 扫 `.next/server/app/**/*.html` 里的 `<script src="https://…">`；Sentry Loader 是目前唯一允许的外链 |
+| `atlasAssetMb` | 1.53 MB | 4 MB | `public/models/muscles.glb` 的体积；超了先降 decimate 面数，别偷偷换模型 |
+
+两条都写进同一个 `check:budget`，CI 里跟共享 JS 一起跑。为什么要管外链：第三方脚本的体积
+**量不进** Next 的 chunk 报告，只会在真实用户那里变成阻塞渲染的请求；把它变成数字是唯一能让它
+不进化的办法。
+
+三维模型的预算是「下载时机」换来的：`/muscles/atlas` 首屏不请求 GLB，点开（或带 `?focus=` 深链接）
+才加载，所以单页 JS 预算不把 1.53 MB 算进去，但资产上限单独守。
+
 ### 想在本地看 Lighthouse 原始报告时
 
 CI 里不跑 Lighthouse ≠ 不能用它。想看「到底哪一项拖后腿」时：

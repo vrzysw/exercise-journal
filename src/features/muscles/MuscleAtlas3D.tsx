@@ -32,6 +32,20 @@ function hasWebGL(): boolean {
 }
 
 /**
+ * 骨架演示用的固定姿势（弧度，XYZ 欧拉角，骨骼名按 `thigh-l` 归一化）。
+ * 现在是一个「屈膝半蹲」，只为证明骨骼真的能带动网格；真接训练动作时
+ * 用同一套 setPose 逐帧喂关键帧即可。
+ */
+const DEMO_POSE: Record<string, [number, number, number]> = {
+  "thigh-l": [0.75, 0, 0],
+  "thigh-r": [0.75, 0, 0],
+  "shin-l": [-1.5, 0, 0],
+  "shin-r": [-1.5, 0, 0],
+  "foot-l": [0.75, 0, 0],
+  "foot-r": [0.75, 0, 0],
+};
+
+/**
  * 3D 肌肉解剖台。
  *
  * 交互：拖动旋转 / 滚轮缩放 / 双击复位 / 点肌肉选中 / 方向键也能转。
@@ -64,6 +78,7 @@ export function MuscleAtlas3D({
   const [mode, setMode] = useState<AtlasMode>("skin");
   const [view, setView] = useState<AtlasViewName>("front");
   const [autoRotate, setAutoRotate] = useState(true);
+  const [posed, setPosed] = useState(false);
   const [hover, setHover] = useState<{ slug: string; x: number; y: number } | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [failure, setFailure] = useState("");
@@ -211,11 +226,22 @@ export function MuscleAtlas3D({
     }
     engine.setFocus(selectedSlug, { animate: true });
     if (selectedSlug) setView("front");
-  }, [selectedSlug, highlightKey]);
+    // phase 也要进依赖：引擎刚 ready 时 ref 才有值，否则整组高亮会被
+    // 首帧的空 ref 吞掉（材质退回普通肌肉色、身体却已经进了透视）。
+  }, [selectedSlug, highlightKey, phase]);
 
   useEffect(() => {
     engineRef.current?.setMode(mode);
   }, [mode]);
+
+  // 骨架演示：先用一个固定的「屈膝半蹲」证明骨骼是活的，
+  // 以后接真实动作时把 DEMO_POSE 换成逐帧关键帧即可。
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || phase !== "ready") return;
+    if (posed) engine.setPose(DEMO_POSE);
+    else engine.clearPose();
+  }, [posed, phase]);
 
   useEffect(() => {
     engineRef.current?.setAutoRotate(autoRotate);
@@ -249,6 +275,7 @@ export function MuscleAtlas3D({
   const reset = () => {
     engineRef.current?.reset();
     setView("front");
+    setPosed(false);
     engineRef.current?.setAutoRotate(autoRotate);
     if (selectedSlug || (highlightSlugs && highlightSlugs.length > 0)) select(null);
   };
@@ -280,6 +307,7 @@ export function MuscleAtlas3D({
       data-atlas-3d-mode={mode}
       data-atlas-3d-focus={selectedSlug ?? "none"}
       data-atlas-3d-group={highlightKey ? String(highlightSlugs?.length ?? 0) : "none"}
+      data-atlas-3d-pose={posed ? "demo" : "rest"}
       className={`relative isolate flex flex-col overflow-hidden border border-line bg-[radial-gradient(125%_95%_at_50%_0%,rgb(var(--surface-2))_0%,rgb(var(--surface))_46%,rgb(var(--bg))_100%)] ${
         fullscreen ? "h-screen" : ""
       }`}
@@ -355,6 +383,18 @@ export function MuscleAtlas3D({
             } bg-surface/85 backdrop-blur-sm`}
           >
             自转
+          </button>
+          <button
+            type="button"
+            data-atlas-3d-pose-button
+            aria-pressed={posed}
+            onClick={() => setPosed((value) => !value)}
+            title="用骨架演示一个标准动作（后续接真实训练动作回放）"
+            className={`tap border px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
+              posed ? "border-accent text-accent" : "border-line text-muted hover:text-ink"
+            } bg-surface/85 backdrop-blur-sm`}
+          >
+            动作
           </button>
           <button
             type="button"

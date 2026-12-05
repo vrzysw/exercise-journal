@@ -32,6 +32,10 @@ npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出�
 npm run shots         # 三档截图 + 画廊：8 页面 × 390/768/1440，首屏+整页，产出可切换视口的 index.html
 npm run auth:state    # 手工登录一次并存下会话，给 tests/e2e/cloud.spec.ts 复用（不跑则该用例自动 skip；用法见 docs/15 §4.5）
 npm run test:e2e:cloud  # 先自检登录态（过期会直接告诉你「重跑 auth:state」），再跑两条真会话用例
+npm run bench:password  # 把压测账号口令写进 .env.bench.local（隐藏输入，写回后立即验登录）
+npm run bench:seed      # 灌 bench-* 压测数据；--count 1000 --yes 才真写
+npm run bench:load      # 8 个压测场景（S1–S8）；写场景要加 --write
+npm run bench:clean     # 按 bench-* 前缀清空压测数据；--yes 才真删
 ```
 
 **提交前跑一条就行**：`npm run precommit`（= `verify` → `build`，即 `lint` → `typecheck` → `check:data` → `test` → `build`）。
@@ -181,6 +185,13 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M4-16 | 云端探测改轻量清单（#35）：适配器加 `listJournalLabels()`，迁移/导入只说清「哪几条」而不再拉四张全量表（[docs/14](docs/14-backend.md) §10.2） | ✅ |
 | M4-17 | 浅色主题（#20）：只覆盖 10 个颜色 token（橙压暗到 5.7:1）+ `<head>` 内联脚本防首帧闪 + 右上角两态开关，浅色下三页 axe 无阻断（[docs/26](docs/26-theme.md)） | ✅ |
 | — | 食物按营养素反查（`/nutrition` 的 `minProtein` / `maxKcal`，每 100g 口径，条件在 URL 上） | ✅ |
+| M5 | 观测地基：内存遥测（6 档阈值、环缓冲）+ 适配器代理 + `JournalDataError` + `/diagnostics` 导出 + 慢提示 + Sentry Loader 懒加载（[docs/29](docs/29-observability.md)） | ✅ |
+| M6 | 数据层：分页 50、15 秒查询缓存（单飞+写后失效）、写路径 RPC（create 3→1、update 4→2、clear 4→1，缺函数自动回退）、导入分批 100（1000 条 ≤14 次）、聚合 RPC（动作历史/进度汇总）、`workout_sets(owner_id, exercise_id)` 索引 | ✅ |
+| M7 | 登录与会话：邮件验证码 6–10 位 + 可选密码、刷新单飞、过期不静默切本机、导航期 0 次鉴权请求守门 | ✅ |
+| M8 | 压测：`bench:seed/load/clean` + S1–S8 + 1000 条长列表用例 + 容量与降级（[docs/30](docs/30-bench.md)） | ✅ |
+| M9-7～M9-11 | 肌肉图谱：搜索/部位整组高亮 + 真 3D 人体（GLB 1.53 MB、60 块、单块/整组高亮、无 WebGL 回退，CC BY-SA 4.0） | ✅ |
+| M9 P0-1～P0-6 | 组间计时器 / 复制上次训练 / 重复昨天饮食 / 周报 / PR 墙 / 空状态引导 | 📋 未开工 |
+| M10 | 阶段三总结与交接（[docs/31](docs/31-phase3-summary.md)） | ✅ |
 | M4-8 | 失败箱打磨：人话原因（权限给「去登录」）+ 云端原文收进展开项、断网不计重试次数、丢弃两击确认、页头拆成「待同步 N / 失败 M」；离线写入后详情页与列表逐条说明「存在本机、联网自动补」（#30）；训练列表改真 `<table>` + `th scope`（#25），[docs/07](docs/07-journal.md) §8.9 | ✅ |
 | M4-9 | 体重历史与饮食列表也换成真表格（`data-metric-table` / `data-diet-table`，`caption` + `th scope` + 可聚焦滚动容器 + 列数提示），离线角标铺到这三张表（#25/#30 收口），[docs/07](docs/07-journal.md) §8.10 | ✅ |
 | M4-10 | 开练页就地改目标组次（#22）：计划 banner 下多一块「计划目标」，`−`/`+` 改组数、改每组次数，组次行同步增减；改的只是这一次，要写回计划得按「把改动存回计划」，[docs/07](docs/07-journal.md) §8.11 | ✅ |
@@ -197,10 +208,9 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 读写实现集中在 `src/data/repositories/journal.local.ts`（经 `src/data/adapters/` 的工厂切换），
 页面只认 `@/data/repositories` 这一层出口——换存储不动界面。
 
-云端表结构已经设计好并写在 `supabase/migrations/0001_init.sql`（说明见 [docs/14-backend.md](docs/14-backend.md)）。
-远程适配器（29 个方法）也已经接线并用假 client 测过，但**登录开关还没挂到界面上**：
-登录页 `/login` 在、回调路由在，真正切换要等邮箱能发信（SMTP）之后再接（M3-4 第一件事）。
-所以现在打开应用，数据仍然只在这台浏览器里。
+云端表结构见 `supabase/migrations/0001_init.sql`，阶段三的四个函数/索引在 `0002`–`0004`（一次性执行用根目录 `supabase/apply-phase3.sql`，自检用 `supabase/verify-phase3.sql`）。
+远程适配器现在 **36 个方法**，登录已经挂到界面上：`/login` 支持**6–10 位邮件验证码**（也可点链接），
+登录后账号菜单里能设密码、以后用密码直接进；有会话时导航期**不发额外鉴权请求**。
 
 ## 解剖数据从哪来
 
