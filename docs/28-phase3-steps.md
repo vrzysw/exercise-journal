@@ -128,7 +128,9 @@
   - 文件：`tests/unit/helpers/counting-client.ts`、`tests/unit/remote-roundtrips.test.ts`。
   - 实测（2026-12-02）：`countingClient()` 支持 select/insert/update/upsert/delete 与 eq/gte/lte/in/range/limit/order；5 条断言全绿——`listWorkouts` 1、`createWorkout` 3、`updateWorkout` 4、`clearJournal` 4、`importJournalText` 7（4 次清空 + upsert + 组次删/插）。
 
-- [ ] **M6-1 迁移 `0002_phase3.sql`** — 一次写清 RPC 与索引候选。
+- [x] **M6-1 迁移 `0002_phase3.sql`** — 一次写清 RPC 与索引候选。
+  - 实测（2026-12-05）：用户执行 `supabase/apply-phase3.sql`（0002+0003+0004 拼接）后 `verify-phase3.sql` 确认 5 个函数齐全（`save_workout` / `save_routine` / `clear_journal` / `exercise_records` / `exercise_summary`）；压测库上 `save_workout` 一次 RPC 写入 + 2 组次返回 `{"status":"ok","revision":1}`，同 id 再 create 得 409/23505（幂等缺陷已记 docs/17 #39）。
+  - 偏差：索引候选没有先做 EXPLAIN 对照（压测数据选择率≈100%，计划证明不了新索引），改为「结构事实 + 事后 `pg_indexes` 复核」。
   - 做法：新建 `supabase/migrations/0002_phase3.sql`（整份可重复跑，风格对齐 0001）：
     - `create or replace function public.save_workout(p_workout jsonb, p_sets jsonb) returns jsonb`——`security invoker`；`uid := auth.uid()`，空则 `raise exception`；`p_workout->>'revision'` 为空 → insert（revision 1）；否则 `update ... set revision = revision + 1 where owner_id = uid and id = ? and revision = ?`，0 行返回 `{"status":"conflict"}`；然后 `delete workout_sets` + `insert ... select * from jsonb_to_recordset(p_sets)`；返回 `{"status":"ok","revision":n}`；
     - `save_routine(p_routine jsonb, p_items jsonb)` 同构；
@@ -202,7 +204,9 @@
 
 ### M7 登录与会话（一次登录 ≤30 秒，打开 0 请求）
 
-- [ ] **M7-0 邮件模板确认** — 没有 `{{ .Token }}` 就没有验证码。
+- [x] **M7-0 邮件模板确认** — 没有 `{{ .Token }}` 就没有验证码。
+  - 实测（2026-12-03）：用户在 Supabase 邮件模板里加了 `{{ .Token }}`，收到的验证码是 **8 位**；前端原先写死 6 位会截断（真 bug），已改为 6–10 位并补 8 位用例。模板位置与 `{{ .Token }}` 变量见 docs/27 §7。
+  - 偏差：项目 OTP 长度保持 8 位未改（6–10 都可），界面文案改为「邮件里有几位就填几位」。
   - 做法：用户在 Supabase → Auth → Email Templates 确认「Magic Link」模板含 `{{ .Token }}`（保留 `{{ .ConfirmationURL }}`）；本鱼在 docs 里写清配置位置与回滚方式。
   - 验收：用户回「已确认」或截图；模板没改之前 M7-1 只写代码不联调。
   - 文件：`docs/14-backend.md`（补一节「邮箱验证码模板」）。
@@ -291,7 +295,8 @@
 
 ### M9 产品细化（定案：P0 七项；P0-7 单块 3D 是冲刺线，排最后）
 
-- [ ] **M9-0 定案会** — 用户从 docs/27 §8 圈清单；本鱼把最终清单写进 docs/27 附录，并把未选中的移进 docs/17。
+- [x] **M9-0 定案会** — 用户从 docs/27 §8 圈清单；本鱼把最终清单写进 docs/27 附录，并把未选中的移进 docs/17。
+  - 实测（2026-12-01）：用户定「P0-7 单块 3D + 搜索定位」为冲刺项，P0-1～P0-6 与其余 P1/P2 未选；未选清单已记 docs/17 #42，`docs/27` §8 表同步为 P0 七项。
   - 验收：清单有编号、有优先级、有验收口径。
 
 - [ ] **M9-1 组间计时器**（P0-1，若定案）— 开练页每组完成后起倒计时，可跳过/暂停，时间到响铃（Web Audio，不引音频文件），记在内存不写库。
