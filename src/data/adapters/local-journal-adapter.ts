@@ -1,6 +1,6 @@
 import type { JournalAdapter, JournalPageOptions } from "./journal-adapter";
 import * as local from "@/data/repositories/journal.local";
-import { buildExerciseHistory, listTrainedExercises } from "@/domain";
+import { buildExerciseHistory, isDemoId, listTrainedExercises } from "@/domain";
 
 /**
  * 本地分页：`list*` 已经按日期倒序排好，这里只做 `since` 过滤 + 切片。
@@ -41,6 +41,9 @@ export const localJournalAdapter: JournalAdapter = {
   },
   listWorkouts: () => local.listWorkouts(),
   listWorkoutsPage: async (options) => pageSlice(await local.listWorkouts(), options),
+  // M6-6b：进度页只要日期，不把整本（含组次）拉到内存里。
+  listWorkoutDates: async () =>
+    (await local.listWorkouts()).map((log) => ({ date: log.date, demo: isDemoId(log.id) })),
   // M6-6：本机没有数据库聚合，走同一份纯函数口径（见 domain/progress.ts）。
   listExerciseRecords: async (exerciseId, options) =>
     buildExerciseHistory(await local.listWorkouts(), exerciseId, options),

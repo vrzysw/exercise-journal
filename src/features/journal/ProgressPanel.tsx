@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ROUTES } from "@/lib/routes";
-import { isDemoId, listRelativeStrength, listTrainedExercises } from "@/domain";
+import { isDemoId, relativeStrengthFromSummary } from "@/domain";
 import type { RelativeStrengthRow } from "@/domain";
 import {
   EmptyState,
@@ -13,7 +13,7 @@ import {
   formatVolume,
   todayIso,
 } from "./Parts";
-import { useBodyMetrics, useWorkouts } from "./useJournal";
+import { useBodyMetrics, useExerciseSummary, useWorkoutDates } from "./useJournal";
 
 /**
  * 进度页：把所有训练记录按「动作」重新聚一次。
@@ -33,15 +33,23 @@ export interface ProgressExercise {
 }
 
 export function ProgressPanel({ exercises }: { exercises: readonly ProgressExercise[] }) {
-  const { items: workouts, loading } = useWorkouts();
+  /*
+   * M6-6b：这里不再拉「整本训练（含全部组次）」。
+   * - 日期：`listWorkoutDates()` 只取 id+date，用来数次训练与 12 周频率；
+   * - 按动作的汇总：`exercise_summary` RPC（本机走同一份域函数）；
+   * - 相对力量：由汇总行里的 topSetKg/lastDate + 体重序列算，不用训练明细。
+   */
+  const { items: dates, loading: datesLoading } = useWorkoutDates();
+  const { items: rows, loading: summaryLoading } = useExerciseSummary();
   const { items: metrics } = useBodyMetrics();
+  const loading = datesLoading || summaryLoading;
 
   const { real, demoWorkouts } = useMemo(
     () => ({
-      real: workouts.filter((w) => !isDemoId(w.id)),
-      demoWorkouts: workouts.filter((w) => isDemoId(w.id)).length,
+      real: dates.filter((item) => !item.demo),
+      demoWorkouts: dates.filter((item) => item.demo).length,
     }),
-    [workouts],
+    [dates],
   );
 
   const today = todayIso();
@@ -49,8 +57,6 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
   // 不该立刻出现在纪录里。真实有几条未来记录单独数出来，用来在页脚加一句实话。
   const futureCount = useMemo(() => real.filter((w) => w.date > today).length, [real, today]);
   const past = useMemo(() => real.filter((w) => w.date <= today), [real, today]);
-
-  const rows = useMemo(() => listTrainedExercises(past, { today }), [past, today]);
 
   const totals = useMemo(() => {
     return rows.reduce(
@@ -85,8 +91,8 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
     }
     return samples;
   }, [metrics, today]);  const relativeRows = useMemo(
-    () => listRelativeStrength(past, weights, { today }),
-    [past, weights, today],
+    () => relativeStrengthFromSummary(rows, weights),
+    [rows, weights],
   );
 
   return (

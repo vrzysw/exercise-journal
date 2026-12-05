@@ -46,6 +46,12 @@ export interface JournalPageOptions {
   since?: string;
 }
 
+/** 只要日期的轻量条目（M6-6b）：`demo` 表示这是示例数据。 */
+export interface WorkoutDateEntry {
+  date: string;
+  demo: boolean;
+}
+
 /**
  * 日志仓储的**适配器契约**（M3-1）。
  *
@@ -80,6 +86,11 @@ export interface JournalAdapter {
   listWorkouts(): Promise<readonly WorkoutLog[]>;
   /** 分页读（M6-2）：按日期倒序，`since` 过滤，`limit` 必填。 */
   listWorkoutsPage(options: JournalPageOptions): Promise<readonly WorkoutLog[]>;
+  /**
+   * 只要日期（M6-6b）：进度页数「次训练 / 12 周频率」时不该把整本训练（含组次）拉下来。
+   * `demo` 只在本机模式可能出现；云端导入时示例记录已被剔除。
+   */
+  listWorkoutDates(): Promise<readonly WorkoutDateEntry[]>;
   getWorkoutById(id: string): Promise<WorkoutLog | null>;
   createWorkout(input: WorkoutInput): Promise<WorkoutLog>;
   updateWorkout(id: string, input: WorkoutInput): Promise<WorkoutLog | null>;

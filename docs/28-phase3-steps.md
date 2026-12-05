@@ -181,10 +181,10 @@
     - SQL：`supabase/migrations/0003_aggregates.sql` 已写——`exercise_records(p_exercise_id, p_today default current_date)`、`exercise_summary(p_today)`，plpgsql + `security invoker` + `auth.uid()` 空抛 42501；口径逐条对齐 `src/domain/progress.ts`（容量=重量×次数、reps≤0 与非整数不算、1RM 1–12 次 Epley、topSet 并列取 position 小、demo- 排除、未来日期不计）。
     - 契约 33→35：`listExerciseRecords(exerciseId, {today?})`、`listExerciseSummary({today?})`；本机走同一份域函数；远程 `client.rpc("exercise_records"/"exercise_summary")` + `numberOf()` 处理 numeric 字符串。
     - 仓库层：两方法经 `readCached`（`journal.exerciseRecords` / `journal.exerciseSummary`）。
-    - 前端：`ExerciseRecords` 改 `useExerciseRecords()`，不再全量拉训练；`ProgressPanel` **仍走全量**（还要次训练数、12 周频率、相对力量），记为偏差、留 M6-6b 处理。
+    - 前端：`ExerciseRecords` 改 `useExerciseRecords()`；`ProgressPanel` 于 **2026-12-05（M6-6b）** 也改完——新增契约 `listWorkoutDates()`（只取 `id,date`，36 方法）给「次训练 / 12 周频率」，汇总行给「按动作看进度」，相对力量改用新域函数 `relativeStrengthFromSummary()`（与 `listRelativeStrength` 同一段循环，逐行相等有单测），不再调用 `useWorkouts()`。
     - 迁移未执行时自动兜底：RPC 返回 `42883`/`PGRST202` 就退回 `readWorkouts()` + 同一份域函数，页面读数不变、只多下载。
-    - 实测：`tests/unit/exercise-aggregates.test.ts` 4 条绿（numeric 字符串→数字、1RM null 保留、无 today 不传 `p_today`、42501 透出）；方法数断言 35 改完；`npx tsc --noEmit` 绿。
-    - **未完成**：真云端 30 条种子逐字段一致性 e2e（等执行 0002+0003 后跑）；`ProgressPanel` 改聚合。
+    - 实测：`tests/unit/exercise-aggregates.test.ts` 4 条绿；`tests/unit/workout-dates.test.ts` 2 条绿；`progress-relative.test.ts` 增「两条路径逐行相等」与「自重/过期原因保留」；单测 **621 passed / 59 files**；`npx tsc --noEmit` / `npm run lint` 绿；build 最大 218.8 kB。
+    - **未完成**：真云端 30 条种子逐字段一致性 e2e（需要 `CLOUD_E2E_BASE` + 登录态；本地自动 skip）。
 
 - [x] **M6-7 列表 UI 跟上** — 让分页不像 bug。
   - 做法：`WorkoutListPanel` 加「共 N 条 · 已显示 M」+「加载更多」按钮（`data-load-more`）；加载中禁用并显示「加载中…」；到底显示「没有更多了」；`useWorkouts` 增 `loadMore()`；饮食列表同样处理（如果数据量够）。
@@ -195,9 +195,9 @@
 
 - [x] **M6-8 EXPLAIN 复核与索引决策** — 只加被证明需要的索引。
   - 做法：用户跑 `pg_indexes` + 三条 EXPLAIN；本鱼读计划后决定加不加索引。
-  - 实测（2026-12-04）：用户**只贴回了索引清单**（9 条：workouts/body_metrics/diet_entries/routines 各自的 `(owner_id, …desc)` + 四张主表 pkey + `workout_sets_pkey(owner_id, workout_id, position)`）；EXPLAIN 执行计划未回。
-  - 结论：列表与详情索引齐全；`workout_sets` 的过滤列 `exercise_id` **没有前缀索引**——动作历史/进度汇总都按 `owner_id + exercise_id` 过滤，现在靠主键前缀捞本人行再过滤。补 `0004_phase3_indexes.sql`：`workout_sets_owner_exercise_idx (owner_id, exercise_id)`。
-  - 诚实边界：这条索引的依据是「过滤列无前缀索引」的结构事实，不是计划里的 `Seq Scan` 证据（计划没拿到）；写进 docs/30 §9，计划补回来后再复核。
+  - 实测（2026-12-04）：索引清单 9 条 + **三条 EXPLAIN 计划已回**：列表页走 `Index Scan using workouts_owner_date_idx`（4.8 ms、无 Sort）；动作历史与进度汇总都是 `Seq Scan on workout_sets`（3000 行里 2994 行命中、`Rows Removed by Filter: 6`）——**压测数据全落在同一个 exercise_id，选择率≈100%，顺序扫才是对的，不能据此说索引没建/没被用**。
+  - 结论：列表索引已由计划证实；`workout_sets` 的 `exercise_id` **没有前缀索引**（结构事实）——动作历史/进度汇总都按 `owner_id + exercise_id` 过滤。补 `0004_phase3_indexes.sql`：`workout_sets_owner_exercise_idx (owner_id, exercise_id)`；索引是否真的建上，用 `supabase/verify-phase3.sql` 的 `pg_indexes` 结果确认。
+  - 诚实边界：这批数据证明不了新索引会被选中（全命中同一动作）；等真实数据动作分散、组次上万后再跑一次 `explain-2-history.sql` 复核。写进 docs/30 §9。
   - 边界遵守：1000 条以下不因「看起来会慢」加索引；新索引只服务读，不改变 RLS。
 
 ### M7 登录与会话（一次登录 ≤30 秒，打开 0 请求）

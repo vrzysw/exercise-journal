@@ -52,6 +52,7 @@ function adapterThatThrows(error: unknown): JournalAdapter {
     listJournalLabels: boom,
     listWorkouts: boom,
     listWorkoutsPage: boom,
+    listWorkoutDates: boom,
     getWorkoutById: boom,
     createWorkout: boom,
     updateWorkout: boom,

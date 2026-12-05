@@ -12,7 +12,7 @@ import type {
   WorkoutLog,
   WorkoutSet,
 } from "@/domain";
-import { EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION } from "@/domain";
+import { EMPTY_JOURNAL_STORE, JOURNAL_STORE_VERSION, isDemoId } from "@/domain";
 import { buildExerciseHistory, listTrainedExercises } from "@/domain";
 import type {
   BodyMetricInput,
@@ -561,6 +561,20 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
 
     async listWorkoutsPage(options: JournalPageOptions) {
       return readWorkoutsPage(options);
+    },
+
+    async listWorkoutDates() {
+      const uid = await ownerId();
+      const { data, error } = await client
+        .from("workouts")
+        .select("id, date")
+        .eq("owner_id", uid)
+        .order("date", { ascending: false });
+      if (error) return fail("读取训练日期失败", error, "workouts");
+      return ((data ?? []) as { id: string; date: string }[]).map((row) => ({
+        date: row.date,
+        demo: isDemoId(row.id),
+      }));
     },
 
     async listExerciseRecords(exerciseId: string, options?: { today?: string }) {

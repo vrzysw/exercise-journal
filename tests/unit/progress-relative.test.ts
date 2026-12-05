@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { listRelativeStrength } from "@/domain";
+import { listRelativeStrength, listTrainedExercises, relativeStrengthFromSummary } from "@/domain";
 import type { WorkoutLog, WorkoutSet } from "@/domain";
 
 function workout(id: string, date: string, sets: WorkoutSet[]): WorkoutLog {
@@ -140,5 +140,45 @@ describe("相对力量（docs/17 #32）", () => {
     );
 
     expect(rows).toHaveLength(0);
+  });
+});
+
+/**
+ * M6-6b：进度页不再拉全量训练，而是用 `exercise_summary` 的汇总行算相对力量。
+ * 这条用例钉的是「两条路径必须逐行相等」——口径一旦分叉，用户会在两张表里
+ * 看到同一个动作两个倍数。
+ */
+describe("从汇总行算相对力量（M6-6b）", () => {
+  const weights = [
+    { date: "2026-11-01", weightKg: 80 },
+    { date: "2026-11-10", weightKg: 78 },
+  ];
+  const workouts = [
+    workout("w1", "2026-11-11", [bench(5, 78), { exerciseId: "squat", reps: 5, weightKg: 117 }]),
+    workout("w2", "2026-11-12", [pullUp(8)]),
+  ];
+
+  it("与 listRelativeStrength 逐行一致", () => {
+    const fromWorkouts = listRelativeStrength(workouts, weights);
+    const fromSummary = relativeStrengthFromSummary(listTrainedExercises(workouts), weights);
+
+    expect(fromSummary).toEqual(fromWorkouts);
+  });
+
+  it("算不出的原因照样保留（自重 / 没体重 / 体重过期）", () => {
+    const rows = relativeStrengthFromSummary(
+      listTrainedExercises([
+        workout("w1", "2026-11-11", [pullUp(8)]),
+        workout("w2", "2026-11-12", [bench(5, 80)]),
+      ]),
+      [{ date: "2026-08-01", weightKg: 80 }],
+    );
+
+    expect(rows.find((row) => row.exerciseId === "pull-up")?.missingReason).toBe(
+      "bodyweight-exercise",
+    );
+    expect(rows.find((row) => row.exerciseId === "bench-press")?.missingReason).toBe(
+      "stale-body-weight",
+    );
   });
 });

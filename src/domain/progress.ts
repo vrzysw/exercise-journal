@@ -475,7 +475,20 @@ export function listRelativeStrength(
   bodyWeights: readonly BodyWeightSample[],
   options?: HistoryOptions,
 ): RelativeStrengthRow[] {
-  const trained = listTrainedExercises(workouts, options);
+  return relativeStrengthFromSummary(listTrainedExercises(workouts, options), bodyWeights);
+}
+
+/**
+ * M6-6b：从「练过的动作汇总」算相对力量。
+ *
+ * 云端不必为了这张表把全部训练和组次拉下来——汇总行里已经有 `topSetKg` 与
+ * `lastDate`，缺的只是体重；下面这段与 `listRelativeStrength` 是同一份代码，
+ * 两条路径的口径不会分叉。
+ */
+export function relativeStrengthFromSummary(
+  trained: readonly TrainedExercise[],
+  bodyWeights: readonly BodyWeightSample[],
+): RelativeStrengthRow[] {
   const rows: RelativeStrengthRow[] = [];
 
   for (const item of trained) {

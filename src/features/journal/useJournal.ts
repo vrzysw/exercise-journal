@@ -1,15 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { BodyMetric, DietLogEntry, ExerciseSession, WorkoutLog } from "@/domain";
+import type {
+  BodyMetric,
+  DietLogEntry,
+  ExerciseSession,
+  TrainedExercise,
+  WorkoutLog,
+} from "@/domain";
 import { isDemoId } from "@/domain";
 import { isRemoteJournal } from "@/data/adapters";
+import type { WorkoutDateEntry } from "@/data/adapters";
 import {
   ensureSeeded,
   listBodyMetrics,
   listDietEntries,
   listDietEntriesPage,
   listExerciseRecords,
+  listExerciseSummary,
+  listWorkoutDates,
   listWorkouts,
   listWorkoutsPage,
 } from "@/data/repositories";
@@ -270,4 +279,59 @@ export function useExerciseRecords(exerciseId: string) {
   }, [ready, mode, exerciseId]);
 
   return { items, demoCount, loading };
+}
+
+/**
+ * 只要训练日期（M6-6b）。
+ *
+ * 进度页的「次训练 / 最近 12 周频率」只需要日期，过去却走 `useWorkouts()`：
+ * 云端那是一次几百 KB 的嵌套查询（训练 + 全部组次），只为了数日期。
+ * 现在只取 `id,date` 两列——1000 条训练也就几十 KB。
+ */
+export function useWorkoutDates() {
+  const [items, setItems] = useState<readonly WorkoutDateEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { ready, mode } = useJournalModeGate();
+
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    setLoading(true);
+    void (async () => {
+      await seedIfLocal();
+      const next = await listWorkoutDates();
+      if (!alive) return;
+      setItems(next);
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ready, mode]);
+
+  return { items, loading };
+}
+
+/** 练过的动作汇总（M6-6b）：进度表一次取完，不再 `listTrainedExercises(全部训练)`。 */
+export function useExerciseSummary() {
+  const [items, setItems] = useState<readonly TrainedExercise[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { ready, mode } = useJournalModeGate();
+
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    setLoading(true);
+    void (async () => {
+      const next = await listExerciseSummary({ today: todayIso() });
+      if (!alive) return;
+      setItems(next);
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ready, mode]);
+
+  return { items, loading };
 }

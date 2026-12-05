@@ -146,6 +146,18 @@ create index if not exists workout_sets_owner_exercise_idx
   on public.workout_sets (owner_id, exercise_id);
 ```
 
-**没拿到 EXPLAIN 执行计划**（用户只贴了索引清单），所以这条索引的依据是「过滤列没有前缀索引」这一结构事实，不是计划里的 `Seq Scan` 证据。上面三条查询的计划仍待补；如果未来计划显示走了别的路径，再回来复核。
+**EXPLAIN 执行计划已补（2026-12-04，压测账号 1000 训练 / 3000 组次）：**
 
-压测数据（8000 行 `bench-*`）在索引与对账跑完后用 `npm run bench:clean -- --yes` 清掉。
+| 查询 | 计划 | 耗时 | 读法 |
+|---|---|---|---|
+| 列表页 50 条 | `Index Scan using workouts_owner_date_idx`，无 Sort | 4.8 ms | 索引顺序正好等于 `date desc, created_at desc`，不用额外排序 |
+| 动作历史（`x-bench-press`） | `Seq Scan on workout_sets`，`rows=3000`，`Rows Removed by Filter: 6` | 1.3 ms | **不证明索引缺失**：压测数据全部落在这一个动作上，选择率≈100%，顺序扫才是对的 |
+| 进度汇总 group by | `Hash Join` + `Sort` + `GroupAggregate` | 19.7 ms | 同上；等真实数据里动作分散、组次上万时，`(owner_id, exercise_id)` 才会被规划器选中 |
+
+所以 §9 的结论要说得更准确：
+
+- 列表类索引**已由计划证实**（走了 `workouts_owner_date_idx`，且没有额外排序）；
+- `workout_sets(owner_id, exercise_id)` 的依据仍是「过滤列没有前缀索引」的结构事实；**这批压测数据无法证明它会被用到**（全表几乎全命中同一个 exercise_id）。索引是否真的建上，用 `supabase/verify-phase3.sql` 的 `pg_indexes` 结果确认；
+- 等真实数据积累后（动作分散、组次 >1 万），再跑一次 `explain-2-history.sql`；若仍 `Seq Scan` 且耗时抬头，再回来复核。
+
+压测数据（8000 行 `bench-*`）已在 2026-12-04 用 `npm run bench:clean -- --yes` 清空（四张根表各 1000 条，子表 cascade）。

@@ -71,6 +71,11 @@ export async function listWorkoutsPage(options: JournalPageOptions) {
   );
 }
 
+/** 只要日期（M6-6b）：进度页数周频/次训练用，避免整本训练（含组次）搬家。 */
+export async function listWorkoutDates() {
+  return readCached("journal.workoutDates", null, () => getJournalAdapter().listWorkoutDates());
+}
+
 export async function getWorkoutById(id: string) {
   return getJournalAdapter().getWorkoutById(id);
 }

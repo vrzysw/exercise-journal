@@ -13,6 +13,7 @@ function stubAdapter(overrides: Partial<JournalAdapter> = {}): JournalAdapter {
     listJournalLabels: async () => ({ workouts: [], bodyMetrics: [], dietEntries: [], routines: [] }),
     listWorkouts: async () => [{ id: "w1" }],
     listWorkoutsPage: async () => [{ id: "w1" }],
+    listWorkoutDates: async () => [{ date: "2026-01-01", demo: false }],
     listExerciseRecords: async () => [],
     listExerciseSummary: async () => [],
     getWorkoutById: async () => ({ id: "w1" }),
@@ -61,12 +62,12 @@ afterEach(() => {
 });
 
 describe("适配器遥测代理", () => {
-  it("代理后每个方法仍返回原值（35 个方法逐个过）", async () => {
+  it("代理后每个方法仍返回原值（36 个方法逐个过）", async () => {
     const inner = stubAdapter();
     const proxied = withTelemetry(inner, "remote");
     const names = Object.keys(inner) as (keyof JournalAdapter)[];
 
-    expect(names).toHaveLength(35);
+    expect(names).toHaveLength(36);
     for (const name of names) {
       const expected = await (inner[name] as () => Promise<unknown>)();
       const actual = await (proxied[name] as () => Promise<unknown>)();

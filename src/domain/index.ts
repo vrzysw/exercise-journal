@@ -96,6 +96,7 @@ export {
   describeSessionRecords,
   estimateOneRm,
   listRelativeStrength,
+  relativeStrengthFromSummary,
   listTrainedExercises,
   setVolume,
 } from "./progress";
