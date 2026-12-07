@@ -22,7 +22,7 @@ function StatusTag({ module }: { module: ModuleMeta }) {
   if (module.filled) {
     return (
       <span className="border border-accent/40 px-1.5 py-[3px] font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
-        内容已就绪 · 只读
+        {module.daily ? "可记录 · 可同步" : "参考资料"}
       </span>
     );
   }

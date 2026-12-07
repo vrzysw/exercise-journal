@@ -115,7 +115,7 @@ export const MODULES: ModuleMeta[] = [
     index: "04",
     title: "健身日志",
     titleEn: "Journal",
-    blurb: "训练、饮食、身体指标三类记录，本地存储，刷新不丢。",
+    blurb: "训练、饮食、身体指标，记一笔就留下；登录后同步到云端。",
     href: ROUTES.journal,
     entities: ["workoutLog 训练日志", "dietLog 饮食日志", "bodyMetric 身体指标"],
     plannedIn: "步骤 6",

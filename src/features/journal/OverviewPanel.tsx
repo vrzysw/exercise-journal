@@ -124,7 +124,7 @@ export function OverviewPanel() {
               )}
             </p>
             <p className="text-[11px] leading-relaxed text-muted">
-              单日体重会被水分、钠、糖原影响，波动 1–2 kg 正常；看周均值比看单点有意义。
+              单日体重受水分影响，看周均值更有意义。
               这不构成医疗建议。
             </p>
             <Link href={ROUTES.journalBody} className="text-[11px] text-muted hover:text-accent">

@@ -12,7 +12,7 @@ export default function JournalPage() {
         kicker="Journal"
         title="健身日志"
         titleEn="Training Journal"
-        description="训练、饮食、身体指标三类记录，存在浏览器本地（localStorage）。日志域与知识库域权限模型不同（owner-only vs public-read），所以它单独一个 store。"
+        description="训练、饮食、身体指标。数据存在这台浏览器，登录后同步到云端。"
       />
 
       <JournalTabs />

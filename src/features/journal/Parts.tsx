@@ -105,9 +105,8 @@ export function DemoBanner({ onClear, busy }: { onClear: () => void; busy?: bool
   return (
     <div className="flex flex-col gap-2 border border-accent/30 border-l-2 bg-accent/[0.06] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-[11px] leading-relaxed text-ink">
-        当前含<b className="text-accent">示例数据</b>（id 以 demo- 开头）。它们只是为了让列表和详情页
-        有东西可看，不是你的记录——
-        <span className="text-muted">记下第一条真实训练后可以一键清掉。</span>
+        含<b className="text-accent">示例数据</b>（demo- 开头），不是你的记录。
+        <span className="text-muted">记下第一条真实训练后可一键清空。</span>
       </p>
       <button
         type="button"
