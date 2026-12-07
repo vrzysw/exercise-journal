@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnatomyField, MuscleDetailViewer } from "@/features/muscles";
 import type { AtlasMuscleVM } from "@/components/atlas/atlas-views.data";
-import { MuscleMap } from "@/components/atlas";
 import {
   JOINT_ACTION_LABELS,
   LAYER_LABELS,
@@ -116,12 +115,6 @@ export default async function MuscleDetailPage({
         <span>{REGION_LABELS[muscle.region]}</span>
         <span className="text-muted">/</span>
         <span className="text-ink">{groupLabel(muscle.group)}</span>
-        <Link
-          href={`${ROUTES.muscles}/atlas?focus=${encodeURIComponent(muscle.slug)}`}
-          className="ml-auto normal-case tracking-normal text-accent underline decoration-accent/40 underline-offset-4 hover:text-ink"
-        >
-          在图谱里看 →
-        </Link>
       </div>
 
       <header className="flex flex-col gap-4 border-b border-line pb-7">
@@ -146,15 +139,6 @@ export default async function MuscleDetailPage({
             >
               {verified ? "Anatomy Verified" : "Anatomy Pending"}
             </span>
-            <figure className="flex flex-col items-center gap-1.5">
-              {/* 176px：150 在 1440 屏上两具小人只有指甲盖大，读不出"高亮在身体哪一段" */}
-              <MuscleMap group={muscle.group} size={176} className="text-muted" />
-              <figcaption className="max-w-[176px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted">
-                示意图：只表示位置
-                <br />
-                不表示肌肉形态
-              </figcaption>
-            </figure>
           </div>
         </div>
 

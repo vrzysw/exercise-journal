@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterRow } from "@/components/ui/FilterRow";
 import { DataStatus } from "@/components/ui/DataStatus";
+import { SearchField, matchesQuery, withoutQuery } from "@/components/ui/SearchField";
 import { EquipmentSection } from "@/features/equipment";
 import {
   DIFFICULTY_LABELS,
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
   description: "按阻力类型与目标肌群双向检索器械：调节步骤、安全注意与替代方案。",
 };
 
-type SearchParams = { resistance?: string; target?: string; level?: string };
+type SearchParams = { resistance?: string; target?: string; level?: string; q?: string };
 
 const isResistance = (v: string | undefined): v is ResistanceType =>
   !!v && v in RESISTANCE_TYPE_LABELS;
@@ -51,6 +52,7 @@ export default async function EquipmentPage({
   const resistance = isResistance(sp.resistance) ? sp.resistance : undefined;
   const target = sp.target === "none" || isGroup(sp.target) ? sp.target : undefined;
   const level = isDifficulty(sp.level) ? sp.level : undefined;
+  const q = (sp.q ?? "").trim();
 
   const [all, muscles] = await Promise.all([listEquipment(), listMuscles()]);
 
@@ -59,6 +61,7 @@ export default async function EquipmentPage({
     ids.map((id) => muscleById.get(id)).filter((m): m is Muscle => Boolean(m));
 
   const filtered = all.filter((e) => {
+    if (!matchesQuery(q, e.nameZh, e.nameEn, e.slug)) return false;
     if (resistance && e.resistanceType !== resistance) return false;
     if (level && e.difficulty !== level) return false;
     if (target === "none" && e.targetMuscleIds.length > 0) return false;
@@ -70,7 +73,7 @@ export default async function EquipmentPage({
   });
 
   const genericCount = all.filter((e) => e.targetMuscleIds.length === 0).length;
-  const hasFilter = Boolean(resistance || target || level);
+  const hasFilter = Boolean(resistance || target || level || q);
 
   const sections = RESISTANCE_ORDER.map((type) => ({
     type,
@@ -79,41 +82,9 @@ export default async function EquipmentPage({
       .map((e) => ({ equipment: e, targetMuscles: resolve(e.targetMuscleIds) })),
   })).filter((s) => s.items.length > 0);
 
-  /**
-   * 空状态要解释「为什么空」，不能一句"没有结果"。
-   * 三个轴各自都可能成为唯一原因，所以逐轴算一遍再拼文案。
-   */
-  const emptyHints: string[] = [];
-  if (target === "none") {
-    emptyHints.push(
-      "「通用载荷」指杠铃、哑铃、弹力带这类不针对单一肌群的器械；它们的 targetMuscleIds 是空的，所以不会出现在任何肌群筛选下。",
-    );
-  } else if (target) {
-    const targetOnly = all.filter((e) =>
-      resolve(e.targetMuscleIds).some((m) => m.group === target),
-    ).length;
-    const groupLabel = MUSCLE_GROUPS.find((g) => g.id === target)?.label ?? target;
-    emptyHints.push(
-      targetOnly === 0
-        ? `示例库里还没有针对「${groupLabel}」的器械——是内容缺口，不是筛选写错了。`
-        : `针对「${groupLabel}」的器械有 ${targetOnly} 台，但都不在当前的阻力类型 / 难度条件下。`,
-    );
-  }
-  if (resistance) {
-    const n = all.filter((e) => e.resistanceType === resistance).length;
-    emptyHints.push(
-      `「${RESISTANCE_TYPE_LABELS[resistance]}」类共 ${n} 台，可能是另外两个条件把它们排掉了。`,
-    );
-  }
-  if (level) {
-    const n = all.filter((e) => e.difficulty === level).length;
-    emptyHints.push(
-      `标为「${DIFFICULTY_LABELS[level]}」的器械共 ${n} 台。难度说的是上手门槛，不是效果好坏——高阶器械本来就少，因为难度大多来自动作本身（负重、活动度），不来自器械。`,
-    );
-  }
-  if (emptyHints.length === 0) {
-    emptyHints.push("三个筛选条件同时成立时没有器械，逐个去掉一项试试。");
-  }
+  const emptyHint = q
+    ? "没有匹配的器械。换个关键词，或清除搜索。"
+    : "这个组合下没有器械。去掉一个条件再试。";
 
   return (
     <div className="flex flex-col gap-8">
@@ -122,7 +93,15 @@ export default async function EquipmentPage({
         kicker="Equipment"
         title="健身器械"
         titleEn="Equipment Library"
-        description="双轴检索：阻力类型 × 目标肌群。详情承载调节步骤、动作要点与安全注意。"
+        description="按名称搜索，或按阻力类型、目标肌群、难度筛选。"
+      />
+
+      <SearchField
+        action={ROUTES.equipment}
+        query={q}
+        placeholder="搜器械名：深蹲架 / barbell / 龙门架…"
+        clearHref={withoutQuery(ROUTES.equipment, { resistance, target, level, q })}
+        hidden={{ resistance, target, level }}
       />
 
       <DataStatus
@@ -132,7 +111,6 @@ export default async function EquipmentPage({
           { label: "种形态", value: Object.keys(EQUIPMENT_FORM_LABELS).length },
           { label: "台通用载荷", value: genericCount },
         ]}
-        note="「通用载荷」＝不针对单一肌群（杠铃、哑铃、弹力带）。把杠铃标成练胸是错的，所以它们的目标肌群为空。"
       />
 
       <section aria-label="筛选" className="divide-y divide-line border-y border-line">
@@ -141,7 +119,7 @@ export default async function EquipmentPage({
           param="resistance"
           basePath={ROUTES.equipment}
           current={resistance ?? null}
-          query={{ target, level }}
+          query={{ target, level, q }}
           options={RESISTANCE_ORDER.map((v) => ({ value: v, label: RESISTANCE_TYPE_LABELS[v] }))}
         />
         <FilterRow
@@ -149,7 +127,7 @@ export default async function EquipmentPage({
           param="target"
           basePath={ROUTES.equipment}
           current={target ?? null}
-          query={{ resistance, level }}
+          query={{ resistance, level, q }}
           options={[
             ...MUSCLE_GROUPS.map((g) => ({ value: g.id, label: g.label })),
             { value: "none", label: "通用载荷" },
@@ -160,7 +138,7 @@ export default async function EquipmentPage({
           param="level"
           basePath={ROUTES.equipment}
           current={level ?? null}
-          query={{ resistance, target }}
+          query={{ resistance, target, q }}
           options={Object.entries(DIFFICULTY_LABELS).map(([value, label]) => ({
             value,
             label,
@@ -172,6 +150,7 @@ export default async function EquipmentPage({
         <p className="text-[13px] text-muted">
           共 <span className="font-mono text-ink">{filtered.length}</span> 台
           {hasFilter && <span className="text-muted"> · 已筛选</span>}
+          {q && <span className="text-muted"> · 关键词「{q}」</span>}
         </p>
         {hasFilter && (
           <Link
@@ -184,16 +163,11 @@ export default async function EquipmentPage({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 border border-dashed border-line p-8">
-          <p className="text-[15px] text-ink">这个组合下没有器械。</p>
-          <ul className="flex flex-col gap-2">
-            {emptyHints.map((h) => (
-              <li key={h} className="flex gap-2 text-[13px] leading-relaxed text-muted">
-                <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 bg-accent" />
-                <span>{h}</span>
-              </li>
-            ))}
-          </ul>
+        <div className="flex flex-col items-start gap-2 border border-dashed border-line p-6">
+          <p className="text-[15px] text-ink">{emptyHint}</p>
+          <Link href={ROUTES.equipment} className="text-[13px] text-accent underline underline-offset-4">
+            清除条件
+          </Link>
         </div>
       ) : (
         <div className="flex flex-col gap-9">

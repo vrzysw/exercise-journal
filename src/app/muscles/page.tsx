@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterRow } from "@/components/ui/FilterRow";
 import { DataStatus } from "@/components/ui/DataStatus";
+import { SearchField, matchesQuery, withoutQuery } from "@/components/ui/SearchField";
 import { MuscleGroupSection } from "@/features/muscles";
 import {
   LAYER_LABELS,
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   description: "按身体部位、肌群与层次查阅肌肉解剖信息：起止点、神经支配、关节功能。",
 };
 
-type SearchParams = { region?: string; group?: string; layer?: string };
+type SearchParams = { region?: string; group?: string; layer?: string; q?: string };
 
 const isRegion = (v: string | undefined): v is Region =>
   !!v && v in REGION_LABELS;
@@ -52,18 +53,19 @@ export default async function MusclesPage({
   const region = isRegion(sp.region) ? sp.region : undefined;
   const group = isGroup(sp.group) ? sp.group : undefined;
   const layer = isLayer(sp.layer) ? sp.layer : undefined;
+  const q = (sp.q ?? "").trim();
 
   const all = await listMuscles();
   const filtered = all.filter(
     (m) =>
       (!region || m.region === region) &&
       (!group || m.group === group) &&
-      (!layer || m.layer === layer),
+      (!layer || m.layer === layer) &&
+      matchesQuery(q, m.nameZh, m.nameEn, m.latinName, m.slug),
   );
 
   const sections = groupByMuscleGroup(filtered);
-  const verifiedCount = filtered.filter((m) => m.anatomy.verified).length;
-  const hasFilter = Boolean(region || group || layer);
+  const hasFilter = Boolean(region || group || layer || q);
 
   return (
     <div className="flex flex-col gap-8">
@@ -72,7 +74,15 @@ export default async function MusclesPage({
         kicker="Anatomy"
         title="人体肌肉"
         titleEn="Muscle Atlas"
-        description="三层结构：身体部位（region）→ 肌群（muscleGroup）→ 肌肉（muscle）。详情承载起点、止点、神经支配与关节功能。"
+        description="按名称搜索，或按部位、肌群、层次筛选；点进详情看起止点、神经支配与功能。"
+      />
+
+      <SearchField
+        action={ROUTES.muscles}
+        query={q}
+        placeholder="搜肌肉名：背阔肌 / latissimus / 肱二头…"
+        clearHref={withoutQuery(ROUTES.muscles, { region, group, layer, q })}
+        hidden={{ region, group, layer }}
       />
 
       <DataStatus
@@ -82,7 +92,6 @@ export default async function MusclesPage({
           { label: "个肌群", value: MUSCLE_GROUPS.length },
           { label: "个部位", value: Object.keys(REGION_LABELS).length },
         ]}
-        note="数字由仓储层实时统计。未校对的块数会一直显示在这里，不许悄悄变成「全部已校对」。"
       />
 
       <section aria-label="筛选" className="divide-y divide-line border-y border-line">
@@ -119,8 +128,7 @@ export default async function MusclesPage({
         <p className="text-[13px] text-muted">
           共 <span className="font-mono text-ink">{filtered.length}</span> 块
           {hasFilter && <span className="text-muted"> · 已筛选</span>}
-          <span className="text-muted"> ｜ 其中已校对 </span>
-          <span className="font-mono text-ink">{verifiedCount}</span>
+          {q && <span className="text-muted"> · 关键词「{q}」</span>}
         </p>
         {hasFilter && (
           <Link
@@ -133,11 +141,10 @@ export default async function MusclesPage({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 border border-dashed border-line p-8">
-          <p className="text-[15px] text-ink">这个组合下没有肌肉。</p>
-          <p className="text-[13px] leading-relaxed text-muted">
-            筛选是按「部位 × 肌群 × 层次」取交集。比如「上肢 + 腹」不可能同时成立——
-            腹肌在躯干。换一个轴，或者
+        <div className="flex flex-col items-start gap-2 border border-dashed border-line p-6">
+          <p className="text-[15px] text-ink">没有匹配的肌肉。</p>
+          <p className="text-[13px] text-muted">
+            换个关键词，或
             <Link href={ROUTES.muscles} className="ml-1 text-accent underline underline-offset-4">
               清除筛选
             </Link>

@@ -5,24 +5,15 @@ import { expect, test } from "@playwright/test";
  *
  * 这里断言的是"语义 + 零外部请求"：
  *  - 三个图各自带 data-atlas 标记，能按图定位；
- *  - 详情页的大图是 role="img" + <title>（读屏能念出来），卡片里的小图是 aria-hidden；
- *  - 没有任何一张图是从外部加载的（全站不该出现 <img> 或图片请求）。
+ *  - 肌肉列表页的小图是 aria-hidden；详情页不再画 2D 图，改由 3D 嵌入台承担；
+ *  - 没有任何一张图是从外部加载的（全站不该出现 <img> 或内容图片请求）。
  */
 
 test.describe("人体示意图 / 器械图标 / 食物图标", () => {
-  test("肌肉详情页：大图带 role=img 与标题，且高亮的是这块肌肉所属肌群", async ({ page }) => {
+  test("肌肉详情页：2D 示意图已移除，改为 3D 嵌入台", async ({ page }) => {
     await page.goto("/muscles/pectoralis-major");
-
-    const map = page.locator('svg[data-atlas="muscle-map"]').first();
-    await expect(map).toBeVisible();
-    await expect(map).toHaveAttribute("role", "img");
-    await expect(map).toHaveAttribute("data-highlight", "chest");
-
-    // <title> 是 SVG 的无障碍名字，必须提到「胸部」
-    await expect(map.locator("title")).toContainText("胸部");
-    // 胸大肌那一格要亮着，大腿那格不该亮
-    await expect(map.locator('[data-part="chest"]')).toHaveAttribute("data-active", "true");
-    await expect(map.locator('[data-part="thigh-l"]')).toHaveAttribute("data-active", "false");
+    await expect(page.locator("[data-muscle-3d-embed]")).toBeVisible();
+    await expect(page.locator('svg[data-atlas="muscle-map"]')).toHaveCount(0);
   });
 
   test("肌肉列表页：卡片里的小图是纯装饰，不进无障碍树", async ({ page }) => {
