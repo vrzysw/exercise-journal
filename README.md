@@ -190,7 +190,7 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 | M7 | 登录与会话：邮件验证码 6–10 位 + 可选密码、刷新单飞、过期不静默切本机、导航期 0 次鉴权请求守门 | ✅ |
 | M8 | 压测：`bench:seed/load/clean` + S1–S8 + 1000 条长列表用例 + 容量与降级（[docs/30](docs/30-bench.md)） | ✅ |
 | M9-7～M9-11 | 肌肉图谱：搜索/部位整组高亮 + 真 3D 人体（GLB 1.53 MB、60 块、单块/整组高亮、无 WebGL 回退，CC BY-SA 4.0） | ✅ |
-| M9 P0-1～P0-6 | 组间计时器 / 复制上次训练 / 重复昨天饮食 / 周报 / PR 墙 / 空状态引导 | 📋 未开工 |
+| M9 P0-1～P0-6 | 组间计时器（✅ 2026-12-07）/ 复制上次训练 / 重复昨天饮食 / 周报 / PR 墙 / 空状态引导 | 🚧 1/6 |
 | M10 | 阶段三总结与交接（[docs/31](docs/31-phase3-summary.md)） | ✅ |
 | M4-8 | 失败箱打磨：人话原因（权限给「去登录」）+ 云端原文收进展开项、断网不计重试次数、丢弃两击确认、页头拆成「待同步 N / 失败 M」；离线写入后详情页与列表逐条说明「存在本机、联网自动补」（#30）；训练列表改真 `<table>` + `th scope`（#25），[docs/07](docs/07-journal.md) §8.9 | ✅ |
 | M4-9 | 体重历史与饮食列表也换成真表格（`data-metric-table` / `data-diet-table`，`caption` + `th scope` + 可聚焦滚动容器 + 列数提示），离线角标铺到这三张表（#25/#30 收口），[docs/07](docs/07-journal.md) §8.10 | ✅ |
@@ -238,15 +238,19 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 
 ## 三维模型怎么再生成
 
-`public/models/muscles.glb`（Draco 压缩后 1.25 MB，60 个单块肌肉节点 + 完整人体外壳）由
+`public/models/muscles.glb`（Draco 压缩后 1.51 MB，60 个单块肌肉节点 + 6 个外壳节点 + 22 根骨骼）由
 [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) 导出，原模型 **CC BY-SA 4.0**；
-我们做了合并、减面、按 slug 重命名，并把 242 块皮肤区域焊成一层外壳，导出物同样按 CC BY-SA 4.0 提供（`/terms` 有署名）。
+我们做了合并、减面、按 slug 重命名，把 242 块皮肤区域焊成一层外壳，并在骨盆外补了一条中性运动短裤（`BodyBriefs`，
+不靠删面避免开口），导出物同样按 CC BY-SA 4.0 提供（`/terms` 有署名）。
 模型是静态资产，不进 JS bundle；`check:budget` 守 4 MB 上限，滚到解剖台、进入视口才下载。
 
-外壳节点：`BodySurface`（皮肤）、`BodyNails`、`BodyHair`、`EyeSclera`、`EyeIris`；肌肉节点名就是 slug。
+外壳节点：`BodySurface`（皮肤）、`BodyBriefs`（中性短裤）、`BodyNails`、`BodyHair`、`EyeSclera`、`EyeIris`；肌肉节点名就是 slug。
+骨骼 22 根（pelvis / spine_01–03 / neck / head / clavicle·upperarm·forearm·hand·thigh·shin·foot·toe 各左右），
+引擎暴露 `listBones()` / `setPose()` / `clearPose()`；**权重仍是实验级**（这套 242 块拼壳上自动权重会撕裂），
+所以界面暂不放「动作」按钮，等换单壳网格或专业 rig 再接逐帧动画。
 Draco 解码器在 `public/models/draco/`（从 `node_modules/three/examples/jsm/libs/draco/gltf/` 拷来，别手改）。
 
-重新生成（一次性，约 5 分钟）：
+重新生成（一次性，约 6 分钟）：
 
 ```bash
 # 1) 素材放到 .cache/（已 gitignore）：Z-Anatomy.zip 解压出 Z-Anatomy/Startup.blend

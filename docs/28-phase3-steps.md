@@ -299,8 +299,11 @@
   - 实测（2026-12-01）：用户定「P0-7 单块 3D + 搜索定位」为冲刺项，P0-1～P0-6 与其余 P1/P2 未选；未选清单已记 docs/17 #42，`docs/27` §8 表同步为 P0 七项。
   - 验收：清单有编号、有优先级、有验收口径。
 
-- [ ] **M9-1 组间计时器**（P0-1，若定案）— 开练页每组完成后起倒计时，可跳过/暂停，时间到响铃（Web Audio，不引音频文件），记在内存不写库。
-  - 验收：e2e 用假时钟推进；离开页面即停；不弹通知权限。
+- [x] **M9-1 组间计时器**（P0-1，若定案）— 开练页每组完成后起倒计时，可跳过/暂停，时间到响铃（Web Audio，不引音频文件），记在内存不写库。
+  - 实测（2026-12-07）：`src/features/journal/rest-timer.ts`（纯逻辑：15–600 秒夹取、`m:ss` 向上取整、加减时上下限）+ `RestTimer.tsx`（运行/暂停/继续/跳过、±15 秒、进度条、`role="status"` 播报、Web Audio 两声短音、失败静默）；`WorkoutForm` 每行加「✓ 休息」按钮（`data-rest-start`）起表，面板也可自起。
+  - 读数：单测 **10 条**（`tests/unit/rest-timer.test.ts`，含 NaN/边界/负数/10 分钟上限）；全量 **631 passed / 60 files**；e2e `tests/e2e/rest-timer.spec.ts` **2 passed**（行按钮起表、暂停后数字不走、+15 秒、跳过回 idle、面板起表）。
+  - 偏差：**没用假时钟**（改用真实 250ms tick，e2e 只断言暂停后 700ms 内不变）；不做系统通知（不申请权限，符合原意）；无「整组训练结束自动推进」——只做组间。
+  - 验收：e2e 覆盖起表/暂停/加时/跳过；离开页面即停；不弹通知权限。
 
 - [ ] **M9-2 复制上次训练 / 再来一次**（P0-2）— 详情页「按这次再练一次」→ 预填新建表单（日期今天、组次照抄）；列表长按/菜单入口。
   - 验收：e2e 一次复制后保存，断言组次一致、id 新。
@@ -366,6 +369,14 @@
   - 竖屏与暗色也验过（2026-12-03）：390x844 下控制条折成两行、舞台 624px、矩形肌选中不切边（`focusDistanceFor` 取 `min(垂直, 水平)` 视角 + 20cm 上下文）；`colorScheme: dark` 下玻璃人 + 高光对比更清楚。
   - **一个坑（2026-12-04 复现并定位）**：dev server 开着的时候跑 `npm run build`，会抢写同一个 `.next`，把 dev 的 webpack runtime 指向已被替换的 chunk；症状是整站 500 Fatal「Cannot read properties of undefined (reading 'call')」、日志里 `Cannot find module './897.js'`，连根布局都画不出来（不是布局代码坏了）。修法：停掉 dev（和残留的 `next start`）→ 删 `.next` → 重启 `npm run dev -- --port 3011`。要同时跑构建就先停 dev，或用独立 `distDir`。另：改完 `atlas-3d-engine.ts` 后 dev 的 SWC 缓存也可能卡在旧的语法错误上（CSS 整块 404、stage 高度塌陷），同样靠重启 dev 解决。
   - 文件：`scripts/atlas-export-v2.py`、`src/features/muscles/atlas-3d-engine.ts`、`src/features/muscles/MuscleAtlas3D.tsx`、`src/app/muscles/atlas/page.tsx`、`public/models/muscles.glb`、`public/models/muscles-nodes.json`、`public/models/draco/*`、`tests/e2e/muscle-atlas-3d.spec.ts`、`eslint.config.mjs`（忽略 Draco 与 `.agents/**`）。
+
+- [x] **M9-13 搜索整组 / 中性外观 / 骨架接口（2026-12-05，用户四项反馈）** — 用户要求：①输入肌肉名或锻炼部位都能高亮；②人物改中性、去掉性器官；③排查易错 bug；④给模型装可活动骨架，供以后「选动作 → 演示标准动作」。
+  - 搜索（①）：`src/features/muscles/MuscleSearch.tsx` 增部位别名表 `GROUP_ALIASES`（背/胸/腿/核心/臂/肩/臀/小腿 + 英文别名）与 `matchGroupQueries()`；结果区先给一行「部位 · 背 10 块一起高亮」，Enter 时若有精确匹配的肌肉名就走单块、否则走整组；搜索框下常驻 8 个部位 chip（`data-muscle-group`）。状态进 URL：`?group=<id>`（整组）与 `?focus=<slug>`（单块）互斥，`page.tsx` 用 `MUSCLE_GROUPS.find(...)` 校验后收窄类型；信息卡在整组时列出该组肌肉（`data-group-muscle`），点单块切回 `?focus=`。
+  - 中性外观（②）：不在 242 块皮肤拼壳上删面补洞（试过：夹平无效、删面 `holes_fill` 只补 129 面留下破洞），改成**加法覆盖**——导出时生成一条闭合的运动短裤 `BodyBriefs`（6 圈椭圆环 + 上下扇面封口，深灰蓝 `0x2f3a45`）套在骨盆外。资产 `public/models/muscles.glb` 1.53 MB / 60 肌肉 + 6 外壳节点。
+  - 骨架（④）：`atlas-export-v3.py` 建 22 根骨（pelvis→spine_01..03→neck→head，clavicle/upperarm/forearm/hand、thigh/shin/foot/toe 各左右），glTF 带 skin + `inverseBindMatrices`；引擎暴露 `listBones()` / `setPose(eulerXYZ)` / `clearPose()`，骨骼键统一 `replace(/[^a-z0-9]/g,"")`（three 会把 `thigh.l` 洗成 `thighl`）。**诚实边界**：自动权重在这套「242 块拼壳 + 双层皮肤」上不成立——bone heat 失败、距离权重在大角度把骨盆/大腿撕开，因此 UI **暂不暴露「动作」按钮**；接口与骨骼保留，等换成单一壳网格或专业 rig（Mixamo 类）再接逐帧关键帧。
+  - bug 排查（③）：① GLB 带 `COLOR_0/COLOR_1` 让 three 打开 `vertexColors` → 皮肤发土（导出加 `export_vertex_color="NONE"`）；② 网格绕序反向、原靠 glTF `doubleSided` 掩盖 → 换自定义材质后整个人被背面剔除（所有外壳材质加 `side: DoubleSide`，并保留 `innerSkinMaterial` 填针孔）；③ `BodyBriefs.001` 被导出成 `BodyBriefs001`，旧匹配不命中被当成肌肉（节点名统一 `replace(/[._-]?\d+$/,"")` 归一化）；④ 带骨架后 `Box3.setFromObject` 把骨骼算进包围盒（读到 3.407 m），改为累加 BodySurface 各 mesh 的 `geometry.boundingBox`；⑤ 骨骼键与 three 的 sanitize 名不一致导致 `setPose` 0/6 命中（归一化后 6/6）。
+  - 读数：`npm run lint` / `typecheck` / `build` 绿；`check:budget` → 共享 101.0/115 kB、三维模型 1.53/4 MB、最大路由 218.8/240 kB；`tests/e2e/muscle-atlas-3d.spec.ts` **5 passed**（新增：部位回车整组、chip 整组→单块切换）。
+  - 一个反复踩的坑：改完 `atlas-3d-engine.ts` 后 dev 的 `.next` 会坏（整站 500 / `MODULE_NOT_FOUND`），必须重启 dev（脚本 `.cache/restart-dev.ps1`：杀 3011 → 删 `.next` → 重启 → 轮询 200）。另外含中文的 ts/tsx 绝不能用 PowerShell 管道回写（会转成 GBK 乱码），只用 edit/write。
 
 - [ ] **M9-12 用户所选 P1 项**（占位）— 每项开工前补小程序级施工说明；涉及新表的先出 SQL 给用户跑。
 

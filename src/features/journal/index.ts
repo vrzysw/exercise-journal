@@ -3,6 +3,7 @@ export { OverviewPanel } from "./OverviewPanel";
 export { WorkoutListPanel } from "./WorkoutListPanel";
 export { WorkoutDetailPanel } from "./WorkoutDetailPanel";
 export { WorkoutForm } from "./WorkoutForm";
+export { RestTimer } from "./RestTimer";
 export { UndoBanner } from "./UndoBanner";
 export { BodyMetricPanel } from "./BodyMetricPanel";
 export { DietLogPanel } from "./DietLogPanel";

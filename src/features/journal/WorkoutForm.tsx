@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -20,6 +20,7 @@ import {
   type RoutineItem,
 } from "@/domain";
 import { EmptyState, Field, SectionTitle, inputClass, todayIso } from "./Parts";
+import { RestTimer, type RestTimerHandle } from "./RestTimer";
 import { readAfterMode } from "./read-after-mode";
 import {
   MAX_TARGET_REPS,
@@ -94,6 +95,8 @@ export function WorkoutForm({
   const [planItems, setPlanItems] = useState<RoutineItem[]>([]);
   const [planSaving, setPlanSaving] = useState(false);
   const [planSaved, setPlanSaved] = useState<string | null>(null);
+  /** 每组行上的「✓ 休息」通过它启动计时；计时状态全在 RestTimer 内部。 */
+  const restTimer = useRef<RestTimerHandle | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -520,7 +523,7 @@ export function WorkoutForm({
           {sets.map((set, index) => (
             <li
               key={index}
-              className="grid grid-cols-[auto_1fr] items-end gap-2 border border-line bg-surface/30 px-3 py-2.5 sm:grid-cols-[auto_1fr_5rem_5.5rem_4.5rem_auto]"
+              className="grid grid-cols-[auto_1fr] items-end gap-2 border border-line bg-surface/30 px-3 py-2.5 sm:grid-cols-[auto_1fr_5rem_5.5rem_4.5rem_auto_auto]"
             >
               <span className="hidden font-mono text-[11px] text-muted sm:block sm:pb-2.5">
                 {index + 1}
@@ -585,14 +588,25 @@ export function WorkoutForm({
                 />
               </label>
 
-              <button
-                type="button"
-                onClick={() => removeSet(index)}
-                aria-label={`删除第 ${index + 1} 组`}
-                className="col-span-2 justify-self-end border border-line px-2 py-1.5 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent sm:col-span-1 sm:self-end"
-              >
-                删
-              </button>
+              <div className="col-span-2 flex justify-end gap-2 sm:col-span-1 sm:self-end">
+                <button
+                  type="button"
+                  onClick={() => restTimer.current?.start()}
+                  data-rest-start
+                  aria-label={`第 ${index + 1} 组完成，开始组间休息`}
+                  className="border border-line px-2 py-1.5 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent"
+                >
+                  ✓ 休息
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeSet(index)}
+                  aria-label={`删除第 ${index + 1} 组`}
+                  className="border border-line px-2 py-1.5 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent"
+                >
+                  删
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -617,6 +631,8 @@ export function WorkoutForm({
           </span>
         </div>
       </section>
+
+      <RestTimer ref={restTimer} />
 
       <section className="flex flex-col gap-2">
         <SectionTitle index="02" label="备注" en="Note" />
