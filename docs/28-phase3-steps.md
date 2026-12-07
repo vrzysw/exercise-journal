@@ -386,7 +386,7 @@
   - 接入文档：新增 `docs/32-atlas-embed.md`——props 表、`?focus=` / `?group=` 状态契约、引擎 API（`setFocus` / `setHighlight` / `project` / `getBounds` / `listBones`）、资产与节点约定、重生成命令、性能预算、以及三条已知边界（无皮肤、骨骼权重不可用于动作演示、悬停仅桌面）。
   - 读数（2026-12-07）：`npm run lint` / `typecheck` / `build` 绿，`/muscles/atlas` 首屏 **117 kB**、共享 **101 kB**；`check:budget` → 共享 101.0/115 kB、三维模型 **1.20/4 MB**、最大路由 220.3/240 kB；`tests/e2e/muscle-atlas-3d.spec.ts` 重写为 **5 passed**（手机首屏 0 次 GLB / 禁 WebGL 兜底 / `?focus=` 换视角不丢 / 输入「背」回车整组 / chip 整组且页面上不再有 `data-atlas-3d-mode-button`）。
   - 视觉验收：桌面 1440x1000、手机 390x844 截图（`D:\exercise\.shots\deliver-desktop-skin.png`、`deliver-desktop-group.png`、`deliver-mobile.png`），0 pageerror；整副肌肉层占满画布、背 10 块整组高亮、无皮肤残留。
-  - 详情页接入（2026-12-07）：新增 `MuscleDetailViewer`（受控 `selectedSlug` + `onSelect` 跳对应详情页），嵌到 `/muscles/[slug]` 头部下方；`tests/e2e/muscle-detail-3d.spec.ts` 断言滚动前 0 次 GLB、滚进视口后恰好 1 次且 `data-atlas-3d-focus="latissimus-dorsi"`（1 passed）。
+  - 详情页接入（2026-12-07）：新增 `MuscleDetailViewer`（受控 `selectedSlug` + `onSelect` 跳对应详情页、`keepBodyInFrame` 保留全身视角），嵌到 `/muscles/[slug]` 头部下方；`tests/e2e/muscle-detail-3d.spec.ts` 断言滚动前 0 次 GLB、滚进视口后恰好 1 次且 `data-atlas-3d-focus="latissimus-dorsi"`、嵌入区没有「清除选中」按钮（1 passed）。
 
 - [ ] **M9-12 用户所选 P1 项**（占位）— 每项开工前补小程序级施工说明；涉及新表的先出 SQL 给用户跑。
 

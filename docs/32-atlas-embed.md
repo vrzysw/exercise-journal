@@ -30,6 +30,7 @@ import { MuscleAtlas3D } from "@/features/muscles";
 | `highlightSlugs` | `readonly string[] \| null` | 整组高亮，不推镜头；与 `selectedSlug` 同时给时以单块为准 |
 | `onSelect` | `(slug: string \| null) => void` | 嵌入模式：点击肌肉/点「清除选中」都走它，不碰 `next/navigation` |
 | `height` | `string` | 默认 `clamp(460px, 74vh, 780px)`；侧栏嵌入建议 `360px`–`520px` |
+| `keepBodyInFrame` | `boolean` | 默认 `false`；`true` 时选中只换高亮、不把镜头推近，保留整副人体（详情页用） |
 | `className` | `string` | 外层附加类名（边框、圆角、外边距） |
 
 组件自己负责：进入视口才加载 GLB、加载进度、无 WebGL 兜底、悬停名牌、视角按钮、自转/复位/全屏、

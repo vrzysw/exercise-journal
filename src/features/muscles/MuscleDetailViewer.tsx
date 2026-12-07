@@ -25,7 +25,9 @@ export function MuscleDetailViewer({
     <MuscleAtlas3D
       muscles={muscles}
       selectedSlug={slug}
+      keepBodyInFrame
       height="clamp(360px, 52vh, 560px)"
+      className="mx-auto w-full max-w-[640px]"
       onSelect={(next) => {
         if (next && next !== slug) router.push(ROUTES.muscle(next));
       }}

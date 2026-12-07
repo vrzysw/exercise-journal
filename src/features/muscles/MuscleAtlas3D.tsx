@@ -39,6 +39,7 @@ export function MuscleAtlas3D({
   highlightSlugs = null,
   onSelect,
   height = "clamp(460px, 74vh, 780px)",
+  keepBodyInFrame = false,
   className = "",
 }: {
   muscles: readonly AtlasMuscleVM[];
@@ -52,6 +53,11 @@ export function MuscleAtlas3D({
   onSelect?: (slug: string | null) => void;
   /** 嵌入时的容器高度（默认是整页版的 74vh）。 */
   height?: string;
+  /**
+   * 嵌入模式：只高亮、不把镜头推近选中的肌肉，保留整副人体在画面里。
+   * 详情页用它回答「这块肌肉在人体哪」，不是「看这块肌肉的特写」。
+   */
+  keepBodyInFrame?: boolean;
   className?: string;
 }) {
   const router = useRouter();
@@ -62,6 +68,9 @@ export function MuscleAtlas3D({
   const hoverLabelRef = useRef<HTMLDivElement | null>(null);
   const selectedSlugRef = useRef<string | null>(selectedSlug);
   const highlightSlugsRef = useRef<readonly string[] | null>(highlightSlugs);
+  // 挂载 effect 只跑一次，用 ref 读它，避免把常量 prop 变成重建引擎的依赖。
+  const keepBodyInFrameRef = useRef(keepBodyInFrame);
+  keepBodyInFrameRef.current = keepBodyInFrame;
   const selectRef = useRef<(slug: string | null) => void>(() => undefined);
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -106,7 +115,7 @@ export function MuscleAtlas3D({
     if (!node || requested) return;
     // 深链接例外：URL 已经指定了「看哪块肌肉 / 哪一组」，用户意图明确，
     // 不必再等他滚到解剖台——否则 ?focus= 打开后停在「准备中」，像坏了。
-    if (selectedSlug || (highlightSlugs && highlightSlugs.length > 0)) {
+    if (!keepBodyInFrameRef.current && (selectedSlug || (highlightSlugs && highlightSlugs.length > 0))) {
       setRequested(true);
       return;
     }
@@ -185,6 +194,9 @@ export function MuscleAtlas3D({
         const initialHighlight = highlightSlugsRef.current;
         if (initialHighlight && initialHighlight.length > 0) {
           engine.setHighlight(initialHighlight);
+        } else if (keepBodyInFrameRef.current && selectedSlugRef.current) {
+          // 嵌入模式：镜头留在全身，只点亮这一块。
+          engine.setHighlight([selectedSlugRef.current]);
         } else {
           engine.setFocus(selectedSlugRef.current, { animate: false });
         }
@@ -213,11 +225,16 @@ export function MuscleAtlas3D({
       engine.setHighlight(highlightKey.split(","));
       return;
     }
+    if (keepBodyInFrame) {
+      // 嵌入模式：选中只换高亮，不推镜头，保住「在人体上的位置」这层信息。
+      if (selectedSlug) engine.setHighlight([selectedSlug]);
+      return;
+    }
     engine.setFocus(selectedSlug, { animate: true });
     if (selectedSlug) setView("front");
     // phase 也要进依赖：引擎刚 ready 时 ref 才有值，否则整组高亮会被
     // 首帧的空 ref 吞掉（材质退回普通肌肉色、身体却已经进了透视）。
-  }, [selectedSlug, highlightKey, phase]);
+  }, [selectedSlug, highlightKey, phase, keepBodyInFrame]);
 
   useEffect(() => {
     engineRef.current?.setAutoRotate(autoRotate);
@@ -454,7 +471,7 @@ export function MuscleAtlas3D({
         </p>
       </div>
 
-      {selectedSlug || highlightKey ? (
+      {!keepBodyInFrame && (selectedSlug || highlightKey) ? (
         <button
           type="button"
           data-atlas-3d-clear
