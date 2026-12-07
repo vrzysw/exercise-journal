@@ -57,7 +57,7 @@ export function EquipmentCard({ equipment, targetMuscles }: EquipmentCardProps) 
           </div>
           <EquipmentGlyph
             form={equipment.form}
-            size={46}
+            size={56}
             decorative
             className="shrink-0 text-muted transition-colors group-hover:text-muted"
           />

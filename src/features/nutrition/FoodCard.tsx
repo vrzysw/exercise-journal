@@ -1,7 +1,7 @@
 import type { Food } from "@/domain";
 import { FOOD_CATEGORY_LABELS, FOOD_SUITABILITY_LABELS, FOOD_SUITABILITY_NOTE } from "@/domain";
 import { MacroRow } from "./MacroRow";
-import { FoodGlyph } from "@/components/atlas";
+import { FoodIllustration } from "@/components/atlas";
 
 /**
  * 食物卡片。
@@ -22,13 +22,13 @@ export function FoodCard({ food, className }: { food: Food; className?: string }
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <FoodGlyph
-            category={food.category}
-            size={30}
-            decorative
-            className="mt-0.5 shrink-0 text-muted transition-colors group-hover:text-muted"
-          />
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className="flex size-14 shrink-0 items-center justify-center border border-line bg-surface/60 text-ink"
+            data-food-art={food.category}
+          >
+            <FoodIllustration category={food.category} size={44} className="opacity-90" />
+          </span>
           <div className="min-w-0">
             <h3 className="text-[16px] font-bold leading-tight tracking-tight text-ink">
               {food.nameZh}

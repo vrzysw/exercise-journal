@@ -114,10 +114,12 @@ export default async function EquipmentDetailPage({
               )}
             </div>
           </div>
-          <figure className="flex shrink-0 flex-col items-center gap-1.5">
-            <EquipmentGlyph form={equipment.form} size={120} className="text-accent" />
-            <figcaption className="max-w-[120px] text-center font-mono text-[9px] leading-relaxed tracking-[0.06em] text-muted">
-              示意图：只表示器械形态
+          <figure className="flex shrink-0 flex-col items-center gap-2">
+            <span className="flex size-[168px] items-center justify-center border border-line bg-surface/50 text-accent">
+              <EquipmentGlyph form={equipment.form} size={132} decorative />
+            </span>
+            <figcaption className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              器械示意 · {EQUIPMENT_FORM_LABELS[equipment.form]}
             </figcaption>
           </figure>
         </div>
