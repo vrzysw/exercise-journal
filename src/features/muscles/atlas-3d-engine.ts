@@ -1,6 +1,5 @@
 /**
-/**
- * 3D 肌肉解剖台的内核（M9-11）。
+ * 3D 肌肉解剖台的内核（M9-14）。
  *
  * 只在浏览器里跑：由 `MuscleAtlas3D` 动态 import，所以 three 不会进首屏 bundle。
  * 这里刻意把「场景」与「React」分开：
@@ -8,9 +7,9 @@
  *   · `project(slug)` / `getBounds(slug)` 是留给后续动作卡、器械标记、个人数据浮层
  *     的接口——以后要在某块肌肉旁边挂 HTML 标签，直接调它拿屏幕坐标即可。
  *
- * 模型约定（scripts/atlas-export-v2.py 产出）：
- *   · 60 个肌肉节点，节点名就是 slug（和数据里的 slug 一致）；
- *   · 身体外壳：BodySurface / BodyNails / BodyHair / EyeSclera / EyeIris；
+ * 模型约定（scripts/atlas-export-v3.py --no-body 产出）：
+ *   · 只要 60 个肌肉节点，节点名就是 slug（和数据里的 slug 一致），没有人体外壳；
+ *   · 仍带 22 根骨骼（setPose / clearPose 给后续动作回放留的）；
  *   · 米制、y 轴向上、脚底在 y=0、正面朝 +Z。
  */
 
@@ -23,17 +22,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export const ATLAS_MODEL_URL = "/models/muscles.glb";
 export const ATLAS_DRACO_PATH = "/models/draco/";
 
-export const BODY_NODE_NAMES = [
-  "BodySurface",
-  "BodyBriefs",
-  "BodyNails",
-  "BodyHair",
-  "EyeSclera",
-  "EyeIris",
-] as const;
-
-export type BodyNodeName = (typeof BODY_NODE_NAMES)[number];
-export type AtlasMode = "skin" | "xray" | "muscles";
 export type AtlasViewName = "front" | "back" | "left" | "right";
 
 interface EngineOptions {
@@ -43,7 +31,6 @@ interface EngineOptions {
   onError?: (error: Error) => void;
   onHover?: (slug: string | null, x: number, y: number) => void;
   onPick?: (slug: string | null) => void;
-  onModeChange?: (mode: AtlasMode) => void;
   reducedMotion?: boolean;
 }
 
@@ -51,7 +38,6 @@ export interface AtlasEngine {
   setFocus: (slug: string | null, options?: { animate?: boolean }) => void;
   /** 不换镜头，只把一组肌肉换成高亮材质（按锻炼部位搜索时用）。 */
   setHighlight: (slugs: readonly string[] | null) => void;
-  setMode: (mode: AtlasMode) => void;
   setView: (view: AtlasViewName) => void;
   reset: () => void;
   setAutoRotate: (enabled: boolean) => void;
@@ -69,7 +55,6 @@ export interface AtlasEngine {
   dispose: () => void;
 }
 
-const BODY_COLOR = 0xd8a084;
 const MUSCLE_COLOR = 0x7e1f16;
 
 function easeInOutCubic(t: number): number {
@@ -93,51 +78,6 @@ function makeContactShadowTexture(): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
-}
-
-/**
-/**
- * 皮肤的程序化细节：世界坐标三平面噪声，压掉「塑料感」。
- * 只注入三个 three 里最稳定的 chunk，不改光照模型。
- */
-function addSkinDetail(material: THREE.MeshPhysicalMaterial): void {
-  material.customProgramCacheKey = () => "atlas-skin-v1";
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vAtlasWorld;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvAtlasWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-varying vec3 vAtlasWorld;
-float atlasHash(vec3 p) {
-  p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-float atlasNoise(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(atlasHash(i), atlasHash(i + vec3(1.0, 0.0, 0.0)), f.x),
-        mix(atlasHash(i + vec3(0.0, 1.0, 0.0)), atlasHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-    mix(mix(atlasHash(i + vec3(0.0, 0.0, 1.0)), atlasHash(i + vec3(1.0, 0.0, 1.0)), f.x),
-        mix(atlasHash(i + vec3(0.0, 1.0, 1.0)), atlasHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
-    f.z);
-}`,
-      )
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-float atlasMottle = atlasNoise(vAtlasWorld * 26.0) * 0.65 + atlasNoise(vAtlasWorld * 90.0) * 0.35;
-diffuseColor.rgb *= 0.93 + 0.14 * atlasMottle;`,
-      );
-  };
 }
 
 export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEngine> {
@@ -239,61 +179,6 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
   shadowPlane.visible = false;
   scene.add(shadowPlane);
 
-  const skinMaterial = new THREE.MeshPhysicalMaterial({
-    color: BODY_COLOR,
-    roughness: 0.63,
-    metalness: 0,
-    clearcoat: 0.1,
-    clearcoatRoughness: 0.6,
-    sheen: 0.45,
-    sheenColor: new THREE.Color(0xffc9b2),
-    sheenRoughness: 0.62,
-    envMapIntensity: 0.85,
-    transparent: true,
-    opacity: 1,
-    // 这套网格的三角形绕序是反的（GLB 自带的材质是 doubleSided）：只画正面会把
-    // 整个人剔除掉、只剩内侧壳，看起来就是一张平的米色剪影。
-    side: THREE.DoubleSide,
-  });
-  addSkinDetail(skinMaterial);
-
-  // 皮肤是从 242 块区域 mesh 拼起来的，接缝处有针尖大的洞。
-  // 皮肤模式在背后垫一层内表面，把洞补成肉色，而不是漏出背景。
-  const innerSkinMaterial = new THREE.MeshBasicMaterial({
-    color: 0xc08a6c,
-    side: THREE.BackSide,
-  });
-
-  const nailMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xd8a892,
-    roughness: 0.38,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.45,
-    transparent: true,
-    opacity: 1,
-    side: THREE.DoubleSide,
-  });
-  const hairMaterial = new THREE.MeshStandardMaterial({
-    color: 0x241812,
-    roughness: 0.62,
-    metalness: 0,
-    transparent: true,
-    opacity: 1,
-    side: THREE.DoubleSide,
-  });
-  const scleraMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xf0ebe3,
-    roughness: 0.22,
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.3,
-  });
-  const irisMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x4a2a18,
-    roughness: 0.18,
-    clearcoat: 0.7,
-    clearcoatRoughness: 0.25,
-  });
-
   const muscleMaterial = new THREE.MeshPhysicalMaterial({
     color: MUSCLE_COLOR,
     roughness: 0.48,
@@ -332,38 +217,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     envMapIntensity: 0.35,
   });
 
-  const briefsMaterial = new THREE.MeshStandardMaterial({
-    // 中性化用的一条运动短裤：深灰蓝，和皮肤明确区分，读作衣物而不是身体。
-    color: 0x2f3a45,
-    roughness: 0.88,
-    metalness: 0.02,
-    transparent: true,
-    opacity: 1,
-    side: THREE.DoubleSide,
-  });
-
-  const customMaterials = [
-    skinMaterial,
-    innerSkinMaterial,
-    briefsMaterial,
-    nailMaterial,
-    hairMaterial,
-    scleraMaterial,
-    irisMaterial,
-    muscleMaterial,
-    dimMaterial,
-    hoverMaterial,
-    accentMaterial,
-  ];
-
-  const bodyMaterials: Record<BodyNodeName, THREE.Material> = {
-    BodySurface: skinMaterial,
-    BodyBriefs: briefsMaterial,
-    BodyNails: nailMaterial,
-    BodyHair: hairMaterial,
-    EyeSclera: scleraMaterial,
-    EyeIris: irisMaterial,
-  };
+  const customMaterials = [muscleMaterial, dimMaterial, hoverMaterial, accentMaterial];
 
   const loader = new GLTFLoader();
   const draco = new DRACOLoader();
@@ -390,9 +244,6 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
   root.name = "atlas-root";
   scene.add(root);
 
-  const bodyMeshes = new Map<BodyNodeName, THREE.Mesh[]>();
-  for (const name of BODY_NODE_NAMES) bodyMeshes.set(name, []);
-
   const muscleMeshes = new Map<string, THREE.Mesh[]>();
   let triangleCount = 0;
 
@@ -417,20 +268,8 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     const count = geometry.index ? geometry.index.count : geometry.attributes.position?.count ?? 0;
     triangleCount += count / 3;
 
-    // glTF 导出后节点名常带 `.001` / `_1` / `001` 后缀（导出器会把点去掉，
-    // 变成 `BodyBriefs001`），先归一化再匹配，否则它会被当成一块肌肉。
-    const normalizedName = mesh.name.replace(/[._-]?\d+$/, "");
-    const bodyName = BODY_NODE_NAMES.find((name) => normalizedName === name);
-    if (bodyName) {
-      mesh.material = bodyMaterials[bodyName];
-      mesh.castShadow = bodyName === "BodySurface" || bodyName === "BodyHair";
-      mesh.receiveShadow = bodyName === "BodySurface";
-      mesh.frustumCulled = false;
-      bodyMeshes.get(bodyName)?.push(mesh);
-      return;
-    }
-
-    // 肌肉节点的名字就是 slug；glTF 里偶尔会带 `_1` 这类后缀，统一去掉。
+    // 肌肉节点的名字就是 slug；glTF 里偶尔会带 `.001` / `_1` 这类后缀（导出器会把点去掉，
+    // 变成 `latissimus-dorsi001`），统一归一化再当键。
     const slug = mesh.name.replace(/[._-]?\d+$/, "");
     if (!slug) return;
     mesh.material = muscleMaterial;
@@ -457,20 +296,6 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     throw new Error("模型里没有找到肌肉节点");
   }
 
-  const innerSkins: THREE.Mesh[] = [];
-  const bodySurfaceMeshes = bodyMeshes.get("BodySurface") ?? [];
-  const skinBaseColor = new THREE.Color(BODY_COLOR);
-  const ghostTintColor = new THREE.Color(0xf2e9e0);
-  for (const mesh of bodySurfaceMeshes) {
-    const inner = new THREE.Mesh(mesh.geometry, innerSkinMaterial);
-    inner.name = "BodySurfaceInner";
-    inner.castShadow = false;
-    inner.receiveShadow = false;
-    inner.frustumCulled = false;
-    mesh.add(inner);
-    innerSkins.push(inner);
-  }
-
   /** slug -> 世界包围盒（惰性算一次；静态模型不需要反复算）。 */
   const boundsCache = new Map<string, THREE.Box3>();
   const boundsOf = (slug: string): THREE.Box3 | null => {
@@ -487,32 +312,32 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     return box;
   };
 
-  // 用皮肤几何体自己的包围盒，而不是 setFromObject：带骨架后 root 的
-  // 包围盒会把骨骼节点算进去（v3 上读到 3.4m，是人体高度的两倍），
-  // 相机因此被拉远、整个人缩在画布中间。
+  // 相机取景用全部肌肉的几何包围盒，而不是 setFromObject：模型带骨架时
+  // root 的包围盒会把骨骼节点算进去（读到 3.4m，是人体高度的两倍）。
   const bodyBounds = new THREE.Box3();
   let hasBodyBounds = false;
-  for (const mesh of bodyMeshes.get("BodySurface") ?? []) {
-    const geometry = mesh.geometry;
-    if (!geometry.boundingBox) geometry.computeBoundingBox();
-    if (geometry.boundingBox) {
-      bodyBounds.union(geometry.boundingBox);
-      hasBodyBounds = true;
+  for (const meshes of muscleMeshes.values()) {
+    for (const mesh of meshes) {
+      const geometry = mesh.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      if (geometry.boundingBox) {
+        bodyBounds.union(geometry.boundingBox);
+        hasBodyBounds = true;
+      }
     }
   }
-  if (!hasBodyBounds) {
-    bodyBounds.setFromObject(root.getObjectByName("BodySurface") ?? root);
-  }
-  const bodyHeight = Math.max(bodyBounds.max.y - bodyBounds.min.y, 1);
+  if (!hasBodyBounds) bodyBounds.setFromObject(root);
+  // 肌肉层没有头和脚，补一点余量，让画面接近「整个人」的构图。
+  // 只剩肌肉层：包围盒顶是颈肌、底是脚踝肌腱，按它收紧取景。
+  const bodyHeight = Math.max(bodyBounds.max.y - bodyBounds.min.y, 1) * 1.06;
   const bodyCenterY = (bodyBounds.max.y + bodyBounds.min.y) / 2;
+  // 接触阴影落到模型最低点，否则肌肉层（脚踝以下没有网格）会像浮在空中。
+  contactShadow.position.y = bodyBounds.min.y + 0.002;
 
-  let mode: AtlasMode = "skin";
   let focusSlug: string | null = null;
   let highlightSlugs: Set<string> | null = null;
   let hoverSlug: string | null = null;
   let autoRotate = !reducedMotion;
-  let ghost = 0; // 0 = 皮肤不透明，1 = 皮肤几乎透明
-  let ghostTarget = 0;
   let disposed = false;
   let visible = true;
 
@@ -609,31 +434,13 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     }
   };
 
-  const applyVisibility = () => {
-    const skinVisible = mode !== "muscles";
-    for (const name of BODY_NODE_NAMES) {
-      for (const mesh of bodyMeshes.get(name) ?? []) {
-        mesh.visible = skinVisible;
-        mesh.castShadow =
-          skinVisible && ghost < 0.5 && (name === "BodySurface" || name === "BodyHair");
-        mesh.receiveShadow = skinVisible && ghost < 0.5;
-      }
-    }
+  const shadowOnGround = () => {
     shadowPlane.visible = false;
-    for (const inner of innerSkins) inner.visible = mode === "skin" && ghost < 0.05;
     contactShadow.position.y = 0.002;
   };
 
-  const setModeInternal = (next: AtlasMode, notify: boolean) => {
-    if (mode === next) return;
-    mode = next;
-    ghostTarget = next === "skin" ? 0 : 1;
-    applyVisibility();
-    if (notify) callbacks.onModeChange?.(next);
-  };
-
   applyMaterials();
-  applyVisibility();
+  shadowOnGround();
   resetCamera(false);
 
   // 首帧先把 shader 编译掉，避免第一次选中时卡一下。
@@ -698,10 +505,6 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     if (!down) return;
     const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
     if (moved > 6 || performance.now() - down.time > 700) return;
-    if (mode === "skin") {
-      callbacks.onPick?.(null);
-      return;
-    }
     setRayFromEvent(event);
     const hit = raycaster.intersectObjects(muscleMeshList, false)[0];
     callbacks.onPick?.(hit ? slugOfMesh(hit.object) : null);
@@ -788,7 +591,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
       return;
     }
 
-    const delta = Math.min(clock.getDelta(), 0.2);
+    clock.getDelta();
     const now = performance.now();
 
     if (tween) {
@@ -802,42 +605,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
       }
     }
 
-    if (ghost !== ghostTarget) {
-      if (reducedMotion) {
-        ghost = ghostTarget;
-      } else {
-        const factor = 1 - Math.exp(-delta * 14);
-        ghost += (ghostTarget - ghost) * factor;
-        if (Math.abs(ghost - ghostTarget) < 0.002) ghost = ghostTarget;
-      }
-      const opacity = 1 - ghost * 0.88;
-      skinMaterial.opacity = opacity;
-      skinMaterial.transparent = opacity < 0.985;
-      skinMaterial.depthWrite = opacity > 0.5;
-      // 透视时皮肤往冷白偏：直接叠在暗红肌肉上会发浑，白一点才像解剖图的玻璃人。
-      skinMaterial.color.copy(skinBaseColor).lerp(ghostTintColor, ghost);
-      const hairOpacity = 1 - ghost * 0.92;
-      hairMaterial.opacity = hairOpacity;
-      hairMaterial.transparent = hairOpacity < 0.985;
-      nailMaterial.opacity = opacity;
-      nailMaterial.transparent = skinMaterial.transparent;
-      // 短裤跟着外壳一起淡出，否则透视/肌肉档会留下一圈深色箍。
-      const briefsOpacity = 1 - ghost * 0.94;
-      briefsMaterial.opacity = briefsOpacity;
-      briefsMaterial.transparent = briefsOpacity < 0.985;
-      for (const mesh of bodySurfaceMeshes) {
-        mesh.castShadow = ghost < 0.5;
-        mesh.receiveShadow = ghost < 0.5;
-      }
-      for (const inner of innerSkins) inner.visible = mode === "skin" && ghost < 0.05;
-      // 眼球不跟着变透明，透视时会变成两团浮在头骨前的球——直接藏掉。
-      for (const mesh of [...(bodyMeshes.get("EyeSclera") ?? []), ...(bodyMeshes.get("EyeIris") ?? [])]) {
-        mesh.visible = mode !== "muscles" && ghost < 0.35;
-      }
-      for (const mesh of bodyMeshes.get("BodyHair") ?? []) mesh.visible = ghost < 0.35;
-    }
-
-    if (hoverDirty && lastHoverEvent && mode !== "skin" && now - lastHoverCheck > 55) {
+    if (hoverDirty && lastHoverEvent && now - lastHoverCheck > 55) {
       hoverDirty = false;
       lastHoverCheck = now;
       setRayFromEvent(lastHoverEvent);
@@ -879,8 +647,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
       // 顺序反了就会出现「镜头对着它、身上却不亮」。
       focusSlug = slug;
       highlightSlugs = slug ? new Set([slug]) : null;
-      if (slug && mode === "skin") setModeInternal("xray", true);
-      applyMaterials();
+        applyMaterials();
       focusOn(slug, focusOptions?.animate ?? true);
     },
     setHighlight(slugs) {
@@ -888,12 +655,8 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
       const next = slugs && slugs.length ? new Set(slugs) : null;
       highlightSlugs = next;
       focusSlug = null;
-      if (next && mode === "skin") setModeInternal("xray", true);
       applyMaterials();
       if (!next) resetCamera(true);
-    },
-    setMode(next) {
-      setModeInternal(next, false);
     },
     setView(view) {
       const aspect = width / Math.max(height, 1);
@@ -959,7 +722,6 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
     },
     setPose(pose) {
       const euler = new THREE.Euler();
-      let applied = 0;
       for (const [name, angles] of Object.entries(pose)) {
         const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
         const bone = bones.get(key);
@@ -967,9 +729,7 @@ export async function createAtlasEngine(options: EngineOptions): Promise<AtlasEn
         if (!bone || !rest) continue;
         euler.set(angles[0], angles[1], angles[2], "XYZ");
         bone.quaternion.copy(rest).multiply(new THREE.Quaternion().setFromEuler(euler));
-        applied += 1;
       }
-      renderer.domElement.dataset.atlasPose = `${applied}/${Object.keys(pose).length}|${[...bones.keys()].join(",")}`;
       // 蒙皮矩阵要在渲染前更新，否则第一帧还是旧姿势。
       root.updateMatrixWorld(true);
     },

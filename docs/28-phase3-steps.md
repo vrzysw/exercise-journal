@@ -378,6 +378,16 @@
   - 读数：`npm run lint` / `typecheck` / `build` 绿；`check:budget` → 共享 101.0/115 kB、三维模型 1.53/4 MB、最大路由 218.8/240 kB；`tests/e2e/muscle-atlas-3d.spec.ts` **5 passed**（新增：部位回车整组、chip 整组→单块切换）。
   - 一个反复踩的坑：改完 `atlas-3d-engine.ts` 后 dev 的 `.next` 会坏（整站 500 / `MODULE_NOT_FOUND`），必须重启 dev（脚本 `.cache/restart-dev.ps1`：杀 3011 → 删 `.next` → 重启 → 轮询 200）。另外含中文的 ts/tsx 绝不能用 PowerShell 管道回写（会转成 GBK 乱码），只用 edit/write。
 
+- [x] **M9-14 去掉人体外壳，只留肌肉层 + 接入契约（2026-12-07，用户：「不用人体皮肤了……为接入网页端开始做准备」）**
+  - 资产：`scripts/atlas-export-v3.py --no-body --rig` 重导出，只有 60 个肌肉节点（不再有 `BodySurface` / `BodyBriefs` / `BodyNails` / `BodyHair` / `EyeSclera` / `EyeIris`），仍带 22 根骨骼。产物 `public/models/muscles.glb` **1,259,968 B / 228,977 三角面 / 60 节点**，sidecar `muscles-nodes.json` 14,486 B（`body {}`）。
+  - 引擎 `atlas-3d-engine.ts` 删掉整条皮肤链路：三平面皮肤 shader（`addSkinDetail`）、skin/innerSkin/briefs/nail/hair/sclera/iris 六套材质、`bodyMeshes` / `innerSkins` / `bodySurfaceMeshes`、`AtlasMode` / `setMode` / `setModeInternal` / ghost 渐变、以及依赖 `mode` 的拾取守卫；`applyVisibility()` 简化成 `shadowOnGround()`。取景改为「所有肌肉几何体并集」：`bodyHeight = max(ySpan,1) * 1.06`，接触阴影落在 `bodyBounds.min.y + 0.002`（肌肉层没有脚踝以下网格，否则像浮空）。`data-atlas-3d-mode` 固定为 `muscles`。
+  - 组件 `MuscleAtlas3D.tsx` 删掉「皮肤/透视/肌肉」三档开关与「动作」按钮；新增三个接入用 props：`onSelect?(slug | null)`（给了就完全交给外部，不写地址栏）、`height?: string`（默认 `clamp(460px, 74vh, 780px)`）、`className?: string`。整页版行为不变，嵌入版可只用一个受控 state。
+  - 文案：`src/app/muscles/atlas/page.tsx` 的标题、description、底部说明全部去掉「皮肤/透视」说法，改为「三维肌肉层」+「1.20 MB / 22.9 万三角面 / 仍带 22 根骨骼」。
+  - 接入文档：新增 `docs/32-atlas-embed.md`——props 表、`?focus=` / `?group=` 状态契约、引擎 API（`setFocus` / `setHighlight` / `project` / `getBounds` / `listBones`）、资产与节点约定、重生成命令、性能预算、以及三条已知边界（无皮肤、骨骼权重不可用于动作演示、悬停仅桌面）。
+  - 读数（2026-12-07）：`npm run lint` / `typecheck` / `build` 绿，`/muscles/atlas` 首屏 **117 kB**、共享 **101 kB**；`check:budget` → 共享 101.0/115 kB、三维模型 **1.20/4 MB**、最大路由 220.3/240 kB；`tests/e2e/muscle-atlas-3d.spec.ts` 重写为 **5 passed**（手机首屏 0 次 GLB / 禁 WebGL 兜底 / `?focus=` 换视角不丢 / 输入「背」回车整组 / chip 整组且页面上不再有 `data-atlas-3d-mode-button`）。
+  - 视觉验收：桌面 1440x1000、手机 390x844 截图（`D:\exercise\.shots\deliver-desktop-skin.png`、`deliver-desktop-group.png`、`deliver-mobile.png`），0 pageerror；整副肌肉层占满画布、背 10 块整组高亮、无皮肤残留。
+  - 详情页接入（2026-12-07）：新增 `MuscleDetailViewer`（受控 `selectedSlug` + `onSelect` 跳对应详情页），嵌到 `/muscles/[slug]` 头部下方；`tests/e2e/muscle-detail-3d.spec.ts` 断言滚动前 0 次 GLB、滚进视口后恰好 1 次且 `data-atlas-3d-focus="latissimus-dorsi"`（1 passed）。
+
 - [ ] **M9-12 用户所选 P1 项**（占位）— 每项开工前补小程序级施工说明；涉及新表的先出 SQL 给用户跑。
 
 ### M10 收尾（交接）

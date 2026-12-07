@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AnatomyField } from "@/features/muscles";
+import { AnatomyField, MuscleDetailViewer } from "@/features/muscles";
+import type { AtlasMuscleVM } from "@/components/atlas/atlas-views.data";
 import { MuscleMap } from "@/components/atlas";
 import {
   JOINT_ACTION_LABELS,
@@ -56,12 +57,28 @@ export default async function MuscleDetailPage({
   const muscle = await getMuscleBySlug(slug);
   if (!muscle) notFound();
 
-  const [exercises, equipment, equipmentUsage, allEquipment] = await Promise.all([
+  const [exercises, equipment, equipmentUsage, allEquipment, allMuscles] = await Promise.all([
     listExercisesForMuscle(muscle.id),
     listEquipmentForMuscle(muscle.id),
     listEquipmentUsageForMuscle(muscle.id),
     listEquipment(),
+    listMuscles(),
   ]);
+
+  // 嵌入的 3D 台只需要短字段；当前这块肌肉的「主发力动作」用于悬停卡，
+  // 其他肌肉留空——点到别的肌肉会直接跳页，不在本页展开信息卡。
+  const atlasMuscles: AtlasMuscleVM[] = allMuscles.map((item) => ({
+    id: item.id,
+    slug: item.slug,
+    nameZh: item.nameZh,
+    nameEn: item.nameEn,
+    latinName: item.latinName,
+    region: item.region,
+    group: item.group,
+    layer: item.layer,
+    primaryFunction: item.functions[0] ?? "",
+    topExercises: item.id === muscle.id ? exercises.slice(0, 3).map((x) => x.nameZh) : [],
+  }));
 
   const equipmentName = new Map(allEquipment.map((e) => [e.id, e.nameZh]));
   const primary = exercises.filter((x) => x.primaryMuscleIds.includes(muscle.id));
@@ -153,6 +170,25 @@ export default async function MuscleDetailPage({
           </li>
         </ul>
       </header>
+
+      <section data-muscle-3d-embed className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+            In 3D · 在人体上的位置
+          </h2>
+          <Link
+            href={`${ROUTES.muscles}/atlas?focus=${encodeURIComponent(muscle.slug)}`}
+            className="text-[12px] text-muted underline decoration-line underline-offset-4 transition-colors hover:text-accent"
+          >
+            在完整解剖台里看 →
+          </Link>
+        </div>
+        <MuscleDetailViewer muscles={atlasMuscles} slug={muscle.slug} />
+        <p className="text-[11px] leading-relaxed text-muted">
+          60 块浅层肌肉，{muscle.nameZh}已自动高亮；拖动旋转，点其他肌肉可直接跳到它的详情页。
+          模型滚到这里才下载（约 1.2 MB），来源 Z-Anatomy（CC BY-SA 4.0）。
+        </p>
+      </section>
 
       {!verified && (
         <aside className="border-l-2 border-accent/60 bg-accent/[0.05] px-4 py-3">

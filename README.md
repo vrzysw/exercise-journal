@@ -238,13 +238,12 @@ CSV 是同一份官方数据，无限制、可复现、能核对条目原文。
 
 ## 三维模型怎么再生成
 
-`public/models/muscles.glb`（Draco 压缩后 1.51 MB，60 个单块肌肉节点 + 6 个外壳节点 + 22 根骨骼）由
+`public/models/muscles.glb`（Draco 压缩后 1.20 MB，60 个单块肌肉节点 + 22 根骨骼，**不含人体外壳**）由
 [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) 导出，原模型 **CC BY-SA 4.0**；
-我们做了合并、减面、按 slug 重命名，把 242 块皮肤区域焊成一层外壳，并在骨盆外补了一条中性运动短裤（`BodyBriefs`，
-不靠删面避免开口），导出物同样按 CC BY-SA 4.0 提供（`/terms` 有署名）。
+我们做了合并、减面、按 slug 重命名，导出物同样按 CC BY-SA 4.0 提供（`/terms` 有署名）。
 模型是静态资产，不进 JS bundle；`check:budget` 守 4 MB 上限，滚到解剖台、进入视口才下载。
 
-外壳节点：`BodySurface`（皮肤）、`BodyBriefs`（中性短裤）、`BodyNails`、`BodyHair`、`EyeSclera`、`EyeIris`；肌肉节点名就是 slug。
+只保留肌肉层：`--no-body` 不会导出 `BodySurface` / `BodyBriefs` / `BodyNails` / `BodyHair` / `EyeSclera` / `EyeIris`；肌肉节点名就是 slug。
 骨骼 22 根（pelvis / spine_01–03 / neck / head / clavicle·upperarm·forearm·hand·thigh·shin·foot·toe 各左右），
 引擎暴露 `listBones()` / `setPose()` / `clearPose()`；**权重仍是实验级**（这套 242 块拼壳上自动权重会撕裂），
 所以界面暂不放「动作」按钮，等换单壳网格或专业 rig 再接逐帧动画。
@@ -260,11 +259,12 @@ blender.exe -b .cache/blender/z-anatomy/Z-Anatomy/Startup.blend \
   --python scripts/atlas-export.py -- --inspect --list .cache/blender/inspect.txt
 # 3) 生成 slug → 对象名映射（60 块；改话术/补别名都改这个脚本）
 node .cache/blender/build-map.mjs        # → scripts/atlas-map.json
-# 4) 导出 GLB（v3：肌肉 + 皮肤外壳 + 骨骼绑定，Draco）+ 节点清单
+# 4) 导出 GLB（只要 60 块肌肉 + 骨骼，Draco）+ 节点清单
 blender.exe -b .cache/blender/z-anatomy/Z-Anatomy/Startup.blend \
   --python scripts/atlas-export-v3.py -- --mapping scripts/atlas-map.json \
-  --out public/models/muscles.glb --max-tris 4000 --body-tris 90000 --rig --neutral
-#    没有 --rig 时 sidecar 仍是 v2（纯静态模型）；带 --rig 才是 v3（含 neutral 姿态与骨骼）
+  --out public/models/muscles.glb --max-tris 4000 --no-body --rig
+#    没有 --rig 时 sidecar 仍是 v2（纯静态模型）；带 --rig 才是 v3（22 根骨骼）
+#    去掉 --no-body 会连人体外壳一起导出（M9-14 起页面不用了，别加回去）
 # 5) 用浏览器验收（体积预算会连 GLB 一起查）
 npm run check:budget
 ```

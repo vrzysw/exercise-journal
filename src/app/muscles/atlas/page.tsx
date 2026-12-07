@@ -11,7 +11,7 @@ import { ROUTES } from "@/lib/routes";
 export const metadata: Metadata = {
   title: "肌肉图谱",
   description:
-    "在可旋转的三维人体上查肌肉：皮肤、透视、肌肉三种看法，单块肌肉高亮，选中后联动动作与位置示意。",
+    "在可旋转的三维肌肉层上查肌肉：单块肌肉高亮，选中后联动动作与位置示意。",
 };
 
 type SearchParams = { focus?: string | string[]; group?: string | string[] };
@@ -86,7 +86,7 @@ export default async function MuscleAtlasPage({
         kicker="Anatomy · Atlas"
         title="肌肉图谱"
         titleEn="Muscle Atlas · Interactive 3D"
-        description="搜到、转起来、点一下：三维人体上单块肌肉高亮，皮肤 / 透视 / 肌肉三种看法自由切换；三视图继续负责位置示意。"
+        description="搜到、转起来、点一下：三维肌肉层上单块肌肉高亮，按肌肉名或锻炼部位搜索；三视图继续负责位置示意。"
       />
 
       <div className="flex flex-wrap items-start justify-between gap-4 border-y border-line py-3">
@@ -209,7 +209,7 @@ export default async function MuscleAtlasPage({
                     </span>
                   </h2>
                   <p className="mt-1 text-[12px] leading-relaxed text-muted">
-                    三维人体上这一组 {groupMuscles.length} 块同时点亮；点下面任意一块，
+                    三维肌肉层上这一组 {groupMuscles.length} 块同时点亮；点下面任意一块，
                     切到单块高亮并显示功能与主发力动作。
                   </p>
                 </div>
@@ -247,7 +247,7 @@ export default async function MuscleAtlasPage({
                   Selected · 未选
                 </p>
                 <p className="text-[15px] leading-relaxed text-ink">
-                  搜一块肌肉，或者直接在三维人体上点它。
+                  搜一块肌肉，或者直接在三维肌肉层上点它。
                 </p>
                 <p className="text-[12px] leading-relaxed text-muted">
                   直接输入部位（背 / 胸 / 腿 / 核心）会整组点亮；
@@ -297,9 +297,9 @@ export default async function MuscleAtlasPage({
             highlightSlugs={selectedSlug ? null : groupSlugs}
           />
           <p className="text-[11px] leading-relaxed text-muted">
-            60 块浅层肌肉 + 完整体表，共约 30.7 万三角面，Draco 压缩后 1.25 MB。
-            皮肤模式看外观，透视模式把皮肤降到半透明，肌肉模式只看肌肉层；
-            悬停会显示名字，点击选中并同步到地址栏。
+            60 块浅层肌肉，共约 22.9 万三角面，Draco 压缩后 1.20 MB。
+            只保留肌肉层：悬停显示名字，点击选中并同步到地址栏；模型仍带 22 根骨骼，
+            留给后续「选中动作 → 演示标准动作」使用。
           </p>
         </section>
       </div>
