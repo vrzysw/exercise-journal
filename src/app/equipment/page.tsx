@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterRow } from "@/components/ui/FilterRow";
 import { DataStatus } from "@/components/ui/DataStatus";
-import { SearchField, matchesQuery, withoutQuery } from "@/components/ui/SearchField";
+import { SearchField, withoutQuery } from "@/components/ui/SearchField";
+import { MUSCLE_GROUP_ALIASES, matchesCoarse } from "@/lib/library-search";
 import { EquipmentSection } from "@/features/equipment";
 import {
   DIFFICULTY_LABELS,
@@ -61,7 +62,21 @@ export default async function EquipmentPage({
     ids.map((id) => muscleById.get(id)).filter((m): m is Muscle => Boolean(m));
 
   const filtered = all.filter((e) => {
-    if (!matchesQuery(q, e.nameZh, e.nameEn, e.slug)) return false;
+    const targetGroups = resolve(e.targetMuscleIds).map((m) => m.group);
+    const coarse = matchesCoarse(
+      q,
+      [
+        e.nameZh,
+        e.nameEn,
+        e.slug,
+        EQUIPMENT_FORM_LABELS[e.form],
+        RESISTANCE_TYPE_LABELS[e.resistanceType],
+        DIFFICULTY_LABELS[e.difficulty],
+        ...(e.targetMuscleIds.length === 0 ? ["通用载荷"] : []),
+      ],
+      targetGroups.flatMap((g) => MUSCLE_GROUP_ALIASES[g]),
+    );
+    if (!coarse) return false;
     if (resistance && e.resistanceType !== resistance) return false;
     if (level && e.difficulty !== level) return false;
     if (target === "none" && e.targetMuscleIds.length > 0) return false;
@@ -93,7 +108,7 @@ export default async function EquipmentPage({
         kicker="Equipment"
         title="健身器械"
         titleEn="Equipment Library"
-        description="按名称搜索，或按阻力类型、目标肌群、难度筛选。"
+        description="按名称或部位搜索，也可按阻力、难度筛选。"
       />
 
       <SearchField

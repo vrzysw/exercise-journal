@@ -16,28 +16,27 @@ test.describe("人体示意图 / 器械图标 / 食物图标", () => {
     await expect(page.locator('svg[data-atlas="muscle-map"]')).toHaveCount(0);
   });
 
-  test("肌肉列表页：卡片里的小图是纯装饰，不进无障碍树", async ({ page }) => {
+  test("肌肉列表页：卡片缩略图是带 alt 的静态 3D 截图", async ({ page }) => {
     await page.goto("/muscles");
-    const cardGlyph = page.locator('svg[data-atlas="muscle-map"][aria-hidden="true"]').first();
-    await expect(cardGlyph).toBeAttached();
-    // 装饰图不该有 role=img，免得读屏把每张卡片都念一遍
-    await expect(cardGlyph).not.toHaveAttribute("role", "img");
+    const thumb = page.locator('img[src^="/muscles/thumbs/"]').first();
+    await expect(thumb).toBeAttached();
+    await expect(thumb).toHaveAttribute("alt", /在人体上的位置/);
+    await expect(thumb).toHaveAttribute("loading", "lazy");
   });
 
-  test("器械详情页与列表页：按形态画，带形态标签", async ({ page }) => {
+  test("器械详情页与列表页：按形态画，图注说明是示意图", async ({ page }) => {
     await page.goto("/equipment/leg-extension-machine");
     const glyph = page.locator('svg[data-atlas="equipment-glyph"]').first();
     await expect(glyph).toBeVisible();
-    await expect(glyph).toHaveAttribute("role", "img");
-    await expect(glyph.locator("title")).not.toBeEmpty();
+    await expect(page.getByText(/器械示意/)).toBeVisible();
 
     await page.goto("/equipment");
     await expect(page.locator('svg[data-atlas="equipment-glyph"]').first()).toBeAttached();
   });
 
-  test("营养页：食物卡片与餐食条目都有分类图标", async ({ page }) => {
+  test("营养页：食物卡片有分类插画，餐食条目有分类图标", async ({ page }) => {
     await page.goto("/nutrition");
-    await expect(page.locator('svg[data-atlas="food-glyph"]').first()).toBeAttached();
+    await expect(page.locator("[data-food-illustration]").first()).toBeAttached();
 
     await page.goto("/nutrition/meals/cut-breakfast");
     const mealGlyphs = page.locator('svg[data-atlas="food-glyph"]');
@@ -45,24 +44,28 @@ test.describe("人体示意图 / 器械图标 / 食物图标", () => {
     expect(await mealGlyphs.count()).toBeGreaterThanOrEqual(2);
   });
 
-  test("零外部图片：页面里没有 <img>，也没有内容图片请求", async ({ page }) => {
+  test("图片一律本地：没有外链图片，列表缩略图只来自 /muscles/thumbs/", async ({ page }) => {
     // 浏览器会自己抓站点图标（src/app/icon.svg / favicon.ico），那是标签页图标，
     // 不归"页面图片"管；这里只盯正文里的图片。
     const isBrowserChrome = (url: string) => /\/icon\.svg(\?|$)|\/favicon\.ico(\?|$)/i.test(url);
-    const imageRequests: string[] = [];
+    const externalImages: string[] = [];
     page.on("request", (req) => {
       const url = req.url();
       if (isBrowserChrome(url)) return;
-      if (req.resourceType() === "image" || /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url)) {
-        imageRequests.push(url);
-      }
+      const looksImage = req.resourceType() === "image" || /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url);
+      if (looksImage && !url.startsWith("http://127.0.0.1")) externalImages.push(url);
     });
 
     for (const path of ["/", "/muscles", "/muscles/pectoralis-major", "/equipment", "/nutrition"]) {
       await page.goto(path);
-      await expect(page.locator("img")).toHaveCount(0);
+      const sources = await page
+        .locator("img")
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
+      for (const src of sources) {
+        expect(src).toMatch(/^\/muscles\/thumbs\/[a-z0-9-]+\.jpg$/);
+      }
     }
 
-    expect(imageRequests, `出现了图片请求：${imageRequests.join(", ")}`).toEqual([]);
+    expect(externalImages, `出现了外链图片：${externalImages.join(", ")}`).toEqual([]);
   });
 });

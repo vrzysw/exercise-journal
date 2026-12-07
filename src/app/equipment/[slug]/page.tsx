@@ -144,8 +144,8 @@ export default async function EquipmentDetailPage({
             </ol>
             {!equipment.usage.verified && (
               <p className="max-w-prose text-[12px] leading-relaxed text-muted">
-                这些步骤是编辑整理的操作常识，不是某本场馆手册的原文，所以标「编辑内容」。
-                {equipment.usage.note ?? "编辑内容，非权威来源"}。
+                编辑整理，不是馆藏手册原文。
+                {equipment.usage.note ? ` ${equipment.usage.note}` : ""}
               </p>
             )}
           </section>

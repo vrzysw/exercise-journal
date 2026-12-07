@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataStatus } from "@/components/ui/DataStatus";
 import { FilterRow } from "@/components/ui/FilterRow";
-import { SearchField, matchesQuery, withoutQuery } from "@/components/ui/SearchField";
+import { SearchField, withoutQuery } from "@/components/ui/SearchField";
+import { matchesCoarse } from "@/lib/library-search";
 import { FoodCard, MealCard } from "@/features/nutrition";
 import {
   FOOD_CATEGORY_LABELS,
@@ -39,6 +40,7 @@ export default async function NutritionPage({
     minProtein?: string;
     maxKcal?: string;
     q?: string;
+    show?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -62,14 +64,35 @@ export default async function NutritionPage({
 
   const foods = allFoods.filter(
     (f) =>
-      matchesQuery(q, f.nameZh, f.nameEn, f.slug) &&
+      matchesCoarse(
+        q,
+        [f.nameZh, f.nameEn, f.slug],
+        [
+          FOOD_CATEGORY_LABELS[f.category],
+          ...f.fitFor.map((x) => FOOD_SUITABILITY_LABELS[x]),
+        ],
+      ) &&
       (!category || f.category === category) &&
       (!fit || (fit === "neutral" ? f.fitFor.length === 0 : f.fitFor.includes(fit))) &&
       matchesMacroFilter(f, macroFilter),
   );
   const meals = allMeals.filter(
-    (m) => (!slot || m.slots.includes(slot)) && matchesQuery(q, m.nameZh, m.slug),
+    (m) =>
+      (!slot || m.slots.includes(slot)) &&
+      matchesCoarse(q, [m.nameZh, m.slug], m.slots.map((x) => MEAL_SLOT_LABELS[x])),
   );
+
+  const showCount = Math.max(24, Number.parseInt(sp.show ?? "", 10) || 24);
+  const shownFoods = foods.slice(0, showCount);
+  const moreParams = new URLSearchParams();
+  if (slot) moreParams.set("slot", slot);
+  if (category) moreParams.set("category", category);
+  if (fit) moreParams.set("fit", fit);
+  if (q) moreParams.set("q", q);
+  if (sp.minProtein) moreParams.set("minProtein", sp.minProtein);
+  if (sp.maxKcal) moreParams.set("maxKcal", sp.maxKcal);
+  moreParams.set("show", String(showCount + 24));
+  const moreFoodsHref = `${ROUTES.nutrition}?${moreParams.toString()}`;
 
   const mealTotals = await Promise.all(
     meals.map(async (m) => {
@@ -92,7 +115,7 @@ export default async function NutritionPage({
         kicker="Nutrition"
         title="健身用餐"
         titleEn="Nutrition"
-        description="按名称搜索食物与餐食，或按餐次、类别、适用性筛选。营养数据来自 USDA FoodData Central。"
+        description="按名称或类别搜索食物与餐食；营养数据来自 USDA。"
       />
 
       <SearchField
@@ -243,20 +266,30 @@ export default async function NutritionPage({
 
       {/* 食物库 */}
       {foods.length > 0 && (
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-4" data-food-total={foods.length}>
           <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
             <h2 className="text-[15px] font-bold tracking-tight text-ink">
               食物库 <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted">foods</span>
             </h2>
-            <span className="font-mono text-[10px] text-muted">
+            <span className="font-mono text-[10px] text-muted" data-food-count>
               {foods.length} / {allFoods.length} 条
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-food-grid>
-            {foods.map((f) => (
+            {shownFoods.map((f) => (
               <FoodCard key={f.id} food={f} />
             ))}
           </div>
+          {shownFoods.length < foods.length && (
+            <div className="flex justify-center pt-1">
+              <Link
+                href={moreFoodsHref}
+                className="border border-line px-4 py-2 text-[12px] text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                再看 24 条（还有 {foods.length - shownFoods.length} 条）
+              </Link>
+            </div>
+          )}
         </section>
       )}
 

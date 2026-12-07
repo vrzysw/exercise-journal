@@ -3,7 +3,14 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterRow } from "@/components/ui/FilterRow";
 import { DataStatus } from "@/components/ui/DataStatus";
-import { SearchField, matchesQuery, withoutQuery } from "@/components/ui/SearchField";
+import { SearchField, withoutQuery } from "@/components/ui/SearchField";
+import {
+  GROUP_ORDER,
+  MUSCLE_GROUP_ALIASES,
+  MUSCLE_REGION_ALIASES,
+  REGION_ORDER,
+  matchesCoarse,
+} from "@/lib/library-search";
 import { MuscleGroupSection } from "@/features/muscles";
 import {
   LAYER_LABELS,
@@ -61,10 +68,21 @@ export default async function MusclesPage({
       (!region || m.region === region) &&
       (!group || m.group === group) &&
       (!layer || m.layer === layer) &&
-      matchesQuery(q, m.nameZh, m.nameEn, m.latinName, m.slug),
+      matchesCoarse(
+        q,
+        [m.nameZh, m.nameEn, m.latinName, m.slug],
+        [...MUSCLE_GROUP_ALIASES[m.group], ...MUSCLE_REGION_ALIASES[m.region]],
+      ),
   );
 
-  const sections = groupByMuscleGroup(filtered);
+  const ordered = [...filtered].sort(
+    (a, b) =>
+      REGION_ORDER[a.region] - REGION_ORDER[b.region] ||
+      GROUP_ORDER[a.group] - GROUP_ORDER[b.group] ||
+      (a.layer === b.layer ? 0 : a.layer === "superficial" ? -1 : 1) ||
+      a.nameZh.localeCompare(b.nameZh, "zh-Hans-CN"),
+  );
+  const sections = groupByMuscleGroup(ordered);
   const hasFilter = Boolean(region || group || layer || q);
 
   return (
@@ -74,13 +92,13 @@ export default async function MusclesPage({
         kicker="Anatomy"
         title="人体肌肉"
         titleEn="Muscle Atlas"
-        description="按名称搜索，或按部位、肌群、层次筛选；点进详情看起止点、神经支配与功能。"
+        description="按名称或部位搜索，也可按肌群、层次筛选。"
       />
 
       <SearchField
         action={ROUTES.muscles}
         query={q}
-        placeholder="搜肌肉名：背阔肌 / latissimus / 肱二头…"
+        placeholder="搜肌肉名或部位：背阔肌 / 背部 / 核心 / latissimus…"
         clearHref={withoutQuery(ROUTES.muscles, { region, group, layer, q })}
         hidden={{ region, group, layer }}
       />

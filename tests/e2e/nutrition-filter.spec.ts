@@ -1,4 +1,4 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 /**
  * 食物库「按营养素反查」（M-食物反查 / docs/17 #17）。
@@ -10,17 +10,22 @@
  */
 
 test("按「蛋白 ≥ 25g、热量 ≤ 200kcal」反查：条件生效且结果变少", async ({ page }) => {
+  const totalOf = async () =>
+    Number(await page.locator("[data-food-total]").first().getAttribute("data-food-total"));
+
   await page.goto("/nutrition");
-  const baseline = await page.locator("[data-food-grid] article").count();
-  expect(baseline).toBeGreaterThan(150);
+  expect(await totalOf()).toBe(200);
+  // 首屏固定 24 条（200 条全渲染会让切页卡顿），其余靠「再看 24 条」
+  expect(await page.locator("[data-food-grid] article").count()).toBe(24);
+  await expect(page.getByRole("link", { name: /再看 24 条/ })).toBeVisible();
 
   await page.goto("/nutrition?minProtein=25&maxKcal=200");
   await expect(page.locator("[data-macro-active]")).toContainText("蛋白 ≥ 25g");
   await expect(page.locator("[data-macro-active]")).toContainText("热量 ≤ 200kcal");
 
-  const filtered = await page.locator("[data-food-grid] article").count();
+  const filtered = await totalOf();
   expect(filtered).toBeGreaterThan(0);
-  expect(filtered).toBeLessThan(baseline);
+  expect(filtered).toBeLessThan(200);
 
   // 橄榄油是纯脂肪（蛋白 0g），任何「蛋白 ≥ 25g」的查询都不该出现它
   await expect(page.locator("[data-food-grid]").getByText("橄榄油", { exact: false })).toHaveCount(0);

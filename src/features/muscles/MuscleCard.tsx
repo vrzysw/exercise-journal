@@ -7,7 +7,6 @@ import {
 } from "@/domain";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/cn";
-import { MuscleMap } from "@/components/atlas";
 
 const groupLabel = (m: Muscle): string =>
   MUSCLE_GROUPS.find((g) => g.id === m.group)?.label ?? m.group;
@@ -63,13 +62,20 @@ export function MuscleCard({ muscle }: { muscle: Muscle }) {
               <p className="mt-1 text-[12px] italic text-muted">{muscle.latinName}</p>
             )}
           </div>
-          <MuscleMap
-            region={muscle.region}
-            group={muscle.group}
-            size={54}
-            decorative
-            className="shrink-0 text-muted transition-colors group-hover:text-muted"
-          />
+          <span className="block h-[96px] w-[78px] shrink-0 overflow-hidden border border-line bg-surface/60">
+            {/* 3D 渲染的静态缩略图：镜头对准这块肌肉，其余半透明 */}
+            {/* 本地静态 260×320 压好的 JPEG，走 next/image 只会多一层包装 */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/muscles/thumbs/${muscle.slug}.jpg`}
+              alt={`${muscle.nameZh} 在人体上的位置`}
+              width={260}
+              height={320}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </span>
         </div>
       </div>
 
