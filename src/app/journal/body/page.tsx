@@ -12,7 +12,7 @@ export default function JournalBodyPage() {
         kicker="Journal · Body"
         title="身体指标"
         titleEn="Body Metrics"
-        description="体重是日常唯一值得高频记录的指标；腰围次之。体脂率没有可靠设备时留空，比猜一个数字诚实。"
+        description="记录体重、腰围；没有可靠设备时体脂率留空。"
       />
 
       <JournalTabs />

@@ -12,7 +12,7 @@ export default function JournalWorkoutPage() {
         kicker="Journal · Workout"
         title="训练记录"
         titleEn="Workout Log"
-        description="一条记录 = 一次训练 = 若干组（动作 + 次数 + 重量 + RPE）。总容量按「次数 × 重量」现算，不落库。"
+        description="逐组记录训练；登录后同步到云端。"
       />
 
       <JournalTabs />

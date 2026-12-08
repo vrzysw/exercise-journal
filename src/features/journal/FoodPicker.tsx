@@ -153,7 +153,7 @@ export function FoodPicker({ onSaved }: { onSaved?: () => void }) {
           记一条 · ADD FOOD
         </h2>
         <p className="text-[11px] text-muted">
-          宏量营养素按每 100g 现算，不让你手填 —— 手填的数字和库里的迟早对不上。
+          从库里选，营养自动按 100g 折算。
         </p>
       </div>
 

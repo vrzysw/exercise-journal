@@ -12,7 +12,7 @@ export default function RoutinesPage() {
         kicker="Journal · Routines"
         title="训练计划"
         titleEn="Routines"
-        description="把常练的几天写成模板：练什么动作、几组、每次几次。点「从这份开始练」就把组次摊进录入表单。"
+        description="把常练的安排存成模板，一键带进录入表单。"
       />
 
       <JournalTabs />

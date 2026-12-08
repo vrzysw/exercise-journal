@@ -12,7 +12,7 @@ export default function JournalDietPage() {
         kicker="Journal · Diet"
         title="饮食日志"
         titleEn="Diet Log"
-        description="记「某天某餐吃了多少克」，营养值按 USDA 每 100g 现算。只能从库里选食物，不接受手填数字；删掉一条有 10 秒撤销。"
+        description="按餐次记录吃了什么、多少克；营养按 USDA 每 100g 现算。"
       />
 
       <JournalTabs />

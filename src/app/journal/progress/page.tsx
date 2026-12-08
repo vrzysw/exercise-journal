@@ -22,7 +22,7 @@ export default async function JournalProgressPage() {
         kicker="Journal · Progress"
         title="训练进度"
         titleEn="Progress"
-        description="同一个动作的各次记录并排放，涨没涨不看感觉。数字只来自你自己记的组次，示例数据不计入。"
+        description="同一动作的各次记录并排看；示例数据不计入。"
       />
 
       <JournalTabs />
