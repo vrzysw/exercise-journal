@@ -49,7 +49,8 @@ describe("首页：统计数字与真实数据对账", () => {
 
   it("统计栏里要有 3D 的一格，且不是占位符", () => {
     expect(HOME_STATS.some(([, label]) => label.includes("3D"))).toBe(true);
-    expect(HOME_STATS.some(([value]) => value === "1.2 MB")).toBe(true);
+    // 2026-12-08 起不再把「1.2 MB」这种实现细节摆上首页
+    expect(HOME_STATS).toHaveLength(3);
   });
 });
 

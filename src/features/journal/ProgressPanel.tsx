@@ -13,7 +13,7 @@ import {
   formatVolume,
   todayIso,
 } from "./Parts";
-import { useBodyMetrics, useExerciseSummary, useWorkoutDates } from "./useJournal";
+import { useBodyMetrics, useExerciseSummary, usePagedWorkouts, useWorkoutDates } from "./useJournal";
 
 /**
  * 进度页：把所有训练记录按「动作」重新聚一次。
@@ -93,6 +93,73 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
   }, [metrics, today]);  const relativeRows = useMemo(
     () => relativeStrengthFromSummary(rows, weights),
     [rows, weights],
+  );
+
+  /*
+   * M9-4 本周回顾：只取最近 100 条（覆盖两周绰绰有余），避免为一张周报把整本日志的组次都拉回来。
+   * 容量按「次数 × 重量」现算，与列表页同口径；自重动作为 0，不是没练。
+   */
+  const { items: recentWorkouts } = usePagedWorkouts(100);
+  const weekly = useMemo(() => {
+    const todayDate = new Date(`${today}T00:00:00`);
+    const weekday = (todayDate.getDay() + 6) % 7;
+    const monday = new Date(todayDate);
+    monday.setDate(todayDate.getDate() - weekday);
+    const prevMonday = new Date(monday);
+    prevMonday.setDate(monday.getDate() - 7);
+
+    const summarize = (list: readonly { date: string; sets: readonly { reps: number; weightKg: number }[] }[]) => {
+      let volume = 0;
+      let setCount = 0;
+      let sessions = 0;
+      for (const log of list) {
+        sessions += 1;
+        for (const set of log.sets) {
+          if (!Number.isFinite(set.reps) || set.reps <= 0) continue;
+          const kg = Number.isFinite(set.weightKg) && set.weightKg > 0 ? set.weightKg : 0;
+          volume += kg * set.reps;
+          setCount += 1;
+        }
+      }
+      return { volume, setCount, sessions };
+    };
+
+    const iso = (d: Date) => d.toLocaleDateString("sv-SE");
+    const start = iso(monday);
+    const prevStart = iso(prevMonday);
+    const thisWeek = recentWorkouts.filter((w) => w.date >= start && w.date <= today);
+    const lastWeek = recentWorkouts.filter((w) => w.date >= prevStart && w.date < start);
+    return { thisWeek: summarize(thisWeek), lastWeek: summarize(lastWeek), start, prevStart };
+  }, [recentWorkouts, today]);
+
+  /** 本周体重/腰围的首尾差：只取有值、不是示例、日期在本周内的样本 */
+  const weeklyBody = useMemo(() => {
+    const inWeek = metrics
+      .filter((m) => !isDemoId(m.id) && m.date >= weekly.start && m.date <= today)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const weight = inWeek.filter((m) => m.weightKg != null && Number.isFinite(m.weightKg) && (m.weightKg ?? 0) > 0);
+    const waist = inWeek.filter((m) => m.waistCm != null && Number.isFinite(m.waistCm) && (m.waistCm ?? 0) > 0);
+    const delta = (list: typeof inWeek, key: "weightKg" | "waistCm") => {
+      if (list.length < 2) return null;
+      const first = Number(list[0][key]);
+      const last = Number(list[list.length - 1][key]);
+      return Number.isFinite(first) && Number.isFinite(last) ? last - first : null;
+    };
+    return {
+      weight: delta(weight, "weightKg"),
+      waist: delta(waist, "waistCm"),
+      weightCount: weight.length,
+    };
+  }, [metrics, weekly.start, today]);
+
+  /*
+   * M9-5 纪录墙：按「单组最大重量」排前 8。
+   * 汇总里没有「最大重量那一组的次数/日期」，所以这里不编 1RM——
+   * 1RM 要逐组数据，动作详情页有；这里只报可核对的重量与最近一次。
+   */
+  const recordRows = useMemo(
+    () => [...rows].filter((row) => row.topSetKg > 0).sort((a, b) => b.topSetKg - a.topSetKg).slice(0, 8),
+    [rows],
   );
 
   return (
@@ -211,14 +278,99 @@ export function ProgressPanel({ exercises }: { exercises: readonly ProgressExerc
         )}
       </section>
 
+      <section className="flex flex-col gap-3" data-weekly-review>
+        <SectionTitle
+          index="02"
+          label="本周回顾"
+          en="This week"
+          aside={loading ? "" : `${weekly.thisWeek.sessions} 次训练`}
+        />
+        {loading ? (
+          <p className="py-6 text-center text-[12px] text-muted">读取本地日志…</p>
+        ) : (
+          <>
+            <StatStrip
+              items={[
+                {
+                  label: "训练次数",
+                  value: weekly.thisWeek.sessions,
+                },
+                {
+                  label: "容量",
+                  value:
+                    weekly.thisWeek.volume > 0
+                      ? formatVolume(Math.round(weekly.thisWeek.volume))
+                      : "0",
+                },
+                { label: "组", value: weekly.thisWeek.setCount },
+                {
+                  label: "体重变化",
+                  value:
+                    weeklyBody.weight == null
+                      ? "—"
+                      : `${weeklyBody.weight > 0 ? "+" : ""}${weeklyBody.weight.toFixed(1)} kg`,
+                },
+              ]}
+            />
+            <p className="text-[11px] leading-relaxed text-muted" data-weekly-note>
+              上周同期 {weekly.lastWeek.sessions} 次
+              {weekly.lastWeek.volume > 0 ? ` · ${formatVolume(Math.round(weekly.lastWeek.volume))}` : ""}。
+              {weeklyBody.weightCount < 2 && " 本周体重记录不足两次，变化先不报。"}
+              {weeklyBody.waist != null && ` 腰围变化 ${weeklyBody.waist > 0 ? "+" : ""}${weeklyBody.waist.toFixed(1)} cm。`}
+            </p>
+          </>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3" data-record-wall>
+        <SectionTitle
+          index="03"
+          label="纪录墙"
+          en="Records"
+          aside={loading ? "" : `按单组最大重量 · 前 ${recordRows.length} 个`}
+        />
+        {loading ? (
+          <p className="py-6 text-center text-[12px] text-muted">读取本地日志…</p>
+        ) : recordRows.length === 0 ? (
+          <EmptyState
+            title="还没有可比较的重量"
+            hint="记几次带重量的训练，这里会按动作列出当前最大重量与最近一次。"
+            action={{ href: ROUTES.journalNew, label: "记一笔训练" }}
+          />
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {recordRows.map((row) => {
+              const exercise = nameOf(row.exerciseId);
+              return (
+                <li key={row.exerciseId} className="border border-line px-3 py-3" data-record-row={row.exerciseId}>
+                  <p className="text-[13px] font-bold text-ink">
+                    {exercise ? (
+                      <Link href={ROUTES.exercise(exercise.slug)} className="hover:text-accent">
+                        {exercise.nameZh}
+                      </Link>
+                    ) : (
+                      row.exerciseId
+                    )}
+                  </p>
+                  <p className="mt-1 font-mono text-[18px] text-accent">{row.topSetKg} kg</p>
+                  <p className="mt-0.5 text-[10px] text-muted">
+                    {row.maxReps} 次 · {formatDateShort(row.lastDate)}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       <section className="flex flex-col gap-3">
-        <SectionTitle index="02" label="最近 12 周训练频率" en="Frequency" aside={`${weeks.reduce((s, w) => s + w.count, 0)} 次`} />
+        <SectionTitle index="04" label="最近 12 周训练频率" en="Frequency" aside={`${weeks.reduce((s, w) => s + w.count, 0)} 次`} />
         <WeeklyBars weeks={weeks} />
       </section>
 
       <section className="flex flex-col gap-3">
         <SectionTitle
-          index="03"
+          index="05"
           label="相对力量"
           en="Relative strength"
           aside={relativeRows.some((r) => r.ratio !== null) ? "单组最大 ÷ 体重" : ""}

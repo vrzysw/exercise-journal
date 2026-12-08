@@ -161,6 +161,7 @@ export function WorkoutListPanel() {
         <EmptyState
           title="还没有任何训练记录"
           hint="训练日志的价值不在于记下来那一刻，而在于三周后翻回去看同一动作的重量有没有动。"
+          action={{ href: ROUTES.journalNew, label: "记下第一次训练" }}
         />
       ) : (
         /*

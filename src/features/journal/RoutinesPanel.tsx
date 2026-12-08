@@ -129,7 +129,8 @@ export function RoutinesPanel() {
       {routines.length === 0 ? (
         <EmptyState
           title="还没有任何计划"
-          hint="把常练的那几天写进来，开练时点一下就把组次摊开——省掉「今天练什么」的那次纠结。"
+          hint="把常练的那几天写进来，开练时点一下就把组次摊开。"
+          action={{ href: ROUTES.routineNew, label: "新建一份计划" }}
         />
       ) : (
         <ul className="flex flex-col gap-3">

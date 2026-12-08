@@ -226,7 +226,8 @@ export function DietLogPanel() {
       ) : days.length === 0 ? (
         <EmptyState
           title="还没有任何饮食条目"
-          hint="上面选一种食物、填克数就能记下第一条。不知道吃什么可以先去 /nutrition 看看库里有 200 条。"
+          hint="上面选一种食物、填克数就能记下第一条。不知道吃什么可以先去营养库看看。"
+          action={{ href: ROUTES.nutrition, label: "去营养库挑食物" }}
         />
       ) : (
         <>

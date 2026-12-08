@@ -4,6 +4,8 @@
  * 各自复制一遍样式必然漂移。
  */
 
+import Link from "next/link";
+
 /** ISO 日期（2026-11-21）→ 「11月21日 周六」 */
 export function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
@@ -87,11 +89,28 @@ export function Field({
 export const inputClass =
   "w-full border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent/70";
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function EmptyState({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  /** 下一步该做什么——空态只说「还没有」等于把人晾在原地 */
+  action?: { href: string; label: string };
+}) {
   return (
     <div className="border border-dashed border-line px-4 py-8 text-center">
       <p className="text-[13px] font-bold text-ink">{title}</p>
       {hint && <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-muted">{hint}</p>}
+      {action && (
+        <Link
+          href={action.href}
+          className="mt-4 inline-block border border-accent px-4 py-2 text-[12px] text-accent transition-colors hover:bg-accent hover:text-bg"
+        >
+          {action.label}
+        </Link>
+      )}
     </div>
   );
 }

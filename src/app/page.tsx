@@ -11,10 +11,7 @@ export default function HomePage() {
       <section className="relative -mx-5 overflow-hidden px-5 pb-2 pt-6">
         <div className="pointer-events-none absolute inset-0 grid-veil" aria-hidden />
         <div className="relative">
-          <p className="font-mono text-label uppercase text-accent">
-            Fitness knowledge prototype
-          </p>
-          <h1 className="mt-6 text-display font-black">
+          <h1 className="mt-2 text-display font-black">
             先读懂身体，
             <br />
             再动<span className="text-accent">。</span>
