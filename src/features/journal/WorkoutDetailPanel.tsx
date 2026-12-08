@@ -199,6 +199,13 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
             加入日历
           </button>
           <Link
+            href={ROUTES.workoutCopy(log.id)}
+            className="border border-line px-2.5 py-1 text-muted transition-colors hover:border-accent/60 hover:text-accent"
+            data-copy-workout
+          >
+            按这次再练一次
+          </Link>
+          <Link
             href={ROUTES.workoutEdit(log.id)}
             className="border border-line px-2.5 py-1 text-muted transition-colors hover:border-accent/60 hover:text-accent"
           >

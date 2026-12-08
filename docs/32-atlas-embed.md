@@ -117,4 +117,7 @@ engine.dispose();          // 卸载时必须调，释放 WebGL/DRACO/贴图
 
 - `/muscles/atlas`（整页版，URL 状态）
 - `/muscles/[slug]`（详情页嵌入版，`MuscleDetailViewer`；`onSelect` 跳对应肌肉详情页，不写地址栏；滚动进视口才下载 GLB）
+- `/muscles` 列表卡片：静态 3D 截图（`public/muscles/thumbs/<slug>.jpg`，208×256、4–6 KB/张），由 `scripts/shoot-muscle-thumbs.mjs` 用 Playwright + 本机 Edge 一次性截取；`loading="lazy"` + `alt="<名字> 在人体上的位置"`。
+  - **取景靠解剖台自己的 `?focus=` 机位**：工具条的「正面/背面」按钮点了只改 `aria-pressed`、相机不动（拖拽才会转），所以脚本不依赖按钮；个别肌肉的机位可能不理想，重拍时先看 `?focus=<slug>` 的默认视角。
+  - 缩略图是**截图**不是模型：列表页不要塞 `<MuscleAtlas3D>`，一张图 ≈ 0.005 MB，一个 1.2 MB 的 GLB 不可比。
 - 其余页面接入时，请复用 `MUSCLE_GROUPS` / `AtlasMuscleVM` / `listMuscles()`，不要另起一套 slug。

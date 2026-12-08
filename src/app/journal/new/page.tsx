@@ -7,15 +7,16 @@ import { ROUTES } from "@/lib/routes";
 export const metadata: Metadata = { title: "记一笔" };
 
 /**
- * 从计划开练时带 `?routine=<id>`：这里只把 id 往下传，真正的读取在客户端表单里。
- * 不新开一条 `/journal/routine/[id]/start` 路由，是为了让「返回」行为与普通录入一致。
+ * 从计划开练时带 `?routine=<id>`；从旧记录复制时带 `?from=<id>`。
+ * 这里只把 id 往下传，真正的读取在客户端表单里。
+ * 不新开一条路由，是为了让「返回」行为与普通录入一致。
  */
 export default async function JournalNewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ routine?: string }>;
+  searchParams: Promise<{ routine?: string; from?: string }>;
 }) {
-  const { routine } = await searchParams;
+  const { routine, from } = await searchParams;
 
   return (
     <div className="flex flex-col gap-7">
@@ -28,7 +29,7 @@ export default async function JournalNewPage({
       />
 
       <JournalTabs />
-      <WorkoutForm mode="create" routineId={routine} />
+      <WorkoutForm mode="create" routineId={routine} copyFrom={from} />
 
       <div className="border border-line bg-surface/30 px-4 py-3">
         <p className="text-[12px] text-ink">只想记体重？</p>

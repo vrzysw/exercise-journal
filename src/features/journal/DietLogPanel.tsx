@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ROUTES } from "@/lib/routes";
 import {
+  createDietEntry,
   deleteDietEntry,
   getFoodIndex,
+  listDietEntriesPage,
   restoreDietEntry,
   scaleMacros,
 } from "@/data/repositories";
@@ -17,7 +19,7 @@ import {
   type MealSlot,
 } from "@/domain";
 import { MacroRow } from "@/features/nutrition";
-import { EmptyState, SectionTitle, formatDate } from "./Parts";
+import { EmptyState, SectionTitle, formatDate, todayIso } from "./Parts";
 import { QueuedChip, useQueuedMap } from "./QueuedNotice";
 import { FoodPicker } from "./FoodPicker";
 import { UndoBanner } from "./UndoBanner";
@@ -47,6 +49,8 @@ export function DietLogPanel() {
   );
   const undo = useUndoWindow();
   const [undoError, setUndoError] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
   // 断网时记的那一条只在本机——行里标「待上传」，别让人以为云端已经有了
   const queued = useQueuedMap();
 
@@ -125,8 +129,82 @@ export function DietLogPanel() {
     );
   }
 
+  /**
+   * 照昨天记（M9-3）：把昨天同一餐次、同一种食物、同样克数的条目复制到今天。
+   * 去重键用「餐次|食物|克数」——同一种食物今天吃两次不同份量是合理的，
+   * 所以不去按食物去重。
+   */
+  async function handleCopyYesterday() {
+    setCopying(true);
+    setCopyNote(null);
+    try {
+      const today = todayIso();
+      const yesterday = new Date(`${today}T00:00:00`);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yIso = [
+        yesterday.getFullYear(),
+        String(yesterday.getMonth() + 1).padStart(2, "0"),
+        String(yesterday.getDate()).padStart(2, "0"),
+      ].join("-");
+
+      const page = await listDietEntriesPage({ limit: 200, since: yIso });
+      const source = page.filter((entry) => entry.date === yIso);
+      if (source.length === 0) {
+        setCopyNote(`昨天（${yIso}）没有饮食记录可以照抄。`);
+        return;
+      }
+
+      const taken = new Set(
+        items.filter((entry) => entry.date === today).map((entry) => `${entry.slot}|${entry.foodId}|${entry.grams}`),
+      );
+      let copied = 0;
+      let skipped = 0;
+      for (const entry of source) {
+        const key = `${entry.slot}|${entry.foodId}|${entry.grams}`;
+        if (taken.has(key)) {
+          skipped += 1;
+          continue;
+        }
+        await createDietEntry({ date: today, slot: entry.slot, foodId: entry.foodId, grams: entry.grams });
+        taken.add(key);
+        copied += 1;
+      }
+      setCopyNote(
+        copied > 0
+          ? `已照昨天记下 ${copied} 条${skipped > 0 ? `，跳过 ${skipped} 条今天已有的` : ""}。`
+          : `昨天那 ${skipped} 条今天都已经记过了。`,
+      );
+      await reload();
+    } catch (err) {
+      setCopyNote(err instanceof Error ? err.message : "复制失败，稍后再试");
+    } finally {
+      setCopying(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/30 px-4 py-3">
+        <p className="text-[12px] text-ink">
+          今天和昨天吃得一样？
+          <span className="ml-2 text-[11px] text-muted">按餐次、食物、克数原样复制到今天。</span>
+        </p>
+        <button
+          type="button"
+          onClick={() => void handleCopyYesterday()}
+          disabled={copying}
+          data-copy-yesterday
+          className="border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50"
+        >
+          {copying ? "复制中…" : "照昨天记"}
+        </button>
+      </div>
+      {copyNote && (
+        <p role="status" className="text-[11px] text-muted">
+          {copyNote}
+        </p>
+      )}
+
       <FoodPicker onSaved={() => void reload()} />
 
       {snapshot && undo.pending && (

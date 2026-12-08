@@ -46,6 +46,8 @@ export const ROUTES = {
   workoutEdit: (id: string) => `/journal/workout/${id}/edit`,
   /** 从计划开练：走普通录入页，带 ?routine= 预填（不新开一条路由，返回键行为才一致） */
   workoutFromRoutine: (id: string) => `/journal/new?routine=${id}`,
+  /** 按上次再练一次：同样的路由，带 ?from= 复制组次，日期归今天 */
+  workoutCopy: (id: string) => `/journal/new?from=${id}`,
   disclaimer: "/disclaimer",
   /** 隐私说明：数据存哪、谁能看、怎么删（内容与实现逐条对应，改实现要同步改这页） */
   privacy: "/privacy",

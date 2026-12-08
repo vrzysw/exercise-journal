@@ -68,11 +68,14 @@ export function WorkoutForm({
   mode,
   id,
   routineId,
+  copyFrom,
 }: {
   mode: "create" | "edit";
   id?: string;
   /** 从计划开练：带上计划 id，表单按它的目标组次预填 */
   routineId?: string;
+  /** 按上次再练一次：带上旧记录 id，组次/重量/RPE 原样带过来，日期用今天 */
+  copyFrom?: string;
 }) {
   const router = useRouter();
   const [exercises, setExercises] = useState<readonly Exercise[]>([]);
@@ -87,6 +90,8 @@ export function WorkoutForm({
   const [missing, setMissing] = useState(false);
   const [routineName, setRoutineName] = useState<string | null>(null);
   const [routineMissing, setRoutineMissing] = useState(false);
+  /** 复制上次训练时的提示（从哪天的哪条带的） */
+  const [copyNote, setCopyNote] = useState<string | null>(null);
   /**
    * 从计划开练时，计划本身也留着：一是「计划目标」区块要显示，二是「存回计划」
    * 需要 id / name / note 才写回去（只改 items）。
@@ -175,6 +180,32 @@ export function WorkoutForm({
     if (mode !== "create" || sets.length > 0 || exercises.length === 0) return;
     setSets([blankSet(exercises[0].id)]);
   }, [mode, exercises, sets.length]);
+
+  // 复制上次（M9-2）：组次/重量/RPE 原样带过来，日期归今天；计划信息不跟过来
+  useEffect(() => {
+    if (mode !== "create" || !copyFrom) return;
+    let alive = true;
+    void readAfterMode(() => getWorkoutById(copyFrom)).then((log) => {
+      if (!alive || !log) return;
+      setSessionName((prev) => prev || log.sessionName);
+      setDurationMin(String(log.durationMin ?? 60));
+      setNote(log.note ?? "");
+      setCopyNote(
+        `已从 ${log.date} 的「${log.sessionName}」带过来 ${log.sets.length} 组，日期改成今天。`,
+      );
+      setSets(
+        log.sets.map((s) => ({
+          exerciseId: s.exerciseId,
+          reps: String(s.reps),
+          weightKg: String(s.weightKg),
+          rpe: typeof s.rpe === "number" ? String(s.rpe) : "",
+        })),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mode, copyFrom]);
 
   /** 按运动模式分组，下拉里更好找 */
   const grouped = useMemo(() => {
@@ -343,6 +374,17 @@ export function WorkoutForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      {copyNote && (
+        <div
+          className="border border-accent/40 border-l-2 bg-accent/[0.06] px-4 py-3"
+          data-copy-note
+        >
+          <p className="text-[12px] text-ink">{copyNote}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+            组次和重量先按上次填好，按今天实际改了再保存。
+          </p>
+        </div>
+      )}
       {routineName && (
         <div className="border border-accent/40 border-l-2 bg-accent/[0.06] px-4 py-3">
           <p className="text-[12px] text-ink">
@@ -523,6 +565,7 @@ export function WorkoutForm({
           {sets.map((set, index) => (
             <li
               key={index}
+              data-set-row
               className="grid grid-cols-[auto_1fr] items-end gap-2 border border-line bg-surface/30 px-3 py-2.5 sm:grid-cols-[auto_1fr_5rem_5.5rem_4.5rem_auto_auto]"
             >
               <span className="hidden font-mono text-[11px] text-muted sm:block sm:pb-2.5">
