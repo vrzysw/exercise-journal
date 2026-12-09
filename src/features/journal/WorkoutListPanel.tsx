@@ -324,8 +324,7 @@ export function WorkoutListPanel() {
       )}
 
       <p className="text-[11px] leading-relaxed text-muted">
-        点标题进详情可以「编辑这条记录」——改的是整组列表，一处改错就整张表重填一遍。
-        删掉之后有 10 秒后悔窗口；窗口一过就真没了，本版没有回收站。
+        编辑和删除都在详情页；删除后有 10 秒撤销。
       </p>
     </div>
   );

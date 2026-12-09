@@ -133,6 +133,17 @@ export function OverviewPanel() {
           </div>
         )}
       </section>
+
+      <p className="border-t border-line pt-4 text-[11px] text-muted">
+        备份、导入导出与清空在{" "}
+        <Link
+          href={ROUTES.journalData}
+          className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+        >
+          数据与备份
+        </Link>
+        。
+      </p>
     </div>
   );
 }

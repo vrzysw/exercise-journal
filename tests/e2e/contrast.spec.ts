@@ -74,14 +74,9 @@ async function measure(locator: import("@playwright/test").Locator) {
 }
 
 test.describe("实心按钮/激活态：字必须看得见", () => {
-  test("记一笔页：右上角「+ 记一笔」在自己页面上是激活态，橙底必须有深色字", async ({ page }) => {
+  test("记一笔页：不再重复渲染「+ 记一笔」自链接（表单本身就是入口）", async ({ page }) => {
     await page.goto("/journal/new");
-    const cta = page.locator('a[href="/journal/new"]').first();
-    await expect(cta).toBeVisible();
-    const { color, background, ratio } = await measure(cta);
-    expect(background, "激活态应该是实心橙底").toContain("255");
-    expect(color, `文字色与底色相同（${color} / ${background}）——字会消失`).not.toBe(background);
-    expect(ratio, `文字与底色对比度只有 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    await expect(page.locator('a[href="/journal/new"]')).toHaveCount(0);
   });
 
   test("记一笔页：保存按钮是实心橙底，字看得见", async ({ page }) => {
