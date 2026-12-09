@@ -148,3 +148,7 @@ npm run build && npm run check:budget     # 外链脚本 1 条
 ## 9. 变更记录
 
 - 2026-12-02：M5-1～M5-6 落地（内核、代理、结构化错误、诊断页、慢提示、Sentry 开关与外链预算），跨页读数改 sessionStorage；本文档随 M5-7 一起收口。
+- 2026-12-09：Sentry **真机接通**——Vercel 配 `NEXT_PUBLIC_SENTRY_LOADER_URL` 并 Redeploy 后，线上 `<head>` 出现 loader（`js.sentry-cdn.com/c2231ac…min.js`）；用 Playwright 在线上页调 `Sentry.captureException(new Error("sentry-smoke-test from playwright"))`，抓到 `POST https://o4512571578712064.ingest.us.sentry.io/api/4512571600076800/envelope/`，事件已投递。
+  - **代价**：loader 选中的 bundle 是 `bundle.tracing.replay.logs.metrics.min.js`，**295,360 B（未压缩）**。我们 `tracesSampleRate: 0`，不录 Replay / Logs / Metrics，这份体积是白带的。
+  - **收口办法**：Sentry → Settings → Projects → exercise-journal，把 Replay、Logs、Metrics 三个开关关掉（留着 Error monitoring），loader 会自动换更小的 bundle；关完重新打开线上页，Network 里看 `browser.sentry-cdn.com/.../bundle.*.min.js` 的文件名不再带 `replay.logs.metrics` 即可。
+  - 冒烟事件名为 `sentry-smoke-test from playwright`，看到可以直接 ignore/删除。
