@@ -78,7 +78,14 @@ async function fitBox(page, canvas) {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const slugs = readSlugs();
+  const onlyArg = process.argv.find((arg) => arg.startsWith("--only="));
+  const only = onlyArg ? onlyArg.slice("--only=".length).split(",").map((s) => s.trim()).filter(Boolean) : null;
+  const slugs = readSlugs().filter((slug) => (only ? only.includes(slug) : true));
+  if (only && slugs.length === 0) {
+    console.log("没有匹配的 slug，检查 --only= 后面的名字（slug 见 src/data/mock/muscles.ts）");
+    return;
+  }
+  if (only) console.log(`只重拍 ${slugs.length} 张：${slugs.join(", ")}`);
   const browser = await chromium.launch({ channel: "msedge" });
   const context = await browser.newContext({ viewport: { width: 1000, height: 900 }, deviceScaleFactor: 2 });
   const page = await context.newPage();

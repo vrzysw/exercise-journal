@@ -27,7 +27,13 @@ export function FoodCard({ food, className }: { food: Food; className?: string }
             className="flex size-14 shrink-0 items-center justify-center border border-line bg-surface/60 text-ink"
             data-food-art={food.category}
           >
-            <FoodIllustration category={food.category} size={44} className="opacity-90" />
+            <FoodIllustration
+              category={food.category}
+              slug={food.slug}
+              nameZh={food.nameZh}
+              size={44}
+              className="opacity-90"
+            />
           </span>
           <div className="min-w-0">
             <h3 className="text-[16px] font-bold leading-tight tracking-tight text-ink">
