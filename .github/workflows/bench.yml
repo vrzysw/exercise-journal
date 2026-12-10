@@ -1,0 +1,49 @@
+name: bench
+
+# M8-4：压测进 CI（手动 + 每周一次）。
+# 没有 BENCH_* secrets 时会明确失败，不假装通过；跑完无论成败都清理 bench-* 数据。
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 18 * * 0" # 周日 18:00 UTC = 周一 02:00 北京
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BENCH_SUPABASE_URL: ${{ secrets.BENCH_SUPABASE_URL }}
+      BENCH_SUPABASE_ANON_KEY: ${{ secrets.BENCH_SUPABASE_ANON_KEY }}
+      BENCH_EMAIL: ${{ secrets.BENCH_EMAIL }}
+      BENCH_PASSWORD: ${{ secrets.BENCH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: 检查 secrets
+        run: |
+          if [ -z "$BENCH_SUPABASE_URL" ] || [ -z "$BENCH_SUPABASE_ANON_KEY" ] || [ -z "$BENCH_EMAIL" ] || [ -z "$BENCH_PASSWORD" ]; then
+            echo "::error::缺少 BENCH_* secrets（见 docs/20 §11 与 docs/30）"
+            exit 1
+          fi
+      - name: 灌数据（1000 课 / 4000 根行）
+        run: node scripts/seed-cloud.mjs --count 1000 --yes
+      - name: 只读场景 S1–S5、S8
+        run: node scripts/loadtest.mjs --scenario S1,S2,S3,S4,S5,S8 --concurrency 1,10 --duration 10
+      - name: 写场景 S6、S7
+        run: node scripts/loadtest.mjs --scenario S6,S7 --concurrency 1 --duration 10 --write
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-json
+          path: bench-*.json
+          if-no-files-found: ignore
+      - name: 清理 bench-* 数据
+        if: always()
+        run: node scripts/seed-cloud.mjs --clean --yes
