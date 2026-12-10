@@ -4,6 +4,8 @@ import { JournalStatusLine } from "@/components/home/JournalStatusLine";
 import { HOME_STATS } from "@/lib/home-stats";
 import { DAILY_MODULES, LIBRARY_MODULES, ROUTES } from "@/lib/routes";
 
+const MODULE_COUNT = LIBRARY_MODULES.length + DAILY_MODULES.length;
+
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-12">
@@ -38,9 +40,9 @@ export default function HomePage() {
             id="modules-heading"
             className="font-mono text-label uppercase text-muted"
           >
-            Modules · 四大方向
+            四大方向
           </h2>
-          <span className="font-mono text-[11px] text-muted">01 — 04</span>
+          <span className="font-mono text-[11px] text-muted">{MODULE_COUNT} 个模块</span>
         </div>
 
         <div className="grid gap-px bg-line sm:grid-cols-3">

@@ -39,17 +39,13 @@ export function ModuleCard({ module, featured = false, footnote }: ModuleCardPro
         className="group relative flex flex-col justify-between gap-6 border border-accent/50 border-l-2 border-l-accent bg-accent/[0.06] p-6 transition-colors duration-150 hover:border-accent hover:bg-accent/[0.1] md:flex-row md:items-center md:gap-10 md:p-7"
       >
         <div className="flex items-start gap-5">
-          <span className="mt-1 font-mono text-[11px] text-accent">{module.index}</span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-h2 font-black">{module.title}</h2>
               <span className="border border-accent/60 px-2 py-[3px] font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-                每日入口 · Daily
+                每日
               </span>
             </div>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-              {module.titleEn}
-            </p>
             <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-muted">
               {module.blurb}
             </p>
@@ -72,15 +68,8 @@ export function ModuleCard({ module, featured = false, footnote }: ModuleCardPro
       href={module.href}
       className="group relative flex min-h-[176px] flex-col justify-between border border-line bg-surface/30 p-5 transition-colors duration-150 hover:border-accent/70 hover:bg-surface sm:p-6 md:min-h-[228px]"
     >
-      <span className="absolute right-5 top-5 font-mono text-[11px] text-muted">
-        {module.index}
-      </span>
-
       <div>
         <h2 className="text-h2 font-black">{module.title}</h2>
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          {module.titleEn}
-        </p>
         <p className="mt-4 max-w-md text-[13px] leading-relaxed text-muted">
           {module.blurb}
         </p>

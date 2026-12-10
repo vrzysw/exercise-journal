@@ -742,7 +742,16 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     async restoreWorkout(log: WorkoutLog) {
       const uid = await ownerId();
       const existing = await fetchWorkout(log.id);
-      if (existing && workoutFingerprint(existing) !== workoutFingerprint(log)) return "conflict";
+      if (existing && workoutFingerprint(existing) !== workoutFingerprint(log)) {
+        // 断网重放可能只写成功了一半（主行已落、组次没落）。同一个 id、同一个
+        // revision、同样的日期/主题，说明就是这次重放，而不是别的设备改过——
+        // 这种情况按「补齐」处理，否则队列会永远卡在 conflict。
+        const sameInsert =
+          existing.revision === log.revision &&
+          existing.date === log.date &&
+          existing.sessionName === log.sessionName;
+        if (!sameInsert) return "conflict";
+      }
       return upsertWorkout(uid, log);
     },
 
@@ -998,7 +1007,11 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
     async restoreRoutine(routine: Routine) {
       const uid = await ownerId();
       const existing = await fetchRoutine(routine.id);
-      if (existing && routineFingerprint(existing) !== routineFingerprint(routine)) return "conflict";
+      if (existing && routineFingerprint(existing) !== routineFingerprint(routine)) {
+        // 同 restoreWorkout：同 id + 同 revision + 同名 = 本次重放的半截写入，补齐而不是判冲突。
+        const sameInsert = existing.revision === routine.revision && existing.name === routine.name;
+        if (!sameInsert) return "conflict";
+      }
       const { error } = await client.from("routines").upsert(
         {
           owner_id: uid,

@@ -11,12 +11,10 @@ interface PageHeaderProps {
   children?: ReactNode;
 }
 
-/** 页面统一页头：序号 + 标题 + 英文副标 + 一句话说明 */
+/** 页面统一页头：标题 + 一句话说明（2026-12-10 起不再渲染序号与英文副标） */
 export function PageHeader({
-  index,
   kicker,
   title,
-  titleEn,
   description,
   className,
   children,
@@ -28,17 +26,7 @@ export function PageHeader({
           {kicker && (
             <p className="mb-3 font-mono text-label uppercase text-accent">{kicker}</p>
           )}
-          <div className="flex items-baseline gap-4">
-            {index && (
-              <span className="font-mono text-[13px] text-muted">{index}</span>
-            )}
-            <h1 className="text-h1 font-black">{title}</h1>
-          </div>
-          {titleEn && (
-            <p className="mt-2 font-mono text-[12px] uppercase tracking-[0.18em] text-muted">
-              {titleEn}
-            </p>
-          )}
+          <h1 className="text-h1 font-black">{title}</h1>
         </div>
         {children}
       </div>
