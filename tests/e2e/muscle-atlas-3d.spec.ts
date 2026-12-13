@@ -95,3 +95,23 @@ test("部位 chip 点亮整组，且只保留肌肉层", async ({ page }) => {
   await expect(page.locator("[data-atlas-3d-mode-button]")).toHaveCount(0);
   await expect(stage).toHaveAttribute("data-atlas-3d-mode", "muscles");
 });
+
+test("模型加载失败给重试，重试后能起来（#37 后续）", async ({ page }) => {
+  // 只让第一次请求 404，重试时放行——用 fulfill 而不是 abort：
+  // abort 在部分 Chromium 里会让 GLTFLoader 停在 pending，看不到 onError。
+  let served = false;
+  await page.route("**/models/muscles.glb", async (route) => {
+    if (served) {
+      await route.continue();
+      return;
+    }
+    served = true;
+    await route.fulfill({ status: 404, contentType: "text/plain", body: "missing on purpose" });
+  });
+  await page.goto("/muscles/atlas");
+  const stage = page.locator("[data-atlas-3d]");
+  await stage.scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-atlas-3d-error]")).toBeVisible({ timeout: 45_000 });
+  await page.locator("[data-atlas-3d-retry]").click();
+  await expect(stage).toHaveAttribute("data-atlas-3d-phase", "ready", { timeout: 45_000 });
+});

@@ -83,6 +83,8 @@ export function MuscleAtlas3D({
   const [modelInfo, setModelInfo] = useState<{ triangles: number; nodes: number } | null>(null);
   const [requested, setRequested] = useState(false);
   const [started, setStarted] = useState(false);
+  /** 重试计数：变一次就重新跑引擎初始化（#37 后续：加载失败可重试） */
+  const [attempt, setAttempt] = useState(0);
 
   const muscleBySlug = useMemo(() => {
     const map = new Map<string, AtlasMuscleVM>();
@@ -141,6 +143,13 @@ export function MuscleAtlas3D({
     setStarted(true);
     setPhase("loading");
   }, [requested]);
+
+  const handleRetry = () => {
+    setFailure("");
+    setProgress({ ratio: 0, loaded: 0, total: 0 });
+    setPhase("loading");
+    setAttempt((value) => value + 1);
+  };
 
   useEffect(() => {
     if (!started) return;
@@ -214,7 +223,7 @@ export function MuscleAtlas3D({
       engineRef.current?.dispose();
       engineRef.current = null;
     };
-  }, [started]);
+  }, [started, attempt]);
 
   const highlightKey = highlightSlugs ? highlightSlugs.join(",") : "";
 
@@ -451,6 +460,14 @@ export function MuscleAtlas3D({
               三维模型没加载出来。可能是网络或显卡驱动的问题；
               下方的三视图仍然可以查位置。
             </p>
+            <button
+              type="button"
+              data-atlas-3d-retry
+              onClick={handleRetry}
+              className="tap mt-4 border border-accent/60 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-accent transition-colors hover:bg-accent/10"
+            >
+              重试加载
+            </button>
           </div>
         </div>
       ) : null}
