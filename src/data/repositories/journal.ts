@@ -80,6 +80,11 @@ export async function getWorkoutById(id: string) {
   return getJournalAdapter().getWorkoutById(id);
 }
 
+/** 历史版本（#13）：每次编辑前存下的旧快照，详情页只读展示。 */
+export async function listWorkoutHistory(id: string) {
+  return getJournalAdapter().listWorkoutHistory(id);
+}
+
 /**
  * 动作历史聚合（M6-6）：云端一次 RPC、本机一次纯函数，
  * 页面不再为了「这个动作练过几次」把全部训练拉下来。

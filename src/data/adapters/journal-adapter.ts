@@ -52,6 +52,13 @@ export interface WorkoutDateEntry {
   demo: boolean;
 }
 
+/** 训练历史版本（#13）：`revision` 是「改之前」的那一版号，快照带组次。 */
+export interface WorkoutVersion {
+  revision: number;
+  snapshot: WorkoutLog;
+  createdAt: string;
+}
+
 /**
  * 日志仓储的**适配器契约**（M3-1）。
  *
@@ -91,6 +98,11 @@ export interface JournalAdapter {
    * `demo` 只在本机模式可能出现；云端导入时示例记录已被剔除。
    */
   listWorkoutDates(): Promise<readonly WorkoutDateEntry[]>;
+  /**
+   * 历史版本（#13，2026-12-13）：每次编辑保存前由 `save_workout` 存一份旧快照。
+   * 本机模式没有历史表 → 返回空数组；详情页只读展示「第 N 版」。
+   */
+  listWorkoutHistory(workoutId: string): Promise<readonly WorkoutVersion[]>;
   getWorkoutById(id: string): Promise<WorkoutLog | null>;
   createWorkout(input: WorkoutInput): Promise<WorkoutLog>;
   updateWorkout(id: string, input: WorkoutInput): Promise<WorkoutLog | null>;

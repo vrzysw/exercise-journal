@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { readAfterMode } from "./read-after-mode";
+import { useWorkoutHistory } from "./useJournal";
 import { ROUTES } from "@/lib/routes";
 import {
   deleteWorkout,
@@ -37,6 +38,7 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
   const [snapshot, setSnapshot] = useState<WorkoutLog | null>(null);
   const [undoError, setUndoError] = useState<string | null>(null);
   const undo = useUndoWindow();
+  const { items: versions } = useWorkoutHistory(id);
 
   useEffect(() => {
     let alive = true;
@@ -300,6 +302,30 @@ export function WorkoutDetailPanel({ id }: { id: string }) {
           })}
         </div>
       </section>
+
+      {versions.length > 0 && (
+        <section className="flex flex-col gap-2" data-workout-history>
+          <SectionTitle index="03" label="历史版本" en="Versions" aside={`${versions.length} 版`} />
+          <ul className="flex flex-col divide-y divide-line border border-line">
+            {versions.map((version) => {
+              const sets = version.snapshot.sets.length;
+              const volume = version.snapshot.sets.reduce((sum, set) => sum + set.reps * set.weightKg, 0);
+              return (
+                <li key={version.revision} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5">
+                  <span className="text-[13px] text-ink">
+                    第 {version.revision} 版 · {formatDate(version.snapshot.date)}
+                  </span>
+                  <span className="font-mono text-[11px] text-muted">
+                    {sets} 组 · {formatVolume(volume)} · 改于{" "}
+                    {new Date(version.createdAt).toLocaleDateString("zh-CN")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-[11px] text-muted">只读快照：每次编辑保存前自动存档，不能回滚到旧版。</p>
+        </section>
+      )}
 
       {log.note && (
         <section className="flex flex-col gap-2">

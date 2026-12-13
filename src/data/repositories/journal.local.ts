@@ -162,7 +162,9 @@ export async function ensureSeeded(): Promise<void> {
   const isEmpty =
     Object.keys(current.workouts).length === 0 &&
     Object.keys(current.bodyMetrics).length === 0 &&
-    Object.keys(current.dietEntries).length === 0;
+    Object.keys(current.dietEntries).length === 0 &&
+    // 计划也是用户数据：只有「先写了计划」的库不是空库，别拿示例数据盖掉它
+    Object.keys(current.routines).length === 0;
   if (isEmpty) persistQuietly(JOURNAL_SEED);
   markSeeded();
 }

@@ -577,6 +577,22 @@ export function createRemoteJournalAdapter(client: SupabaseClient): JournalAdapt
       }));
     },
 
+    async listWorkoutHistory(workoutId: string) {
+      const uid = await ownerId();
+      const { data, error } = await client
+        .from("workout_history")
+        .select("revision, snapshot, created_at")
+        .eq("owner_id", uid)
+        .eq("workout_id", workoutId)
+        .order("revision", { ascending: false });
+      if (error) return fail("读取训练历史版本失败", error, "workout_history");
+      return ((data ?? []) as { revision: number; snapshot: Row; created_at: string }[]).map((row) => ({
+        revision: row.revision,
+        snapshot: toWorkout(row.snapshot),
+        createdAt: row.created_at,
+      }));
+    },
+
     async listExerciseRecords(exerciseId: string, options?: { today?: string }) {
       const args: Record<string, unknown> = { p_exercise_id: exerciseId };
       if (options?.today) args.p_today = options.today;

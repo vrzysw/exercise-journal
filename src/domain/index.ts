@@ -100,3 +100,13 @@ export {
   listTrainedExercises,
   setVolume,
 } from "./progress";
+
+export type { LastSetPerformance, ProgressionOptions, ProgressionSuggestion } from "./progression";
+export {
+  DEFAULT_MAX_RPE,
+  DEFAULT_STEP_KG,
+  DEFAULT_TARGET_REPS,
+  MAX_INCREASE_KG,
+  findLastSet,
+  suggestNextWeight,
+} from "./progression";

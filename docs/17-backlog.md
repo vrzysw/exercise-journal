@@ -155,11 +155,11 @@
 
 | # | 条目 | 缺什么（客观前置） | 谁能提供 | 到位后第一步 |
 |---|---|---|---|---|
-| #12 | 自动备份（云端定时导出） | Supabase **cron / Edge Function** 与对象存储桶；还要「保留 7 份」的清理策略 | 需在 Supabase 侧开定时任务（或自建 cron）；函数体我来写 | 写一个 `daily-backup` Edge Function，先只写不删，跑一周确认体积 |
-| #13 | 训练历史版本查看 | `workout_history` 快照表（现在只有 `revision` 序号，**没有存每一版**） | 我；但要一次 Supabase 迁移 + 回填旧数据 | 加表 + 写入时 append，先在详情页只读展示「第 N 版」 |
+| #12 | 自动备份（云端定时导出） | ~~Supabase cron~~ → 改成 GitHub Actions `pg_dump`（2026-12-13 落地）；只缺一个 secret | 你：`SUPABASE_DB_URL`（Session pooler URI） | 已写 `.github/workflows/backup.yml`；配完 secret 手动 Run 一次验 artifact（docs/20 §12） |
+| #13 | 训练历史版本查看 | ~~需要迁移 + 回填~~ → 已完成 0005 迁移（2026-12-13） | 已解决 | 执行 `supabase/migrations/0005_workout_history.sql`；之后每次编辑保存前自动存旧版，详情页「历史版本」只读展示 |
 | #15 | 发信生产化 | 自有域名 + SPF/DKIM/DMARC；现在用 QQ 个人邮箱（约 30 封/小时） | 你（域名） | 换 Resend/Postmark，配好域名后切 SMTP 配置 |
 | #16 | 多人协作（计划共享 / 教练看学员） | RLS 只有 `owner_id = auth.uid()`，**没有成员概念**；属阶段三产品方向 | 需要先定产品形态（谁看谁、能不能改） | 设计 `routine_members` 与策略矩阵，再动代码 |
-| #18 | 计划的进阶逻辑（自动加重） | **训练安全口径**与免责表述；猜一个算法等于给训练建议 | 你拍口径（要不要做、按什么规则） | 先写「按上次完成的 90% 起」并可一键关掉 |
+| #18 | 计划的进阶逻辑（自动加重） | ~~口径未定~~ → 2026-12-13 定：上次达标（次数够且 RPE≤8）才加，上肢 2.5% / 下肢 5%，上限 +10 kg，只建议不自动填 | 已解决 | 已实现 `src/domain/progression.ts` + 新建训练页「建议 N kg」chip；规则与免责写在该文件头 |
 | #28 | 自定义域名 / staging | 域名与（国内）备案；staging 还要**第二个** Supabase 项目 | 你 | Vercel Domains 加 A/CNAME；preview 用 `PREVIEW_*` 变量 |
 | #37 | 单块肌肉的真 3D 立体图 | **已完成（2026-12-04，M9-7～M9-11）**：GLB 1.53 MB / 60 节点 / 单块与整组高亮 / 无 WebGL 回退；许可按 CC BY-SA 4.0 署名 | — | 后续只补「加载失败可重试」与更多视角预设 |
 

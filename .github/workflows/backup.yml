@@ -1,0 +1,54 @@
+name: backup
+
+# #12 每日数据库备份（2026-12-13）
+#
+# 为什么是 GitHub Actions 而不是 Supabase 自带备份：免费档没有 PITR/每日快照，
+# pg_dump 是本项目唯一不花钱、可验证、能落成 artifact 的办法。
+#
+# 需要在仓库 Settings → Secrets and variables → Actions 里配一个：
+#   SUPABASE_DB_URL = Supabase 项目 Settings → Database → Connection string → **Session pooler** 的 URI
+#                     （把 [YOUR-PASSWORD] 换成数据库密码；不要用 anon key 拼）
+#
+# 没配 secret 时这个工作流只打一行说明就结束，不会红。
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 每天 03:00 UTC（北京时间 11:00）
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: 没有配置 SUPABASE_DB_URL 就跳过
+        if: env.DB_URL == ''
+        run: |
+          echo "::notice::未配置 SUPABASE_DB_URL，跳过备份。步骤见 docs/20-runbook.md §12。"
+          exit 0
+
+      - name: 安装 PostgreSQL 客户端
+        if: env.DB_URL != ''
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: 导出（custom 格式，pg_restore 可还原）
+        if: env.DB_URL != ''
+        run: |
+          set -euo pipefail
+          STAMP="$(date -u +%Y-%m-%dT%H%M%SZ)"
+          pg_dump --format=custom --no-owner --no-privileges --file="backup-${STAMP}.dump" "$DB_URL"
+          ls -lh backup-*.dump
+
+      - name: 上传备份（保留 30 天）
+        if: env.DB_URL != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: backup-*.dump
+          retention-days: 30
+          if-no-files-found: error

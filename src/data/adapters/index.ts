@@ -59,4 +59,4 @@ export function isRemoteJournal(): boolean {
 }
 
 export { localJournalAdapter, createRemoteJournalAdapter };
-export type { JournalAdapter, JournalPageOptions, WorkoutDateEntry } from "./journal-adapter";
+export type { JournalAdapter, JournalPageOptions, WorkoutDateEntry, WorkoutVersion } from "./journal-adapter";

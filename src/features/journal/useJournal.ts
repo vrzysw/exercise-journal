@@ -10,7 +10,7 @@ import type {
 } from "@/domain";
 import { isDemoId } from "@/domain";
 import { isRemoteJournal } from "@/data/adapters";
-import type { WorkoutDateEntry } from "@/data/adapters";
+import type { WorkoutDateEntry, WorkoutVersion } from "@/data/adapters";
 import {
   ensureSeeded,
   listBodyMetrics,
@@ -19,6 +19,7 @@ import {
   listExerciseRecords,
   listExerciseSummary,
   listWorkoutDates,
+  listWorkoutHistory,
   listWorkouts,
   listWorkoutsPage,
 } from "@/data/repositories";
@@ -332,6 +333,30 @@ export function useExerciseSummary() {
       alive = false;
     };
   }, [ready, mode]);
+
+  return { items, loading };
+}
+
+/** 历史版本（#13）：本机模式返回空数组，详情页据此不渲染这一节。 */
+export function useWorkoutHistory(workoutId: string) {
+  const [items, setItems] = useState<readonly WorkoutVersion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { ready, mode } = useJournalModeGate();
+
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    setLoading(true);
+    void (async () => {
+      const next = await listWorkoutHistory(workoutId);
+      if (!alive) return;
+      setItems(next);
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ready, mode, workoutId]);
 
   return { items, loading };
 }

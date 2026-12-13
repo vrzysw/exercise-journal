@@ -43,7 +43,7 @@ describe("适配器工厂：一个入口决定数据从哪来", () => {
     // M5-2 起实现外面套了遥测代理，identity 不再等于 localJournalAdapter；
     // 判「本机模式」一律看 isRemoteJournal()（它读模块级布尔，不靠对象比较）。
     expect(isRemoteJournal()).toBe(false);
-    expect(Object.keys(getJournalAdapter())).toHaveLength(36);
+    expect(Object.keys(getJournalAdapter())).toHaveLength(37);
     expect(typeof getJournalAdapter().listWorkouts).toBe("function");
   });
 
@@ -87,7 +87,7 @@ describe("适配器工厂：一个入口决定数据从哪来", () => {
     resetJournalAdapter();
     expect(getJournalAdapter()).not.toBe(custom);
     expect(isRemoteJournal()).toBe(false);
-    expect(Object.keys(getJournalAdapter())).toHaveLength(36);
+    expect(Object.keys(getJournalAdapter())).toHaveLength(37);
   });
 });
 
@@ -99,6 +99,7 @@ describe("契约完整性：本地实现不许漏方法", () => {
     "listWorkouts",
     "listWorkoutsPage",
     "listWorkoutDates",
+    "listWorkoutHistory",
     "getWorkoutById",
     "createWorkout",
     "updateWorkout",
@@ -131,8 +132,8 @@ describe("契约完整性：本地实现不许漏方法", () => {
     "getLegacyBackupInfo",
   ];
 
-  it("36 个方法一个不少，且都是函数", () => {
-    expect(METHODS).toHaveLength(36);
+  it("37 个方法一个不少，且都是函数", () => {
+    expect(METHODS).toHaveLength(37);
     for (const name of METHODS) {
       expect(typeof localJournalAdapter[name], `本地实现缺 ${name}`).toBe("function");
     }

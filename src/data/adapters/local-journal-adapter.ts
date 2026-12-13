@@ -44,6 +44,8 @@ export const localJournalAdapter: JournalAdapter = {
   // M6-6b：进度页只要日期，不把整本（含组次）拉到内存里。
   listWorkoutDates: async () =>
     (await local.listWorkouts()).map((log) => ({ date: log.date, demo: isDemoId(log.id) })),
+  // #13：本机没有历史表；详情页对空数组直接不渲染这一节。
+  listWorkoutHistory: async () => [],
   // M6-6：本机没有数据库聚合，走同一份纯函数口径（见 domain/progress.ts）。
   listExerciseRecords: async (exerciseId, options) =>
     buildExerciseHistory(await local.listWorkouts(), exerciseId, options),

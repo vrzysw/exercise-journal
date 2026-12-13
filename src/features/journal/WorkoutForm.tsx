@@ -14,11 +14,14 @@ import {
 } from "@/data/repositories";
 import {
   MOVEMENT_PATTERN_LABELS,
+  findLastSet,
+  suggestNextWeight,
   type Exercise,
   type MovementPattern,
   type Routine,
   type RoutineItem,
 } from "@/domain";
+import { useWorkouts } from "./useJournal";
 import { EmptyState, Field, SectionTitle, inputClass, todayIso } from "./Parts";
 import { RestTimer, type RestTimerHandle } from "./RestTimer";
 import { readAfterMode } from "./read-after-mode";
@@ -79,6 +82,7 @@ export function WorkoutForm({
 }) {
   const router = useRouter();
   const [exercises, setExercises] = useState<readonly Exercise[]>([]);
+  const { items: recentWorkouts } = useWorkouts();
   const [date, setDate] = useState(todayIso());
   const [sessionName, setSessionName] = useState("");
   const [durationMin, setDurationMin] = useState("60");
@@ -99,6 +103,20 @@ export function WorkoutForm({
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [planItems, setPlanItems] = useState<RoutineItem[]>([]);
   const [planSaving, setPlanSaving] = useState(false);
+
+  /** #18：每个动作给一个「上次达标 → 加一档」的保守建议（只提示，不自动填） */
+  const progressionSuggestions = useMemo(() => {
+    const LOWER = new Set<Exercise["pattern"]>(["squat", "hinge", "carry"]);
+    const map = new Map<string, { weightKg: number; reason: string }>();
+    for (const exercise of exercises) {
+      const last = findLastSet(recentWorkouts, exercise.id);
+      const suggestion = suggestNextWeight(last, { lowerBody: LOWER.has(exercise.pattern) });
+      if (suggestion.weightKg != null) {
+        map.set(exercise.id, { weightKg: suggestion.weightKg, reason: suggestion.reason });
+      }
+    }
+    return map;
+  }, [exercises, recentWorkouts]);
   const [planSaved, setPlanSaved] = useState<string | null>(null);
   /** 每组行上的「✓ 休息」通过它启动计时；计时状态全在 RestTimer 内部。 */
   const restTimer = useRef<RestTimerHandle | null>(null);
@@ -605,9 +623,12 @@ export function WorkoutForm({
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-muted">重量 kg</span>
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] text-muted" htmlFor={`set-weight-${index}`}>
+                  重量 kg
+                </label>
                 <input
+                  id={`set-weight-${index}`}
                   type="number"
                   min={0}
                   step="0.5"
@@ -615,7 +636,22 @@ export function WorkoutForm({
                   onChange={(e) => updateSet(index, { weightKg: e.target.value })}
                   className={inputClass}
                 />
-              </label>
+                {set.weightKg === "" && progressionSuggestions.get(set.exerciseId) ? (
+                  <button
+                    type="button"
+                    data-progress-suggest={set.exerciseId}
+                    title={progressionSuggestions.get(set.exerciseId)?.reason}
+                    onClick={() =>
+                      updateSet(index, {
+                        weightKg: String(progressionSuggestions.get(set.exerciseId)?.weightKg ?? ""),
+                      })
+                    }
+                    className="text-left text-[10px] leading-tight text-accent underline-offset-2 hover:underline"
+                  >
+                    建议 {progressionSuggestions.get(set.exerciseId)?.weightKg} kg · 点一下填入
+                  </button>
+                ) : null}
+              </div>
 
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">RPE</span>

@@ -99,10 +99,10 @@ select owner_id, count(*) from public.workouts group by 1;
 ## 8. 数据恢复的三条路（按可靠度排序）
 
 1. **导出的 JSON**（最可靠）：`/journal/data` → 「选一个备份文件…」→ 两步确认。
-2. **Supabase 侧**：Dashboard → Database → Backups（免费版有每日快照；恢复会整体回滚，慎用）。
+2. **GitHub Actions 每日 pg_dump**（2026-12-13 起）：见 §12；artifact 保留 30 天，可下载后 `pg_restore`。
 3. **浏览器 Local Storage 原文**：`exercise.journal.v2` 的值直接复制出来存成文件，就是一份合法 JSON。
 
-> 三种都拿到手再动手，别在一个地方反复试。
+> 三种都拿到手再动手，别在一个地方反复试。免费档**没有** PITR/每日快照，别指望 Supabase 面板里的 Backups（那是付费层的）。
 
 ## 9. 什么时候该升级成「找人帮忙」
 
@@ -136,7 +136,7 @@ select owner_id, count(*) from public.workouts group by 1;
 | 月出站流量 | 5 GB | 一次「全量导出」约 1 MB；压测 8 场景 × 10 并发跑 10 秒 ≈ 十几 MB |
 | 数据库连接 | 直连约 60 / 连接池约 200 | 浏览器只发 REST，不占长连接；压测 50 并发是 REST 请求不是连接 |
 | 邮件 | 内置 SMTP 有小时级上限（个人邮箱约 30 封/小时，见 docs/17 #15） | 每次登录 1 封；有密码登录后接近 0 |
-| Edge Function / Cron | 免费层有限（docs/17 #12 卡在这） | 当前未用 |
+| Edge Function / Cron | 免费层有限（docs/17 #12 曾卡在这） | 未用；自动备份改走 §12 的 GitHub Actions，不占 Supabase 额度 |
 
 ### 降级策略（每条都指到现有开关）
 
@@ -155,3 +155,23 @@ select owner_id, count(*) from public.workouts group by 1;
 - 需要自动备份/定时任务（docs/17 #12）。
 
 > 读数出处：`docs/30-bench.md`（1000 条档、S1–S8、RTT 证据）。升级前先复跑同一组场景，别拿旧读数当决策依据。
+
+## 12. 自动备份（GitHub Actions + pg_dump，2026-12-13）
+
+**一次配置，之后每天 03:00 UTC 自动跑**（`.github/workflows/backup.yml`）；没配 secret 时只打一行 notice，不会红。
+
+1. 取连接串：Supabase → **Project Settings → Database → Connection string** → 选 **Session pooler** 的 URI，
+   形如 `postgresql://postgres.<ref>:<密码>@aws-0-<region>.pooler.supabase.com:5432/postgres`。
+   - 密码就是建项目时设的**数据库密码**；忘了可在同页 **Reset database password**（改了要同步更新 secret）。
+   - **不要**用 anon/service_role key 拼——那是 API key，不是数据库密码。
+2. GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
+   - Name：`SUPABASE_DB_URL`
+   - Secret：粘贴上一步整条 URI
+3. 手动验一次：Actions → **backup** → Run workflow；跑完在该次运行底部下载 `supabase-backup-<run_id>`。
+4. 还原（本地有 Postgres 时）：
+   ```powershell
+   pg_restore --clean --no-owner --no-privileges -d "<目标库连接串>" .\backup-<时间>.dump
+   ```
+   免费档不要在线上库直接 `--clean` 试；先还原到本地 Postgres 核对。
+
+**边界**：artifact 保留 30 天（GitHub 免费档上限）；超过 30 天的历史要自己下载留档。备份包含 `auth` schema（邮箱等账号信息），仓库必须是私有的。
