@@ -45,6 +45,7 @@ npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出�
 npm run shots         # 三档截图 + 画廊：8 页面 × 390/768/1440，首屏+整页，产出可切换视口的 index.html
 npm run shots:about   # /about 用的三张真实页面图 → public/about/（先跑 build + start 3100）
 npm run shots:press   # 传播素材包：8 张截图 + 15s 竖屏录屏 → public/press/（见 docs/39）
+npm run shots:xhs     # 小红书配图：3 篇 × 5 张 3:4 知识卡 → public/press/xhs/（见 docs/41；先跑 shots:about）
 npm run auth:state    # 手工登录一次并存下会话，给 tests/e2e/cloud.spec.ts 复用（不跑则该用例自动 skip；用法见 docs/15 §4.5）
 npm run test:e2e:cloud  # 先自检登录态（过期会直接告诉你「重跑 auth:state」），再跑两条真会话用例
 npm run bench:password  # 把压测账号口令写进 .env.bench.local（隐藏输入，写回后立即验登录）

@@ -21,6 +21,7 @@
     "shots": "node scripts/shoot.mjs",
     "shots:about": "node scripts/shoot-about.mjs",
     "shots:press": "node scripts/shoot-press.mjs",
+    "shots:xhs": "node scripts/shoot-xhs.mjs",
     "auth:state": "node scripts/save-auth-state.mjs",
     "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test",
     "icons": "node scripts/gen-icons.mjs",
