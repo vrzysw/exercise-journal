@@ -17,6 +17,7 @@ import {
 } from "@/data/repositories";
 import { ExerciseRecordsLazy } from "@/features/journal/ExerciseRecordsLazy";
 import { ROUTES } from "@/lib/routes";
+import { shareMetadata } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const all = await listExercises();
@@ -34,6 +35,11 @@ export async function generateMetadata({
   return {
     title: exercise.nameZh,
     description: `${MOVEMENT_PATTERN_LABELS[exercise.pattern]} · ${exercise.nameEn}：动作要点、主发力肌群与安全注意。`,
+    ...shareMetadata({
+      title: `${exercise.nameZh} · EXERCISE`,
+      description: `${MOVEMENT_PATTERN_LABELS[exercise.pattern]} · ${exercise.nameEn}：动作要点、主发力肌群与安全注意。`,
+      card: "exercises",
+    }),
   };
 }
 

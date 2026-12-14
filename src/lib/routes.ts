@@ -9,6 +9,8 @@
 export const ROUTES = {
   home: "/",
   muscles: "/muscles",
+  /** 肌肉 3D 图谱 / 搜索壳（M9），sitemap 与分享卡都指向它 */
+  musclesAtlas: "/muscles/atlas",
   muscle: (slug: string) => `/muscles/${slug}`,
   equipment: "/equipment",
   equipmentItem: (slug: string) => `/equipment/${slug}`,

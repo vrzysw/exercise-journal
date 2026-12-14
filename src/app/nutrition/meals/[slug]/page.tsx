@@ -15,6 +15,7 @@ import {
 import { MacroRow } from "@/features/nutrition";
 import { FoodGlyph } from "@/components/atlas";
 import { ROUTES } from "@/lib/routes";
+import { shareMetadata } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const meals = await listMealTemplates();
@@ -28,7 +29,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const meal = await getMealTemplateBySlug(slug);
-  return { title: meal ? meal.nameZh : "餐食组合" };
+  return {
+    title: meal ? meal.nameZh : "餐食组合",
+    description: meal ? `${meal.nameZh}：餐食组合的食材与宏量营养构成。` : "餐食组合",
+    ...shareMetadata({
+      title: meal ? `${meal.nameZh} · EXERCISE` : "健身用餐 · EXERCISE",
+      description: meal ? `${meal.nameZh}：餐食组合的食材与宏量营养构成。` : "餐食组合",
+      card: "nutrition",
+    }),
+  };
 }
 
 export default async function MealPage({ params }: { params: Promise<{ slug: string }> }) {
