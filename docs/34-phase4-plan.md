@@ -65,6 +65,8 @@
 | M12-4 | 分享卡与元信息：`metadataBase`、`openGraph`、`twitter`、动态 OG 图（`next/og`）、每页独立 description | `src/app/opengraph-image.tsx` 等 | 微信/Slack/Telegram 粘贴链接出现标题 + 图 + 描述；图内文字在 390 宽可读 |
 | M12-5 | 传播素材包：6–8 张截图（1440/390）、15 秒竖屏录屏、100 字简介、3 条渠道文案 | `docs/assets/` 或 `public/press/` | 素材可直接贴到渠道，不需要再做图 |
 | M12-6 | 品牌一致性：产品名、域名、图标、语气统一（现在叫 EXERCISE / 健身知识库 / 健身日志三种混用） | 命名表 + 图标检查 | 站内 title、manifest、分享卡、README 用同一个名字 |
+| M12-7 | **「浮夸」介绍页 `/promo`**（2026-12-14 用户新增）：面向大众传播的独立宣传落地页——全屏动效 hero、滚动叙事、站内真实截图/读数/3D 素材、3 段交互演示、结尾 CTA；**不替代首页**，首页保持克制的工具风 | `src/app/promo/page.tsx` + 专用组件 + 素材，进 sitemap | 陌生人 30 秒看懂「这是什么、凭什么信、从哪开始」；LCP/预算/axe/弱网通过；域名买好后可直接当推广入口 |
+| M12-8 | **轻量互动试验**（2026-12-14 用户新增）：在首页/介绍页/试用路径上试 2–3 个小互动（如滚动触发动画、可拖拽/拨动的对比演示、可切换主题的预览卡），先试验、看数据与反馈再决定保留或撤销 | 试验清单 + 每个试验的开关/回退方式 + 试验结论 | 好则保留、不好即撤；单项不达标（性能/体验/a11y）必须能单独撤掉，不拖累主路径 |
 
 **M12-4 是性价比最高的一条**：现在分享出去是一张白卡，等于每次传播都掉一半点击。
 
@@ -74,7 +76,7 @@
 
 | # | 任务 | 产出物 | 验收 |
 |---|---|---|---|
-| M13-1 | ⏸ **暂缓**（2026-12-14 用户决定先不买域名）：自定义域名（docs/33 路线 A）→ 条件触发再启动 | — | 触发条件：渠道带来 ≥50 次访问且有人问「网址怎么这么长」 |
+| M13-1 | ⏸ **暂缓 / 可先做候选调研**（2026-12-14 用户：先不买，但可先找合适的域名）：自定义域名（docs/33 路线 A）→ 条件触发再启动；本阶段只输出候选清单与比价，不付款、不迁 DNS | 候选域名清单（3–5 个 + 含义/价格/风险） | 触发条件：渠道带来 ≥50 次访问且有人问「网址怎么这么长」；候选清单可供用户随时拍板购买 |
 | M13-2 | ⏸ **暂缓**，随 M13-1：大陆可达性实测（三地三网、首包/登录/记一笔） | `docs/36-reach-test.md` | 恢复时按原验收执行 |
 | M13-2b | **替代动作**（不依赖域名）：弱网与首包体检仍在 M14-5 做；先把「分享出去能打开」这条链路用 vercel.app 验通 | 体检读数 | 三个省/三种网络打开首页 + 登录各成功一次 |
 | M13-3 | SEO 基底：`sitemap.ts`（440+ 详情页）、`robots.ts`、JSON-LD（WebSite/Article）、canonical | 代码 + 提交 Google/Bing | sitemap 可访问且 URL 数与路由数对得上；Search Console 无覆盖错误 |
@@ -161,7 +163,51 @@
 
 ---
 
+## 4.6 汇报与问题约定（2026-12-14 用户要求，后续所有主线沿用）
+
+1. **每完成一条主线，按 7 段式详细汇报**（格式同阶段一~三）：当前步骤说明 / 上一步完成度 / 交付物 / 完成度表 / 疑问 / 下一步 / 固定提问。完成度 <90% 不放行；跳步先警告；需求有矛盾直接质问。
+2. **遇到问题立刻停下，不自行绕过**：构建/测试红、预算超线、视觉或体验明显不对、数据口径矛盾、需求冲突——先向用户说明现象、影响与推荐处理，再继续；不「带病往下做」。
+3. **问题与处理必须记账**：一律写进 [docs/38-phase4-issues.md](38-phase4-issues.md)（编号 / 现象 / 影响 / 处理方式 / 状态 / 相关文件）。未解决的问题带进汇报的「疑问」段并给出推荐；因缺前置条件暂不做的，按旧规矩进 docs/17-backlog.md。
+4. **试验性功能可回退**：M12-8 的每个互动试验都要有独立开关或独立组件边界，结论写进 docs/38（保留/撤销/待观察）。
+
 ## 4.5 进度台账（随做随更，最新在上）
+
+### 2026-12-14 · M12 门面主线交付（M12-1/2/3/5/6/7/8 + M15-5 部分）
+
+| 项 | 状态 | 结果 / 位置 |
+|---|---|---|
+| M12-1 `/about` 介绍页 | ✅ | `src/app/about/page.tsx`：定位、四模块、三张真实页面截图（`public/about/{progress,journal,muscles}.png`，由 `scripts/shoot-about.mjs` 拍）、链回 `/promo` 与 `/journal/new`；进 sitemap（+`/promo` 共 252 条）与 a11y PAGES；分享卡用 `promo.png` |
+| M12-2 首页首屏 | ✅ | `src/app/page.tsx`：H1「先读懂身体，再动。」+ 主张 + 主 CTA「免注册记第一笔 →」/`/journal/new`、次 CTA「先逛 3D 肌肉图谱」/`/muscles/atlas`、次链「这个网站是什么？」/`/about`；新增「试一试」三步区块；在 `home-copy.test.ts` 与 `smoke.spec.ts` 既有约束内改版（测试未放宽） |
+| M12-3 免注册试用 | ✅ | 首页 CTA 直达 `/journal/new` 录入表单、不经登录页；日志为空时自动播种示例数据（`DemoBanner` 可清空）；首页/`/promo` 统计栏「0 登录门槛」由 `home-stats` 现算；e2e 覆盖「点 CTA → 到录入表单、不在 /login」 |
+| M12-4 分享卡 + 元信息 | ✅ | 沿用上批；本次补 `public/og/promo.png`（现 7 张：home/promo/muscles/equipment/exercises/nutrition/journal），`seo.test.ts` 的 ShareCard 清单与 sitemap 断言同步 |
+| M12-5 传播素材包 | ✅ | `scripts/shoot-press.mjs`（`npm run shots:press`）→ `public/press/screenshots/01–08`（1440×900 六张 + 390×844@2x 两张）+ `promo-15s.webm`；文案/命名/重生步骤见 [docs/39-press-kit.md](39-press-kit.md) |
+| M12-6 品牌一致性 | ✅ | 命名口径落 docs/39 §1；`terms/page.tsx` 去掉「原型」；`README.md` 顶部改为产品向（主张 + 三图 + `/promo` `/about` 入口）；分享卡 7 张、manifest、title、README 已统一 |
+| M12-7 浮夸介绍页 `/promo` | ✅ | `src/app/promo/page.tsx` + `promo.css` + `src/components/promo/{PromoMotion,FlowTabs,VolumeDemo}.tsx` + `src/lib/promo.ts`：全屏 hero/网格/词标水印、滚动叙事、三标签「先查后练」（真实条目）、容量计算器滑杆、真实数字与截图、收尾 CTA；**固定深色舞台**（浅色系统主题下也一致）；进 sitemap 与 a11y/触控守护；不替代首页 |
+| M12-8 轻量互动试验 | ✅ | 3 个试验各有组件边界与 `PROMO_EXPERIMENTS` 开关（scrollReveal / flowTabs / volumeDemo）；`prefers-reduced-motion` 降级；结论记 docs/38 §5（均 🟡 保留待观察，等 M15-1 埋点看数） |
+| M15-5 质量闸增补（部分） | ✅ | 新增 `tests/e2e/promo.spec.ts`（9 条：`/promo` 首屏/标签键盘/浅色深舞台/滑杆/滚动叙事、`/about` 截图、首页 CTA、试一试区块、页脚互链）+ `tests/unit/promo.test.ts`（15 条：开关、容量口径、试验常量）；a11y PAGES 增 `/about` `/promo`；`seo.test.ts` 增 promo/about 断言（未做：分享卡快照本体） |
+| M13-1 域名候选调研 | 🟡 未开工 | 用户本轮要求「帮我想很多相关域名让我选」→ 下一批主线先出候选清单（不付款、不迁 DNS） |
+
+**验证读数（2026-12-14 晚）**：`npm run verify` 全绿（eslint / tsc / check:data / 65 个单测文件 683 条通过）；`npm run build` 成功（258 个 HTML，`.next/server/app/sitemap.xml.body` 252 个 `<loc>`）；`npm run check:budget` 全绿（共享基线 101.0 kB / 预算 115 kB，外链脚本 0 条，最大路由 223.2 kB / 预算 240 kB）；定向 e2e：`promo.spec + a11y.spec + contrast.spec` **29 passed**；`shots:press` 产出 8 图 + 约 15s webm（1571–1599 KB）。
+
+**本轮问题与处理（全部已修复并复验，详见 [docs/38-phase4-issues.md](38-phase4-issues.md) P1–P4）**：
+- P1 `/promo` 三标签选中态对比度不足（axe `color-contrast`）→ 去掉 `opacity-*`。
+- P2 浅色系统主题下 `/promo` 整页发白（e2e 默认 `colorScheme: "dark"` 漏过）→ `html:has([data-promo-page])` 整页深色舞台 + `.promo-page` 显式底色/字色 + 补浅色主题 e2e 用例。
+- P3 深底上 `text-ink` 仍深字 → tailwind `ink` 映射 `var(--text)`，promo token 从 `--ink` 改为 `--text`。
+- P4 390 宽页头溢出裁掉「免责」→ `SiteHeader.tsx` 移动端收紧间距、`v0.1` 徽标 `hidden sm:inline`。
+
+**偏离与说明**：M12-7 比原设想多做的「浅色主题兜底」不是新增范围，是修复本轮暴露的真问题；M12-8 三项互动均未引第三方库，保持预算与可回退。传播图 02/07 为深色舞台、01/03–06/08 为浅色主题（站点默认跟随系统；截图脚本的浏览器默认 light）。
+
+**下一步**：M13-1 域名候选清单（用户点名的下一个动作）；M16-1/2 小红书选题库与首发 3 篇成稿（账号由用户提供）；M15-1 埋点；M11-3/4；浅色主题全站 a11y 扫描建议并入 M15-5 下一批。
+
+### 2026-12-14 · 第 0 步续：M12-7 / M12-8 计划增补
+
+| 项 | 状态 | 结果 / 位置 |
+|---|---|---|
+| M12-7 浮夸介绍页 `/promo` | 🟡 计划已登记，待实施 | 本文件 M12-7：独立宣传落地页，不替代首页；方向 = 全屏动效 + 滚动叙事 + 真实素材 + 交互演示 + CTA |
+| M12-8 轻量互动试验 | 🟡 计划已登记，待实施 | 本文件 M12-8：每个试验可单独开关/回退，结论记 docs/38 |
+| M13-1 域名候选调研 | 🟡 计划已登记，待实施 | 先找 3–5 个候选并比价，不购买、不迁 DNS |
+| 汇报与问题约定 | ✅ | 本文件 §4.6；问题台账 `docs/38-phase4-issues.md` |
+| M12-1 `/about`、M12-2 首页首屏、M12-3 免注册试用、M16-1/2 小红书选题与成稿 | ⏳ 待开工 | 与 M12-7/M12-8 同属下一批主线，按依赖推进 |
 
 ### 2026-12-14 · 第 0 步 / A 段开工
 

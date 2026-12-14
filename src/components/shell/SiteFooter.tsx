@@ -14,7 +14,13 @@ export function SiteFooter() {
           本应用内容仅用于健身知识学习与训练参考，不构成医疗诊断、治疗或营养处方。
           开始新的训练或饮食方案前，请咨询医生或注册营养师。
         </p>
-        <div className="flex items-center gap-4 text-[12px] text-muted">
+        <div className="flex flex-wrap items-center gap-4 text-[12px] text-muted">
+          <Link href={ROUTES.about} className="tap hover:text-ink">
+            关于
+          </Link>
+          <Link href={ROUTES.promo} className="tap hover:text-ink">
+            宣传介绍
+          </Link>
           <Link href={ROUTES.privacy} className="tap hover:text-ink">
             隐私
           </Link>

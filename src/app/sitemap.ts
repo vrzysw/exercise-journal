@@ -21,6 +21,8 @@ import { SITE_URL } from "@/lib/site";
  */
 const STATIC_PATHS: Array<{ path: string; priority: number }> = [
   { path: ROUTES.home, priority: 1.0 },
+  { path: ROUTES.promo, priority: 0.7 },
+  { path: ROUTES.about, priority: 0.6 },
   { path: ROUTES.muscles, priority: 0.8 },
   { path: ROUTES.musclesAtlas, priority: 0.7 },
   { path: ROUTES.equipment, priority: 0.8 },

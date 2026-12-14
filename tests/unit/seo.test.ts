@@ -90,6 +90,8 @@ describe("shareMetadata：openGraph / twitter 成对给出", () => {
 
 describe("页面元信息：写了 openGraph 的页面必须带图", () => {
   const SECTION_PAGES: Array<[string, ShareCard]> = [
+    ["src/app/about/page.tsx", "promo"],
+    ["src/app/promo/page.tsx", "promo"],
     ["src/app/muscles/page.tsx", "muscles"],
     ["src/app/equipment/page.tsx", "equipment"],
     ["src/app/exercises/page.tsx", "exercises"],
@@ -113,7 +115,7 @@ describe("页面元信息：写了 openGraph 的页面必须带图", () => {
 });
 
 describe("sitemap：只收真有页面的地址", () => {
-  it("首页 + 9 个栏目页 + 肌肉/器械/动作/餐食详情", async () => {
+  it("首页 + 11 个栏目页 + 肌肉/器械/动作/餐食详情", async () => {
     const [muscles, equipment, exercises, meals] = await Promise.all([
       listMuscles(),
       listEquipment(),
@@ -123,12 +125,14 @@ describe("sitemap：只收真有页面的地址", () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
-    expect(urls).toHaveLength(10 + muscles.length + equipment.length + exercises.length + meals.length);
+    expect(urls).toHaveLength(12 + muscles.length + equipment.length + exercises.length + meals.length);
     expect(new Set(urls).size, "sitemap 有重复地址").toBe(urls.length);
     expect(urls.every((u) => u === SITE_URL || u.startsWith(`${SITE_URL}/`))).toBe(true);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}${ROUTES.muscles}`);
     expect(urls).toContain(`${SITE_URL}${ROUTES.journal}`);
+    expect(urls).toContain(`${SITE_URL}${ROUTES.about}`);
+    expect(urls).toContain(`${SITE_URL}${ROUTES.promo}`);
   });
 
   it("不收没有页面的食物详情（ROUTES.food 仍在表里但没有页面）", async () => {

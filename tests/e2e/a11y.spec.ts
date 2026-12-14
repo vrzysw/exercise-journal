@@ -15,6 +15,8 @@ import { expect, test } from "@playwright/test";
 
 const PAGES = [
   { path: "/", name: "首页" },
+  { path: "/about", name: "关于这个网站" },
+  { path: "/promo", name: "宣传介绍" },
   { path: "/muscles", name: "肌肉库" },
   { path: "/exercises", name: "动作库" },
   { path: "/nutrition", name: "用餐" },
@@ -34,6 +36,18 @@ for (const page of PAGES) {
     await pw.goto(page.path, { waitUntil: "networkidle" });
     // 首页的状态行与数据页的迁移卡片都是客户端渲染，等它们落定再扫
     await pw.waitForTimeout(300);
+
+    // /promo 的滚动淡入（试验 ①）在进入视口前是 opacity:0；先分段滚到底把内容全部露出，
+    // 否则 axe 扫的是「还没显示出来的页面」，等于没扫。
+    if (page.path === "/promo") {
+      const height = await pw.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < height; y += 500) {
+        await pw.evaluate((top) => window.scrollTo(0, top), y);
+        await pw.waitForTimeout(120);
+      }
+      await pw.evaluate(() => window.scrollTo(0, 0));
+      await pw.waitForTimeout(200);
+    }
 
     const results = await new AxeBuilder({ page: pw })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

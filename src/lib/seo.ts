@@ -4,7 +4,15 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "./site";
 /** 分享卡尺寸：1200×630（Open Graph 通用比例，微信/Slack/Telegram 都不裁字） */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
-export type ShareCard = "home" | "muscles" | "equipment" | "exercises" | "nutrition" | "journal";
+export type ShareCard =
+  | "home"
+  | "muscles"
+  | "equipment"
+  | "exercises"
+  | "nutrition"
+  | "journal"
+  /** 宣传页 /promo 与「关于网站」/about 共用（M12-7）：这两页是同一个传播入口 */
+  | "promo";
 
 /** 各栏目分享图在 public/og/ 下的路径；文件名与 scripts/gen-og.mjs 的产物一一对应。 */
 export const SHARE_CARD_PATHS: Record<ShareCard, string> = {
@@ -14,6 +22,7 @@ export const SHARE_CARD_PATHS: Record<ShareCard, string> = {
   exercises: "/og/exercises.png",
   nutrition: "/og/nutrition.png",
   journal: "/og/journal.png",
+  promo: "/og/promo.png",
 };
 
 /**

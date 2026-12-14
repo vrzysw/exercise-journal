@@ -53,6 +53,12 @@ const CARDS = {
     sub: "不用注册就能记；登录后同步云端，断网也能继续，随时导出 JSON。",
     stats: ["免注册", "离线可用", "导出 JSON"],
   },
+  promo: {
+    kicker: "为什么做这个网站 · EXERCISE",
+    title: ["先读懂身体，", "再动。"],
+    sub: "不是又一个健身 App：先把肌肉、器械、动作查清楚，再把每一次训练记下来。",
+    stats: ["440 条知识", "60 块肌肉 · 3D", "免注册就能用"],
+  },
 };
 
 const FONT_STACK = `"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", system-ui, sans-serif`;
