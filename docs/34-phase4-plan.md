@@ -76,7 +76,7 @@
 
 | # | 任务 | 产出物 | 验收 |
 |---|---|---|---|
-| M13-1 | ⏸ **暂缓 / 可先做候选调研**（2026-12-14 用户：先不买，但可先找合适的域名）：自定义域名（docs/33 路线 A）→ 条件触发再启动；本阶段只输出候选清单与比价，不付款、不迁 DNS | 候选域名清单（3–5 个 + 含义/价格/风险） | 触发条件：渠道带来 ≥50 次访问且有人问「网址怎么这么长」；候选清单可供用户随时拍板购买 |
+| M13-1 | 🟡 **候选已出，待用户拍板购买**（2026-12-15）：自定义域名（docs/33 路线 A）；本阶段只输出候选清单与比价，不付款、不迁 DNS | [docs/40-domain-candidates.md](40-domain-candidates.md)（10 个候选 + 含义/参考价/风险 + 推荐组合与预算 + 购买后改动清单） | 用户从清单里选 1–2 个并定注册商；拍板后再做 DNS / Vercel / Supabase / `SITE_URL` 迁移与 M13-2 实测 |
 | M13-2 | ⏸ **暂缓**，随 M13-1：大陆可达性实测（三地三网、首包/登录/记一笔） | `docs/36-reach-test.md` | 恢复时按原验收执行 |
 | M13-2b | **替代动作**（不依赖域名）：弱网与首包体检仍在 M14-5 做；先把「分享出去能打开」这条链路用 vercel.app 验通 | 体检读数 | 三个省/三种网络打开首页 + 登录各成功一次 |
 | M13-3 | SEO 基底：`sitemap.ts`（440+ 详情页）、`robots.ts`、JSON-LD（WebSite/Article）、canonical | 代码 + 提交 Google/Bing | sitemap 可访问且 URL 数与路由数对得上；Search Console 无覆盖错误 |
@@ -154,10 +154,10 @@
 |---|---|---|---|
 | 1 | **方向** | 按「门面 → 到达 → 留存 → 基底」推进 | 不变 |
 | 2 | **目标用户** | **刚进健身房的新手（0–6 个月）** | M11-1 定稿；门面文案与首页 CTA 一律对「不知道怎么练、怕练错、记不住练了什么」说话；进阶功能（1RM、相对力量）降为「看得懂但不塞首屏」 |
-| 3 | **域名** | **暂不买**，继续用 `vercel.app` | M13-1 / M13-2 标 ⏸ 暂缓，改为 M13-2b 的替代体检；等渠道真带来访问再启动 |
+| 3 | **域名** | **暂不买**，继续用 `vercel.app`；2026-12-15 已先出候选清单（[docs/40](40-domain-candidates.md)），买哪个/买几个待用户拍板 | M13-1 从「候选调研」进到「待拍板」；M13-2 仍随购买后启动，当前仍走 M13-2b 替代体检 |
 | 4 | **主渠道** | **小红书**（2026-12-14 用户拍板，账号由用户提供） | 新增 M16 线；M12-5 素材画幅按小红书 3:4 竖图准备；M13-4 的「1 个主渠道」即小红书 |
 | 5 | **公开演示数据** | 待定（M12-3 开工前定） | 不阻塞埋点、分享卡、定位三件事 |
-| 6 | **小红书发布方式** | 待定（M16-3 前定）：A 浏览器自动化代发 / B 用户手动发 / C 半自动 | 只影响 M16-4 的操作方式，不阻塞选题与成稿 |
+| 6 | **小红书发布方式** | **C 半自动**（2026-12-15 用户拍板）：本鱼出成稿与配图，并把文案放进剪贴板/草稿，用户点发送 | M16-4 按 C 执行；不接第三方代发 |
 
 **本轮先做**（不依赖任何未决项）：M11-1/2（新人定位）、M12-4（分享卡 + 元信息）、M13-3（sitemap/robots）；M16-1/2（小红书选题与 3 篇成稿）。
 
@@ -172,6 +172,17 @@
 
 ## 4.5 进度台账（随做随更，最新在上）
 
+### 2026-12-15 · M13-1 域名候选清单（待用户拍板）
+
+| 项 | 状态 | 结果 / 位置 |
+|---|---|---|
+| M13-1 域名候选调研 | ✅ 候选已出 → 待拍板 | 新增 [docs/40-domain-candidates.md](40-domain-candidates.md)：10 个候选（`exercise-journal.com` 首选；`xiancha.app`、`lianqiancha.com`、`exercisejournal.app` 备选；`xianchahoulian.com`、`exercisekb.com`、`exercise-notes.com`、`readthenmove.com`、`exercise.wiki`、`exercise-journal.cn` 防守/备用），每个带含义、RDAP 探测状态、参考价与风险；已占用清单（`exercisejournal.com`、`exercise.app` 等 18 个）；推荐组合与预算（最低只买 `exercise-journal.com` ≈¥85–90/年；推荐 `exercise-journal.com` + `xiancha.app` ≈¥180–230/年）；买下后改动清单（DNS → Vercel Domains → Supabase Auth → `src/lib/site.ts:16-17` `NEXT_PUBLIC_SITE_URL` → 重跑 `gen-og` → 旧 vercel.app 保留） |
+| 用户拍板项（2026-12-15） | ✅ | ① 浅色主题全站 a11y 扫描并入 M15-5 下一批（做）；② 传播图保持主题混搭；③ 域名候选 `.com` 为主 + 少量 `.app`/`.cn`，预算「看需要多少」；④ 小红书发布方式 = **C 半自动**；顺序 = ①M13-1 → ②M16-1/2 → ③M15-1 + 浅色 a11y |
+
+**探测与比价说明**：可用性用 RDAP（`rdap.org` / Verisign / Google Registry）于 2026-12-15 00:25–00:40 探测（404=未注册、200=已注册、000=超时）；**`.cn` 无公开 RDAP，404 不可信，需到注册商 WHOIS 复核**；RDAP 只做初筛，最终以注册商下单页为准（可能溢价/保留词）。价格参考：Cloudflare `.com` ≈$10.46/年、Porkbun `.com` $11.81/年（首续同价）；`.app` ≈$13.6–20/年；阿里云/腾讯云 `.cn` ≈¥33–42/年。`exercise.guide` / `gymnote.app` / `firstrep.app` 复核为已注册（200）；`lianqiancha.app` 探测抖动未定，未列入。
+
+**下一步**：M16-1 小红书选题库（10 个）+ M16-2 首发 3 篇成稿；M15-1 埋点选型与接入；浅色主题全站 a11y 扫描（并入 M15-5）。域名购买等用户从 docs/40 拍板。
+
 ### 2026-12-14 · M12 门面主线交付（M12-1/2/3/5/6/7/8 + M15-5 部分）
 
 | 项 | 状态 | 结果 / 位置 |
@@ -185,7 +196,7 @@
 | M12-7 浮夸介绍页 `/promo` | ✅ | `src/app/promo/page.tsx` + `promo.css` + `src/components/promo/{PromoMotion,FlowTabs,VolumeDemo}.tsx` + `src/lib/promo.ts`：全屏 hero/网格/词标水印、滚动叙事、三标签「先查后练」（真实条目）、容量计算器滑杆、真实数字与截图、收尾 CTA；**固定深色舞台**（浅色系统主题下也一致）；进 sitemap 与 a11y/触控守护；不替代首页 |
 | M12-8 轻量互动试验 | ✅ | 3 个试验各有组件边界与 `PROMO_EXPERIMENTS` 开关（scrollReveal / flowTabs / volumeDemo）；`prefers-reduced-motion` 降级；结论记 docs/38 §5（均 🟡 保留待观察，等 M15-1 埋点看数） |
 | M15-5 质量闸增补（部分） | ✅ | 新增 `tests/e2e/promo.spec.ts`（9 条：`/promo` 首屏/标签键盘/浅色深舞台/滑杆/滚动叙事、`/about` 截图、首页 CTA、试一试区块、页脚互链）+ `tests/unit/promo.test.ts`（15 条：开关、容量口径、试验常量）；a11y PAGES 增 `/about` `/promo`；`seo.test.ts` 增 promo/about 断言（未做：分享卡快照本体） |
-| M13-1 域名候选调研 | 🟡 未开工 | 用户本轮要求「帮我想很多相关域名让我选」→ 下一批主线先出候选清单（不付款、不迁 DNS） |
+| M13-1 域名候选调研 | ✅ 候选已出（2026-12-15 补） | 见上一条台账与 [docs/40-domain-candidates.md](40-domain-candidates.md)；不付款、不迁 DNS |
 
 **验证读数（2026-12-14 晚）**：`npm run verify` 全绿（eslint / tsc / check:data / 65 个单测文件 683 条通过）；`npm run build` 成功（258 个 HTML，`.next/server/app/sitemap.xml.body` 252 个 `<loc>`）；`npm run check:budget` 全绿（共享基线 101.0 kB / 预算 115 kB，外链脚本 0 条，最大路由 223.2 kB / 预算 240 kB）；定向 e2e：`promo.spec + a11y.spec + contrast.spec` **29 passed**；`shots:press` 产出 8 图 + 约 15s webm（1571–1599 KB）。
 
