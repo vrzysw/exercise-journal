@@ -161,9 +161,15 @@ select owner_id, count(*) from public.workouts group by 1;
 **一次配置，之后每天 03:00 UTC 自动跑**（`.github/workflows/backup.yml`）；没配 secret 时只打一行 notice，不会红。
 
 1. 取连接串：Supabase → **Project Settings → Database → Connection string** → 选 **Session pooler** 的 URI，
-   形如 `postgresql://postgres.<ref>:<密码>@aws-0-<region>.pooler.supabase.com:5432/postgres`。
+   形如 `postgresql://postgres.<ref>:<密码>@aws-<n>-<region>.pooler.supabase.com:5432/postgres`。
+   - **`aws-0` / `aws-1` 不能瞎猜**：2026-12-14 实测本项目（region `ap-southeast-2`）只认
+     `aws-1-ap-southeast-2.pooler.supabase.com`；写成 `aws-0-...` 会返回
+     `(ENOTFOUND) tenant/user postgres.<ref> not found`。以 Dashboard 里复制的那条为准。
    - 密码就是建项目时设的**数据库密码**；忘了可在同页 **Reset database password**（改了要同步更新 secret）。
+   - 纯字母数字的密码最省事：`@ # / ? % :` 出现在密码里都必须 percent-encoding。
    - **不要**用 anon/service_role key 拼——那是 API key，不是数据库密码。
+   - 也可以走 Management API 重置（需要 PAT 带 `database_config_write` 或更宽权限）：
+     `PATCH https://api.supabase.com/v1/projects/<ref>/database/password`，body `{"password":"..."}`。
 2. GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
    - Name：`SUPABASE_DB_URL`
    - Secret：粘贴上一步整条 URI
@@ -175,3 +181,7 @@ select owner_id, count(*) from public.workouts group by 1;
    免费档不要在线上库直接 `--clean` 试；先还原到本地 Postgres 核对。
 
 **边界**：artifact 保留 30 天（GitHub 免费档上限）；超过 30 天的历史要自己下载留档。备份包含 `auth` schema（邮箱等账号信息），仓库必须是私有的。
+
+**2026-12-14 实跑记录（端到端验证）**：run `49240319130` 成功；artifact `supabase-backup-49240319130`（74,882 B zip）解出
+`backup-2026-12-14T080209Z.dump`（365,521 B），文件头 5 字节为 `PGDMP`（pg_dump custom 格式）。
+失败过的两次（run #1/#2）都是同一个原因：secret 里密码含未转义 `[`，`pg_dump` 把密码里的一段当成了 port。
