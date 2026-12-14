@@ -177,13 +177,13 @@
 | 项 | 状态 | 结果 / 位置 |
 |---|---|---|
 | M16-1 选题库 | ✅ | [docs/41-xiaohongshu.md](41-xiaohongshu.md) §1：10 个主选题（每个都映射到四条痛点之一 + 可点开的站内条目 + 落地页 + 3:4 配图方案 + UTM），另 2 个备选（饮食 / 三种出处说明）；标题均 ≤20 字；不写站里没有的功能 |
-| M16-2 首发 3 篇成稿 + 配图 | ✅ | [docs/41-xiaohongshu.md](41-xiaohongshu.md) §2：①器械篇「第一次进健身房，先认这 3 台器械」（`/equipment`）②肌肉篇「卧推之前，先看懂胸大肌」（`/muscles/pectoralis-major`）③训练日志篇「练完就忘？3 步记下今天这一笔」（`/journal/new`）；每篇含标题 / 可复制正文 / 5 张图顺序 / 评论区 UTM 链接 / 5–6 个话题标签；配图 15 张在 `public/press/xhs/`（1080×1440，`scripts/shoot-xhs.mjs`，`npm run shots:xhs` 可重跑） |
+| M16-2 首发 3 篇成稿 + 配图 + 短视频脚本 | ✅ | [docs/41-xiaohongshu.md](41-xiaohongshu.md) §2：①器械篇「第一次进健身房，先认这 3 台器械」（`/equipment`）②肌肉篇「卧推之前，先看懂胸大肌」（`/muscles/pectoralis-major`）③训练日志篇「练完就忘？3 步记下今天这一笔」（`/journal/new`）；每篇含标题 / 可复制正文 / 5 张图顺序 / 评论区 UTM 链接 / 5–6 个话题标签；§2.4 附 3 条 9:16 短视频脚本草稿（分镜 + 字幕口播 + 时长，素材全部复用现有图与页面录屏）；配图 15 张在 `public/press/xhs/`（1080×1440，`scripts/shoot-xhs.mjs`，`npm run shots:xhs` 可重跑） |
 | 事实与红线核对 | ✅ | docs/41 §3：440 条 = 40+60+120+200+20；40 器械中 22 台标目标肌群、18 台如实标「通用载荷」；器械/动作均标「编辑内容」；胸大肌字段来自 Gray's 42 版；3 组×8 次×60 kg=1,440 kg、三次 1.2/1.32/1.44 吨合计 3.96≈4.0 吨（演示记录，示例数据不计入统计、非真实用户数据）；每篇与每图都有「非医疗建议」；无极限词/无排名宣称/不编评价 |
-| 质量闸 | ✅ | 新增 `tests/unit/xhs.test.ts`（20 条：15 图存在且 1080×1440、非空白、docs/41 清单一一对应、3 条 UTM、非医疗建议与红线自检、台账行）；`package.json` 增 `shots:xhs` |
+| 质量闸 | ✅ | 新增 `tests/unit/xhs.test.ts`（21 条：15 图存在且 1080×1440、非空白、docs/41 清单一一对应、3 条 UTM、非医疗建议与红线自检、台账行、3 条短视频脚本）；`package.json` 增 `shots:xhs` |
 | 待用户 | ⏳ | 按 C 半自动发布：用户在自己已登录的小红书按 docs/41 §4 台账发 3 条（隔天一条）；主页简介/头像/背景见 docs/41 §5；发布后回填 24h/72h/7d 数据 |
 | 未做（后续） | ⏳ | M16-3 账号设置（等用户账号）；M16-4 发布台账（等发布）；M16-5 归因（等 M15-1 埋点，UTM 已预留）；M16-6 周复盘 |
 
-**验证读数（2026-12-15 凌晨）**：`npx vitest run tests/unit/xhs.test.ts` 20 passed；`node scripts/shoot-xhs.mjs` 15 张（单张 130–265 KB，共约 2.9 MB）；配图逐张目检并修过 3 轮（封面底部信息区、页脚两行布局、动作卡溢出、容量条宽度、02/03 收尾文案、事实纠偏「每台都写目标肌群」→ 22/18 如实表述）。临时脚本 `scripts/_tmp-dump.mjs` 已删。
+**验证读数（2026-12-15 凌晨）**：`npm run verify` 全绿（eslint / tsc / check:data / **66 文件 704 条**）；`npx vitest run tests/unit/xhs.test.ts` 21 passed；`npm run build` 成功 + `npm run check:budget` 全绿（最大路由 223.2 kB）；定向 e2e `promo + a11y + contrast` **29 passed（1.5m）**；`node scripts/shoot-xhs.mjs` 15 张（单张 122–271 KB，共约 2.9 MB）；配图逐张目检并修过 3 轮（封面底部信息区、页脚两行布局、动作卡溢出、容量条宽度、02/03 收尾文案、事实纠偏「每台都写目标肌群」→ 22/18 如实表述）。临时脚本 `scripts/_tmp-dump.mjs` 已删。提交 `a0351b8` + `c134530`（docs/41 二维码说明）。
 
 **下一步**：用户拍板域名（docs/40）→ 按 docs/41 §4 发布 3 条 → 本鱼做 **M15-1 埋点** + **浅色主题全站 a11y 扫描**（并入 M15-5）；买下域名后统一替换配图里的 `exercise-journal.vercel.app`（改 `scripts/shoot-xhs.mjs` 的 URL 与 `src/lib/site.ts` 后重拍）。
 

@@ -84,4 +84,11 @@ describe("docs/41 与配图一一对应", () => {
       expect(doc, `docs/41 发布台账缺行 ${campaign}`).toContain(campaign);
     }
   });
+
+  it("3 条 9:16 短视频脚本草稿在文档里（M16-2 验收项）", () => {
+    expect(doc).toContain("9:16 短视频脚本");
+    for (const label of ["视频 A", "视频 B", "视频 C"]) {
+      expect(doc, `docs/41 缺短视频脚本 ${label}`).toContain(label);
+    }
+  });
 });
