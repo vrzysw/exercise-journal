@@ -66,8 +66,14 @@
 
 **代码锚点**：`src/lib/site.ts:16-17`（`SITE_URL`）、`src/app/sitemap.ts:53`、`src/app/robots.ts:17`、`scripts/gen-og.mjs`（分享卡上的地址）。
 
-## 5. 待用户拍板
+## 5. 拍板结果与用户操作清单（2026-12-15 上午）
 
-- 买哪个 / 买几个：本鱼推荐 **`exercise-journal.com`**（主）+ **`xiancha.app`**（中文短链）；只买一个就 `exercise-journal.com`。
-- 用哪个注册商：有外币卡/PayPal → Cloudflare 或 Porkbun；想支付宝/微信 → 阿里云或腾讯云。
-- 拍板前本鱼不动任何 DNS/代码；拍板后按 §4 一步来，完成再按 7 段式汇报。
+**已拍板（用户）**：只买 **`exercise-journal.com`**（不买 `xiancha.app` 及其他备选）；由用户本人下单。
+
+**用户要做的事（只此三件）**：
+
+1. 在注册商下单 `exercise-journal.com`：有外币卡/PayPal → Cloudflare Registrar（约 $10.46/年，首续同价）或 Porkbun（约 $11.81/年）；想用支付宝/微信 → 阿里云或腾讯云（首年常有活动，续费约 ¥85–92）。**开自动续费 + WHOIS 隐私保护**；国内平台按提示实名。
+2. 买好后把域名管理页的 **DNS 记录** 按 §4 第 2 步配好（或直接把「域名买好了」告诉本鱼，本鱼把要加的两条记录/截图说明发你照抄）：`CNAME www → cname.vercel-dns.com`，根域按 Vercel「Add Domain」提示加 A/ALIAS 记录。
+3. 告诉本鱼「域名已就绪」→ 本鱼做仓库侧全部改动（`SITE_URL`、重跑 `gen-og` + `shots:about/press/xhs`、补二维码、改 docs 地址、跑测试与复验），并给出一份**逐步后台清单**（Vercel Add Domain、Supabase Auth URL）；这两处后台如果要登录，由你照单点几下（或把登录态/截图给本鱼核对）。旧 `vercel.app` 保留。
+
+**本鱼在域名生效前不动任何 DNS/代码里的地址**；期间先做 M15-1 埋点与浅色 a11y（见 docs/34 台账）。域名生效后按 §4 一步来，完成再按 7 段式汇报。
