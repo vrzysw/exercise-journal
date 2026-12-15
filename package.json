@@ -28,7 +28,8 @@
     "bench:seed": "node scripts/seed-cloud.mjs",
     "bench:clean": "node scripts/seed-cloud.mjs --clean",
     "bench:load": "node scripts/loadtest.mjs",
-    "bench:password": "node scripts/set-bench-password.mjs"
+    "bench:password": "node scripts/set-bench-password.mjs",
+    "analytics:report": "node scripts/analytics-report.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

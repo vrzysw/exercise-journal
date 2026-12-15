@@ -173,6 +173,20 @@
 
 ## 4.5 进度台账（随做随更，最新在上）
 
+### 2026-12-15 · M15-1 匿名访问统计上线（第一方，不引外链）
+
+| 项 | 状态 | 结果 / 位置 |
+|---|---|---|
+| 方案与口径 | ✅ | [docs/42-analytics.md](42-analytics.md)：只回答四个问题（本周多少人 / 试记 / 登录 / 记了第二次）+ 按 `utm_campaign` 归因；自建 `/api/track` → Supabase，零外链、零新服务；口径先写死后写码 |
+| 代码 | ✅ | 新增 `src/lib/analytics.ts`（纯函数 + 浏览器胶水）、`src/lib/analytics-server.ts`（白名单校验 + 写入，失败静默降级）、`src/app/api/track/route.ts`（204/400，永不 5xx）、`src/components/shell/AnalyticsBeacon.tsx`（路由变化记 `page_view`）；接入：`layout.tsx`、`LoginForm.tsx`（验证码/密码两条路 + 魔法链接回调记 `login`）、`WorkoutForm.tsx`（**新建成功**才记 `workout_logged`，只带 `total` 真实记录数，演示数据不算）、`auth/callback/route.ts`（服务端记 `login`） |
+| 存储 | ✅ 已应用云端 | `supabase/migrations/0006_analytics.sql`：表 `analytics_events`（check 约束对齐客户端校验）、RLS 只开 INSERT 策略、`revoke all` 后仅 `grant insert`（anon 读不到明细）、RPC `analytics_summary(p_since)` 汇总（`security definer`、只返回计数）；自检 `supabase/verify-analytics.sql` |
+| 隐私 | ✅ | `src/app/privacy/page.tsx` 删掉「没有任何行为埋点」并新增「匿名访问统计」一节：写明三种事件、字段、匿名 id、`exercise.aid.v1` / `exercise_aid`、不存 IP / 设备指纹 / 邮箱 / 训练内容、DNT、本地与预览不发、清两项可断开；登录后小节说明 `analytics_events` 是第 8 张表但不属于账号数据 |
+| 开关 | ✅ | `NEXT_PUBLIC_ANALYTICS=off` 整站关；`=on` 只给本机联调（localhost 默认不发）；`NEXT_PUBLIC_VERCEL_ENV=preview` 不发；DNT 生效 |
+| 报告 | ✅ | `npm run analytics:report -- --since 2026-12-15`（`--json` 给台账）：四个数 + 事件明细 + 按 campaign 的访客/试记/登录/二记表；`scripts/analytics-report.mjs` |
+| 验证 | ✅ | 云端实测：三种事件插入 201、非法事件被 RLS 拒 401、anon 读明细 401、RPC 各计数与手工核对一致，测试行已清理；`/api/track` 实测 204/400/405 + 归因进报告；`tests/unit/analytics.test.ts` 26 条 + `tests/unit/privacy.test.ts` 11 条全绿，`npm run verify` 67 文件 / 731 条通过；`tests/e2e/analytics.spec.ts` 3 条 + 回归 24 条绿；`build` 通过、`check:budget` 外链 0、最大路由 224.6/240 kB |
+| 待用户 | ⏳ | 无新增待办：迁移已代跑完，用户无需进 SQL Editor；域名买好告诉本鱼即可（之后改 `SITE_URL`、重拍素材、补二维码、发首条笔记并回填 docs/41 §4.1） |
+| 下一步 | 🔄 | 浅色主题全站 a11y 扫描（并入 M15-5）；之后 M15-2 SLO、M15-3 发布/回滚、M15-4 备份恢复、M15-6 文档交接（按 docs/34 清单推进，遇到用户待办就停下汇报） |
+
 ### 2026-12-15 · 用户拍板：域名 / 账号 / 发布节奏 / 二维码
 
 | 项 | 状态 | 结果 / 位置 |
@@ -181,7 +195,7 @@
 | 小红书账号 | ⏳ 用户待提供 | 用户说「账号可以推给你」；C 半自动不变：本鱼出成稿与配图，用户点发送；主页设置见 docs/41 §5 |
 | 发布节奏 | ✅ 已调整 | 用户要求「慢一点」：**不设 D1/D3/D5**，不催不改 UTM；docs/41 §4.1 台账「计划」列改为「待用户定」，建议每条间隔 ≥2–3 天、先看一条数据再发下一条 |
 | 二维码 | ⏳ 等域名定 | 用户确认等域名下来再做；本批验收已由评论区链接 + 图内 URL 满足，域名生效后由 `scripts/` 统一补二维码并重拍含新域名的 15 张图（连同 og/about/press） |
-| 本鱼接下来 | 🔄 进行中 | 先做不依赖用户的：**M15-1 埋点**（第一方、不引第三方脚本，接 UTM 归因）+ **浅色主题全站 a11y 扫描**（并入 M15-5）；用户的事（买域名、推账号、点发送、回填数据）原样留给用户，下一份汇报继续列在「待用户」 |
+| 本鱼接下来 | ✅ 已完成 M15-1 | 已上线匿名统计；接下来做**浅色主题全站 a11y 扫描**（并入 M15-5），用户的事（买域名、推账号、点发送、回填数据）原样留给用户，下一份汇报继续列在「待用户」 |
 
 ### 2026-12-15 · M16-1/2 小红书选题库与首发 3 篇成稿
 

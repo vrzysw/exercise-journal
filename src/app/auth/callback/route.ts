@@ -1,5 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ANALYTICS_AID_COOKIE, isValidAnonId } from "@/lib/analytics";
+import { ingestAnalyticsEvent } from "@/lib/analytics-server";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 /**
@@ -30,6 +33,13 @@ export async function GET(request: NextRequest) {
     const reason = encodeURIComponent(error.message);
     return NextResponse.redirect(new URL(`/login?error=${reason}`, url.origin));
   }
+
+  // 匿名统计（M15-1）：「登录」事件在服务端记——魔法链接回调是一次整页跳转，
+  // 客户端来不及打点。匿名 id 从浏览器写下的 cookie 里读；没有 cookie（比如换了设备点链接）
+  // 就生成一个 `srv_` 前缀的一次性 id，只让这次登录被数到，不关联任何身份。
+  const cookieAid = request.cookies.get(ANALYTICS_AID_COOKIE)?.value;
+  const anonId = isValidAnonId(cookieAid) ? cookieAid : `srv_${randomBytes(8).toString("hex")}`;
+  await ingestAnalyticsEvent({ event: "login", anonId, path: "/login", meta: {} });
 
   return NextResponse.redirect(new URL(next, url.origin));
 }

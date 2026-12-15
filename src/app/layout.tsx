@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/shell/SiteHeader";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { MobileTabBar } from "@/components/shell/MobileTabBar";
 import { ServiceWorkerRegistrar } from "@/components/shell/ServiceWorkerRegistrar";
+import { AnalyticsBeacon } from "@/components/shell/AnalyticsBeacon";
 import { sentryInitSnippet, sentryLoaderUrl } from "@/lib/sentry";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { shareMetadata } from "@/lib/seo";
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
         <MobileTabBar />
         <ServiceWorkerRegistrar />
+        <AnalyticsBeacon />
       </body>
     </html>
   );

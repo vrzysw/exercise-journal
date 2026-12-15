@@ -49,6 +49,15 @@ describe("隐私页", () => {
       expect(privacy).toContain(table);
     }
   });
+
+  it("匿名访问统计上线后，隐私页不再声称「没有任何行为埋点」，并写明数据范围与退出方式", () => {
+    expect(privacy).not.toContain("没有任何行为埋点");
+    expect(privacy).toContain("匿名访问统计");
+    expect(privacy).toContain("analytics_events");
+    expect(privacy).toContain("exercise.aid.v1");
+    expect(privacy).toContain("exercise_aid");
+    expect(privacy).toContain("不存 IP");
+  });
 });
 
 describe("条款页", () => {

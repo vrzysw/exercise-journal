@@ -15,12 +15,14 @@ import {
 import {
   MOVEMENT_PATTERN_LABELS,
   findLastSet,
+  isDemoId,
   suggestNextWeight,
   type Exercise,
   type MovementPattern,
   type Routine,
   type RoutineItem,
 } from "@/domain";
+import { trackWorkoutLogged } from "@/lib/analytics";
 import { useWorkouts } from "./useJournal";
 import { EmptyState, Field, SectionTitle, inputClass, todayIso } from "./Parts";
 import { RestTimer, type RestTimerHandle } from "./RestTimer";
@@ -366,6 +368,9 @@ export function WorkoutForm({
         return;
       }
       const created = await createWorkout(input);
+      // 匿名统计：只带「含这条在内一共记了几条真实记录」（示例数据不算），不带任何训练内容。
+      const realCount = recentWorkouts.filter((w) => !isDemoId(w.id)).length;
+      trackWorkoutLogged(realCount + 1);
       router.push(ROUTES.workoutLog(created.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
