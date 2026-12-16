@@ -19,6 +19,7 @@ import {
   resolveTargetMuscles,
 } from "@/data/repositories";
 import { ROUTES } from "@/lib/routes";
+import { shareMetadata } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const all = await listEquipment();
@@ -36,6 +37,11 @@ export async function generateMetadata({
   return {
     title: `${equipment.nameZh}`,
     description: `${RESISTANCE_TYPE_LABELS[equipment.resistanceType]} · ${equipment.nameEn}：调节步骤、动作要点与安全注意。`,
+    ...shareMetadata({
+      title: `${equipment.nameZh} · EXERCISE`,
+      description: `${RESISTANCE_TYPE_LABELS[equipment.resistanceType]} · ${equipment.nameEn}：调节步骤、动作要点与安全注意。`,
+      card: "equipment",
+    }),
   };
 }
 

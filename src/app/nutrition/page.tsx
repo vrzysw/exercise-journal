@@ -22,8 +22,16 @@ import {
   sumMacros,
 } from "@/data/repositories";
 import { ROUTES } from "@/lib/routes";
+import { shareMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "健身用餐" };
+const NUTRITION_DESCRIPTION =
+  "200 条食物与 20 组餐食：宏量营养素清晰可读，每条食物都能追溯到 USDA 条目。";
+
+export const metadata: Metadata = {
+  title: "健身用餐",
+  description: NUTRITION_DESCRIPTION,
+  ...shareMetadata({ title: "健身用餐 · EXERCISE", description: NUTRITION_DESCRIPTION, card: "nutrition" }),
+};
 
 const isSlot = (v?: string): v is MealSlot => Boolean(v) && v! in MEAL_SLOT_LABELS;
 const isCategory = (v?: string): v is FoodCategory => Boolean(v) && v! in FOOD_CATEGORY_LABELS;

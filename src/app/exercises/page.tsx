@@ -16,10 +16,15 @@ import {
 } from "@/domain";
 import { listExercises, resolvePrimaryMuscles } from "@/data/repositories";
 import { ROUTES } from "@/lib/routes";
+import { shareMetadata } from "@/lib/seo";
+
+const EXERCISES_DESCRIPTION =
+  "按运动模式与主发力肌群检索动作：关节轨迹、动作要点与安全注意。";
 
 export const metadata: Metadata = {
   title: "动作库",
-  description: "按运动模式与主发力肌群检索动作：关节轨迹、动作要点与安全注意。",
+  description: EXERCISES_DESCRIPTION,
+  ...shareMetadata({ title: "动作库 · EXERCISE", description: EXERCISES_DESCRIPTION, card: "exercises" }),
 };
 
 type SearchParams = { pattern?: string; group?: string; level?: string };

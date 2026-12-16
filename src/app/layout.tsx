@@ -5,15 +5,21 @@ import { SiteHeader } from "@/components/shell/SiteHeader";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { MobileTabBar } from "@/components/shell/MobileTabBar";
 import { ServiceWorkerRegistrar } from "@/components/shell/ServiceWorkerRegistrar";
+import { AnalyticsBeacon } from "@/components/shell/AnalyticsBeacon";
 import { sentryInitSnippet, sentryLoaderUrl } from "@/lib/sentry";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { shareMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  // metadataBase 让所有相对图片/链接在分享卡里变成绝对地址（没有它 og:image 是相对路径，微信不认）
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "EXERCISE · 健身知识原型",
+    default: SITE_TITLE,
     template: "%s · EXERCISE",
   },
-  description:
-    "人体肌肉、健身器械、健身用餐、健身日志——四大方向的内容骨架原型。内容仅供学习参考，非医疗建议。",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  ...shareMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/" }),
 };
 
 export const viewport: Viewport = {
@@ -71,6 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
         <MobileTabBar />
         <ServiceWorkerRegistrar />
+        <AnalyticsBeacon />
       </body>
     </html>
   );

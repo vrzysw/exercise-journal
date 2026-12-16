@@ -19,13 +19,17 @@
     "audit:links": "node scripts/audit-links.mjs",
     "audit:layout": "node scripts/diag.mjs \"/,/muscles,/equipment,/exercises,/exercises/dip,/nutrition,/journal,/journal/workout,/journal/new,/journal/body,/journal/diet,/disclaimer,/privacy,/terms,/offline\"",
     "shots": "node scripts/shoot.mjs",
+    "shots:about": "node scripts/shoot-about.mjs",
+    "shots:press": "node scripts/shoot-press.mjs",
+    "shots:xhs": "node scripts/shoot-xhs.mjs",
     "auth:state": "node scripts/save-auth-state.mjs",
     "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test",
     "icons": "node scripts/gen-icons.mjs",
     "bench:seed": "node scripts/seed-cloud.mjs",
     "bench:clean": "node scripts/seed-cloud.mjs --clean",
     "bench:load": "node scripts/loadtest.mjs",
-    "bench:password": "node scripts/set-bench-password.mjs"
+    "bench:password": "node scripts/set-bench-password.mjs",
+    "analytics:report": "node scripts/analytics-report.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

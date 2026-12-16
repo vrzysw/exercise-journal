@@ -1,7 +1,20 @@
-# EXERCISE · 健身知识原型
+# EXERCISE · 健身知识库
 
-四大方向（人体肌肉 / 健身器械 / 健身用餐 / 健身日志）的内容骨架原型。
-**这是粗糙原型，后续会大改**——所以结构优先于功能。
+> 先读懂身体，再动。给健身新手的「先查后练」工具：440 条知识条目、60 块肌肉 3D 图谱、免注册就能记的训练日志。
+
+**在线体验**：<https://exercise-journal.vercel.app> · 宣传介绍页 `/promo` · 这是什么 `/about`
+
+| 3D 肌肉图谱 | 记一笔 | 训练进度 |
+|---|---|---|
+| ![胸大肌 3D 定位](public/about/muscles.png) | ![记一笔](public/about/journal.png) | ![训练进度](public/about/progress.png) |
+
+**产品名口径（M12-6）**：产品名 `EXERCISE`，全称 `EXERCISE · 健身知识库`；`健身日志` 只作模块名（04 模块），不再当产品名；页面标题后缀统一 `· EXERCISE`；域名暂用 `exercise-journal.vercel.app`。命名表、传播素材与渠道文案见 [docs/39-press-kit.md](docs/39-press-kit.md)。
+
+## 这是什么
+
+四大模块：**人体肌肉**（60 块肌肉、可旋转 3D 图谱、起止点与神经支配）、**健身器械**（40 台器械的调节步骤、目标肌群与替代）、**训练动作**（120 个动作的模式 × 平面、要点与安全）、**健身用餐**（200 条 USDA 食物 + 20 组餐食）；再加 **健身日志**（训练 / 饮食 / 体重 / 计划，免注册本机模式，登录可选同步，随时导出 JSON）。
+
+下面是开发向说明（技术栈、命令、数据来源、进度）。
 
 ## 技术栈
 
@@ -30,6 +43,9 @@ npm run verify        # 不带构建的全套校验：lint → typecheck → che
 npm run audit:links   # 死链与控制台报错（会真的打开浏览器爬一遍）
 npm run audit:layout  # 视觉校验：12 路由 × 3 视口，报横向溢出并出图到 .shots/
 npm run shots         # 三档截图 + 画廊：8 页面 × 390/768/1440，首屏+整页，产出可切换视口的 index.html
+npm run shots:about   # /about 用的三张真实页面图 → public/about/（先跑 build + start 3100）
+npm run shots:press   # 传播素材包：8 张截图 + 15s 竖屏录屏 → public/press/（见 docs/39）
+npm run shots:xhs     # 小红书配图：3 篇 × 5 张 3:4 知识卡 → public/press/xhs/（见 docs/41；先跑 shots:about）
 npm run auth:state    # 手工登录一次并存下会话，给 tests/e2e/cloud.spec.ts 复用（不跑则该用例自动 skip；用法见 docs/15 §4.5）
 npm run test:e2e:cloud  # 先自检登录态（过期会直接告诉你「重跑 auth:state」），再跑两条真会话用例
 npm run bench:password  # 把压测账号口令写进 .env.bench.local（隐藏输入，写回后立即验登录）

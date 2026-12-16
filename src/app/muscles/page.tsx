@@ -23,10 +23,15 @@ import {
 } from "@/domain";
 import { listMuscles } from "@/data/repositories";
 import { ROUTES } from "@/lib/routes";
+import { shareMetadata } from "@/lib/seo";
+
+const MUSCLES_DESCRIPTION =
+  "按身体部位、肌群与层次查阅肌肉解剖信息：起止点、神经支配、关节功能。";
 
 export const metadata: Metadata = {
   title: "人体肌肉",
-  description: "按身体部位、肌群与层次查阅肌肉解剖信息：起止点、神经支配、关节功能。",
+  description: MUSCLES_DESCRIPTION,
+  ...shareMetadata({ title: "人体肌肉 · EXERCISE", description: MUSCLES_DESCRIPTION, card: "muscles" }),
 };
 
 type SearchParams = { region?: string; group?: string; layer?: string; q?: string };
