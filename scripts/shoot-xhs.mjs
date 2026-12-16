@@ -7,7 +7,7 @@
  *   - 所有数字与文字取自站内数据（docs/41 有逐条对应）
  *
  * 用法：node scripts/shoot-xhs.mjs  （不需要起 server；截图从 public/about 读）
- * 输出：public/press/xhs/xhs-{01,02,03}-{1..5}-*.png
+ * 输出：public/press/xhs/xhs-{01,02,03}-{1..5}-*.png + 账号头像 avatar-1000.png（M16-3 准备）
  * 文案与选题表见 docs/41-xiaohongshu.md。
  */
 import { chromium } from "playwright";
@@ -469,6 +469,39 @@ cards.push({
   }),
 });
 
+/** 账号头像（M16-3 准备，2026-12-16）：1000×1000，居中构图，圆形裁切安全区内。 */
+const AVATAR = 1000;
+const avatarHtml = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: ${AVATAR}px; height: ${AVATAR}px; overflow: hidden; }
+  body {
+    background: #0b0b0c; color: #f2f2f3;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px;
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(to right, rgba(255,255,255,.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size: 72px 72px;
+    -webkit-mask-image: radial-gradient(circle at center, #000 0%, #000 55%, transparent 100%);
+    mask-image: radial-gradient(circle at center, #000 0%, #000 55%, transparent 100%);
+  }
+  .glow {
+    position: absolute; right: -180px; top: -200px; width: 700px; height: 560px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,90,31,.28), rgba(255,90,31,0));
+  }
+  .row { position: relative; z-index: 2; display: flex; align-items: center; gap: 26px; }
+  .sq { width: 44px; height: 44px; background: #ff5a1f; }
+  .word { font-size: 96px; font-weight: 800; letter-spacing: .14em; line-height: 1; }
+  .tag { position: relative; z-index: 2; font-size: 40px; letter-spacing: .3em; color: #a8a096; padding-left: .3em; }
+</style></head><body>
+  <div class="grid"></div><div class="glow"></div>
+  <div class="row"><span class="sq"></span><span class="word">EXERCISE</span></div>
+  <div class="tag">先查后练 · 健身知识库</div>
+</body></html>`;
+
 try {
   const browser = await chromium.launch({ channel: CHANNEL });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "zh-CN" });
@@ -484,6 +517,20 @@ try {
     if (kb < 25) throw new Error(`${c.file} 只有 ${kb} KB，像是没渲染出来`);
     rows.push(`  ${c.file}  ${kb} KB`);
   }
+  const avatar = await browser.newPage({
+    viewport: { width: AVATAR, height: AVATAR },
+    deviceScaleFactor: 1,
+    locale: "zh-CN",
+  });
+  await avatar.setContent(avatarHtml, { waitUntil: "load" });
+  await avatar.evaluate(() => document.fonts.ready);
+  await avatar.waitForTimeout(120);
+  const avatarFile = path.join(OUT, "avatar-1000.png");
+  await avatar.screenshot({ path: avatarFile, clip: { x: 0, y: 0, width: AVATAR, height: AVATAR } });
+  if (!existsSync(avatarFile)) throw new Error(`缺少 ${avatarFile}`);
+  const avatarKb = Math.round(statSync(avatarFile).size / 1024);
+  if (avatarKb < 15) throw new Error(`avatar-1000.png 只有 ${avatarKb} KB，像是没渲染出来`);
+  rows.push(`  avatar-1000.png  ${avatarKb} KB`);
   await browser.close();
   console.log(`共 ${rows.length} 张：`);
   for (const r of rows) console.log(r);

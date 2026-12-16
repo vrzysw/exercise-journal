@@ -55,6 +55,14 @@ describe("小红书配图（M16-2）：存在、尺寸与体积", () => {
     const tooSmall = EXPECTED.filter((name) => statSync(path.join(XHS_DIR, name)).size < 60 * 1024);
     expect(tooSmall, `这些图太小，像是没渲染出来：${tooSmall.join(", ")}`).toEqual([]);
   });
+
+  it("账号头像 avatar-1000.png 存在且是 1000×1000 的 PNG（M16-3 准备）", () => {
+    const rel = path.join(XHS_DIR, "avatar-1000.png");
+    expect(existsSync(rel), `缺少头像 ${rel} —— 跑 node scripts/shoot-xhs.mjs`).toBe(true);
+    expect(pngSize(rel)).toEqual({ width: 1000, height: 1000 });
+    expect(statSync(rel).size).toBeGreaterThanOrEqual(20 * 1024);
+    expect(doc, "docs/41 没写头像文件路径").toContain("avatar-1000.png");
+  });
 });
 
 describe("docs/41 与配图一一对应", () => {

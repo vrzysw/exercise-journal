@@ -254,13 +254,15 @@
 - **昵称建议**：`EXERCISE 先查后练`（若被占用用 `EXERCISE·先查后练` 或 `先查后练 EXERCISE`）。
 - **主页简介**（约 68 字）：
   > 给健身新手的「先查后练」工具：查清每台器械、每个动作练哪，再把今天练了什么记下来。查得清、记得下、看得见。免注册。
-- **头像**：橙方块 + `EXERCISE` 字标（取自站点字标；深色底 `#0b0b0c`，可导出 1 张 1000×1000 头像图）；**背景图**：`public/press/screenshots/01-home-1440.png` 或 `public/press/xhs/xhs-01-1-cover.png` 裁 3:4。
+- **头像**：`public/press/xhs/avatar-1000.png`（1000×1000，深色底 `#0b0b0c` + 橙方块 + `EXERCISE` 字标 + 「先查后练 · 健身知识库」；由 `node scripts/shoot-xhs.mjs` 与 15 张配图一起生成，内容在圆形裁切安全区内）。**背景图**：直接用 `public/press/xhs/xhs-01-1-cover.png`（1080×1440，正好 3:4；也可用 `public/press/screenshots/01-home-1440.png` 裁）。
 - **登录方式**：用户在自己已登录的浏览器里操作（C 半自动），或用户扫码登录后本鱼只准备草稿；**不接第三方代发**。
 - **账号边界**：不露个人身份、不冒充教练/医生/机构；不写虚构经历；对外只用「先查后练」工具号口吻（不出现个人昵称/学校/公司）。
 
 ---
 
 ## 6. 待用户参与 / 下一步
+
+> 可照做的逐步清单见 [docs/43-user-checklist.md](43-user-checklist.md)（买域名 → DNS/Vercel → 主页设置 → 发布与回填）。
 
 1. **买域名（用户）**：已拍板只买 `exercise-journal.com`；下单/续费/隐私保护见 [docs/40-domain-candidates.md](40-domain-candidates.md) §5；买好并接好 DNS 后本鱼改站点 URL、重拍含域名的截图与配图、补二维码。
 2. **推小红书账号 + 发布（用户）**：账号由用户推给本鱼；按 §5 设好主页简介/头像/背景；节奏放慢、由用户定时机，一条一条点发送（C 半自动），发完把链接/数据回填 §4.1 台账。
@@ -271,3 +273,4 @@
 
 - 2026-12-15：新建本文档（M16-1 10 选题 + M16-2 3 篇成稿 + 核对表 + 发布/归因草案）；新建 `scripts/shoot-xhs.mjs` 并生成 15 张 3:4 配图到 `public/press/xhs/`；`package.json` 增 `shots:xhs`；删除临时脚本 `scripts/_tmp-dump.mjs`。
 - 2026-12-15（上午，用户拍板）：域名只买 `exercise-journal.com`（用户下单）；账号由用户推给本鱼；**发布节奏放慢**（§4.1 改「待用户定」，不设 D1/D3/D5）；二维码等域名下来再做；M15-1 埋点与浅色 a11y 由本鱼先做。
+- 2026-12-16：`scripts/shoot-xhs.mjs` 增出账号头像 `public/press/xhs/avatar-1000.png`；`tests/unit/xhs.test.ts` 增头像断言（存在 / 1000×1000 / ≥20KB / 文档有路径）。

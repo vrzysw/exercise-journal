@@ -173,6 +173,20 @@
 
 ## 4.5 进度台账（随做随更，最新在上）
 
+### 2026-12-16 · 浅色主题全站 a11y 扫描（并入 M15-5）+ 账号头像导出
+
+| 项 | 状态 | 结果 / 位置 |
+|---|---|---|
+| 浅色全站扫描 | ✅ | `tests/e2e/a11y.spec.ts` 重构：抽出 `expectNoBlocking(pw, path, theme)`；深色 11 页 + **浅色 11 页**共用同一份 `PAGES` 与同一套 `BLOCKING_IMPACTS`（critical / serious / moderate）；浅色组 `test.use({ colorScheme: "light" })` 并断言 `html[data-theme="light"]`（防止「以为扫浅色、其实扫深色」）；`/promo` 仍先滚到底触发滚动淡入再扫 |
+| 结果 | ✅ | `npx playwright test tests/e2e/a11y.spec.ts tests/e2e/theme.spec.ts`：**28 passed（3.9m）**；浅色 11 页全部 0 阻断级问题；`/promo` 固定深色舞台在浅色系统下仍通过（P2 回归保护）；触控目标 3 页仍全 ≥44×44 |
+| 为什么补 | — | 之前 `playwright.config.ts` 全局 `colorScheme:"dark"`，浅色只在 `theme.spec.ts` 扫了 3 页（/、/journal/workout、/muscles），`/promo` 整页发白漏到重拍才暴露（docs/38 P2）；现在浅色与深色走同一份清单 |
+| 覆盖边界 | — | 浅色扫描页 = 与深色同一份 11 页（/、/about、/promo、/muscles、/exercises、/nutrition、/journal、/journal/data、/journal/progress、/privacy、/offline）；`/login`、`/journal/new`、`/journal/workout` 等表单/私人页不在 `PAGES`（`theme.spec.ts` 已含 `/journal/workout` 浅色）；要扩到全部路由另开条目 |
+| 账号头像（M16-3 准备） | ✅ | `public/press/xhs/avatar-1000.png`（1000×1000，103 KB，圆形裁切安全区内）；`scripts/shoot-xhs.mjs` 连同 15 张配图一起生成；`tests/unit/xhs.test.ts` 加头像断言（存在 / 1000×1000 / ≥20KB / docs/41 有路径）；docs/41 §5 写明头像与背景文件 |
+| 用户待办步骤清单 | ✅ | 新建 [docs/43-user-checklist.md](43-user-checklist.md)：买域名 → DNS + Vercel → 小红书主页设置 → 发 3 条并回填台账，四件事按顺序列出可照做步骤 + 「只需要告诉本鱼的 3 句话」；docs/40 §5、docs/41 §6 加指针（用户 2026-12-16 点名要「我要做的东西的步骤」） |
+| 验证 | ✅ | `npm run verify` 67 文件 / **732 条**通过；e2e 28 条通过（a11y 25 条 = 深色 11 + 浅色 11 + 触控 3；theme 3 条）；`node scripts/shoot-xhs.mjs` 重跑 16 张（15 配图 + 头像） |
+| 待用户 | ⏳ | 不变：买 `exercise-journal.com` + DNS / 推账号 / 按 docs/41 §5 设主页（头像已备好）/ 发布 / 回填 docs/41 §4.1 |
+| 下一步 | 🔄 | M15-2 SLO、M15-3 发布/回滚文档、M15-4 备份恢复演练、M15-6 文档交接；域名就绪后按 docs/40 §4 接管 |
+
 ### 2026-12-15 · M15-1 匿名访问统计上线（第一方，不引外链）
 
 | 项 | 状态 | 结果 / 位置 |

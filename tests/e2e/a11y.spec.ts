@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * 无障碍守门（M4-3，2026-12-01 按 docs/17 #26 收紧到 moderate）。
@@ -31,44 +31,69 @@ const PAGES = [
 /** 拦下来的级别：critical / serious / moderate */
 const BLOCKING_IMPACTS = new Set(["critical", "serious", "moderate"]);
 
+/** 扫一页并断言：深色/浅色共用同一套口径（M4-3 收紧后的 BLOCKING_IMPACTS）。 */
+async function expectNoBlocking(pw: Page, path: string, theme: "dark" | "light") {
+  await pw.goto(path, { waitUntil: "networkidle" });
+  // 首页的状态行与数据页的迁移卡片都是客户端渲染，等它们落定再扫
+  await pw.waitForTimeout(300);
+
+  // 浅色扫描要确认真的是在浅色下扫的：主题由 <head> 内联脚本在首帧定好
+  await expect(pw.locator("html")).toHaveAttribute("data-theme", theme);
+
+  // /promo 的滚动淡入（试验 ①）在进入视口前是 opacity:0；先分段滚到底把内容全部露出，
+  // 否则 axe 扫的是「还没显示出来的页面」，等于没扫。
+  if (path === "/promo") {
+    const height = await pw.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 500) {
+      await pw.evaluate((top) => window.scrollTo(0, top), y);
+      await pw.waitForTimeout(120);
+    }
+    await pw.evaluate(() => window.scrollTo(0, 0));
+    await pw.waitForTimeout(200);
+  }
+
+  const results = await new AxeBuilder({ page: pw })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+
+  const blocking = results.violations.filter((v) => v.impact != null && BLOCKING_IMPACTS.has(v.impact));
+
+  const summary = blocking
+    .map(
+      (v) =>
+        `${v.impact}: ${v.id} × ${v.nodes.length} → ${v.help}\n  ` +
+        v.nodes
+          .slice(0, 3)
+          .map((n) => n.target.join(" "))
+          .join("\n  "),
+    )
+    .join("\n");
+
+  expect(blocking, summary || "没有 critical / serious / moderate 问题").toHaveLength(0);
+}
+
 for (const page of PAGES) {
   test(`${page.name}（${page.path}）没有 critical / serious / moderate 障碍`, async ({ page: pw }) => {
-    await pw.goto(page.path, { waitUntil: "networkidle" });
-    // 首页的状态行与数据页的迁移卡片都是客户端渲染，等它们落定再扫
-    await pw.waitForTimeout(300);
-
-    // /promo 的滚动淡入（试验 ①）在进入视口前是 opacity:0；先分段滚到底把内容全部露出，
-    // 否则 axe 扫的是「还没显示出来的页面」，等于没扫。
-    if (page.path === "/promo") {
-      const height = await pw.evaluate(() => document.documentElement.scrollHeight);
-      for (let y = 0; y < height; y += 500) {
-        await pw.evaluate((top) => window.scrollTo(0, top), y);
-        await pw.waitForTimeout(120);
-      }
-      await pw.evaluate(() => window.scrollTo(0, 0));
-      await pw.waitForTimeout(200);
-    }
-
-    const results = await new AxeBuilder({ page: pw })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-
-    const blocking = results.violations.filter((v) => v.impact != null && BLOCKING_IMPACTS.has(v.impact));
-
-    const summary = blocking
-      .map(
-        (v) =>
-          `${v.impact}: ${v.id} × ${v.nodes.length} → ${v.help}\n  ` +
-          v.nodes
-            .slice(0, 3)
-            .map((n) => n.target.join(" "))
-            .join("\n  "),
-      )
-      .join("\n");
-
-    expect(blocking, summary || "没有 critical / serious / moderate 问题").toHaveLength(0);
+    await expectNoBlocking(pw, page.path, "dark");
   });
 }
+
+/**
+ * 浅色主题全站扫描（2026-12-16 补，对应 M15-5）。
+ * 之前 playwright.config 全局 colorScheme:"dark"，浅色只在 theme.spec.ts 扫了 3 页（/、/journal/workout、/muscles），
+ * 结果 /promo 整页发白这种问题漏到了重拍才暴露。现在浅色与深色走同一份 PAGES 清单、同一套阻断级别。
+ */
+test.describe("浅色主题全站无障碍", () => {
+  test.use({ colorScheme: "light" });
+
+  for (const page of PAGES) {
+    test(`浅色 · ${page.name}（${page.path}）没有 critical / serious / moderate 障碍`, async ({
+      page: pw,
+    }) => {
+      await expectNoBlocking(pw, page.path, "light");
+    });
+  }
+});
 
 /**
  * 触控目标：只在「粗指针」（手指）下要求 44×44。

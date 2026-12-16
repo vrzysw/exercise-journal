@@ -77,3 +77,5 @@
 3. 告诉本鱼「域名已就绪」→ 本鱼做仓库侧全部改动（`SITE_URL`、重跑 `gen-og` + `shots:about/press/xhs`、补二维码、改 docs 地址、跑测试与复验），并给出一份**逐步后台清单**（Vercel Add Domain、Supabase Auth URL）；这两处后台如果要登录，由你照单点几下（或把登录态/截图给本鱼核对）。旧 `vercel.app` 保留。
 
 **本鱼在域名生效前不动任何 DNS/代码里的地址**；期间先做 M15-1 埋点与浅色 a11y（见 docs/34 台账）。域名生效后按 §4 一步来，完成再按 7 段式汇报。
+
+**逐步操作清单**：见 [docs/43-user-checklist.md](43-user-checklist.md)（2026-12-16 整理：买域名 → DNS/Vercel → 小红书主页 → 发布与回填；以及「只需要告诉本鱼的 3 句话」）。
