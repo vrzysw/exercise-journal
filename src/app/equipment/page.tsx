@@ -18,15 +18,10 @@ import {
 } from "@/domain";
 import { listEquipment, listMuscles } from "@/data/repositories";
 import { ROUTES } from "@/lib/routes";
-import { shareMetadata } from "@/lib/seo";
-
-const EQUIPMENT_DESCRIPTION =
-  "按阻力类型与目标肌群双向检索器械：调节步骤、安全注意与替代方案。";
 
 export const metadata: Metadata = {
   title: "健身器械",
-  description: EQUIPMENT_DESCRIPTION,
-  ...shareMetadata({ title: "健身器械 · EXERCISE", description: EQUIPMENT_DESCRIPTION, card: "equipment" }),
+  description: "按阻力类型与目标肌群双向检索器械：调节步骤、安全注意与替代方案。",
 };
 
 type SearchParams = { resistance?: string; target?: string; level?: string; q?: string };

@@ -8,13 +8,7 @@
  */
 export const ROUTES = {
   home: "/",
-  /** 宣传落地页（M12-7）：给新访客的一整页介绍，不替代首页，不在主导航 */
-  promo: "/promo",
-  /** 「关于这个网站」（M12-1）：定位、边界、数据与出处 */
-  about: "/about",
   muscles: "/muscles",
-  /** 肌肉 3D 图谱 / 搜索壳（M9），sitemap 与分享卡都指向它 */
-  musclesAtlas: "/muscles/atlas",
   muscle: (slug: string) => `/muscles/${slug}`,
   equipment: "/equipment",
   equipmentItem: (slug: string) => `/equipment/${slug}`,

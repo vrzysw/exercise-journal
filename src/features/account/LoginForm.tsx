@@ -5,7 +5,6 @@ import Link from "next/link";
 
 import { SUPABASE_ENV_HINT, hasSupabaseEnv } from "@/lib/supabase/env";
 import { ROUTES } from "@/lib/routes";
-import { trackLogin } from "@/lib/analytics";
 
 import { refreshJournalMode } from "./journal-mode-store";
 import {
@@ -115,7 +114,6 @@ export function LoginForm() {
     // 会话刚建立：把适配器从本机切到云端，再整页进日志。
     // 用整页跳转而不是 router.replace：登录后所有页面都该按新身份重新取数，
     // 客户端路由会留下上一份「本机模式」的缓存树。
-    trackLogin();
     await refreshJournalMode();
     window.location.assign(ROUTES.journal);
   }
@@ -157,7 +155,6 @@ export function LoginForm() {
       return;
     }
 
-    trackLogin();
     await refreshJournalMode();
     window.location.assign(ROUTES.journal);
   }

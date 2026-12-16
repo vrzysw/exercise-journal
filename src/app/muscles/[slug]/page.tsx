@@ -20,7 +20,6 @@ import {
   listMuscles,
 } from "@/data/repositories";
 import { ROUTES } from "@/lib/routes";
-import { shareMetadata } from "@/lib/seo";
 import { cn } from "@/lib/cn";
 
 type Params = { slug: string };
@@ -42,11 +41,6 @@ export async function generateMetadata({
   return {
     title: `${muscle.nameZh} ${muscle.nameEn}`,
     description: `${muscle.nameZh}（${muscle.nameEn}）：起点、止点、神经支配、关节功能与关联训练动作。`,
-    ...shareMetadata({
-      title: `${muscle.nameZh} · EXERCISE`,
-      description: `${muscle.nameZh}（${muscle.nameEn}）：起点、止点、神经支配、关节功能与关联训练动作。`,
-      card: "muscles",
-    }),
   };
 }
 
