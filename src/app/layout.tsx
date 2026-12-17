@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/shell/SiteFooter";
 import { MobileTabBar } from "@/components/shell/MobileTabBar";
 import { ServiceWorkerRegistrar } from "@/components/shell/ServiceWorkerRegistrar";
 import { AnalyticsBeacon } from "@/components/shell/AnalyticsBeacon";
+import { SentryLoader } from "@/components/shell/SentryLoader";
 import { sentryInitSnippet, sentryLoaderUrl } from "@/lib/sentry";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { shareMetadata } from "@/lib/seo";
@@ -46,19 +47,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
         {/*
           Sentry Loader（M5-6）：没配 NEXT_PUBLIC_SENTRY_LOADER_URL 就完全不注入。
-          先放 init 回调、再放 loader —— loader 拉完 SDK 会调 window.sentryOnLoad。
+          内联 init 片段先挂好 window.sentryOnLoad；Loader 本身由 SentryLoader
+          在水合之后注入（解析期注入会让 React 水合失败、冲掉主题属性）。
         */}
         {sentryLoader ? (
-          <>
-            <script dangerouslySetInnerHTML={{ __html: sentryInitSnippet() }} />
-            {/*
-              这条必须是同步外链：Loader 的职责就是在其余脚本之前先接住错误，
-              交给 next/script 的 defer 就失去意义了。它本身很小，体积另由
-              check:budget 的外链清单记账（budgets.json: externalScriptMax/Kb）。
-            */}
-            {/* eslint-disable-next-line @next/next/no-sync-scripts -- Sentry Loader 需要尽早执行，见上 */}
-            <script src={sentryLoader} crossOrigin="anonymous" />
-          </>
+          <script dangerouslySetInnerHTML={{ __html: sentryInitSnippet() }} />
         ) : null}
       </head>
       <body className="min-h-dvh text-ink antialiased">
@@ -84,6 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <MobileTabBar />
         <ServiceWorkerRegistrar />
         <AnalyticsBeacon />
+        {sentryLoader ? <SentryLoader src={sentryLoader} /> : null}
       </body>
     </html>
   );

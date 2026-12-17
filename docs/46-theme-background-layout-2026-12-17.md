@@ -56,3 +56,10 @@
 - `/login` 页面自身 `max-w-[720px]` 的登录卡片宽度不变（表单太宽反而难填）。
 - 3D 肌肉缩略图（白底 JPG）在深色卡片上仍是白底小图，不在本次四条范围内。
 - 没有重新跑全量 e2e（只跑了主题/宣传/PWA/无障碍/对比度相关 47 条）。
+
+## 4.2 线上浅色失效的第二个原因：Sentry Loader 水合冲突（2026-12-17 晚）
+
+- 现象：背景层已可见、宽度已生效，但线上切换/记忆浅色后页面仍是深色；实测 `document.documentElement.dataset.theme` 为 `undefined`，`html` 背景仍是 `rgb(8, 7, 6)`，控制台报 React #418。
+- 根因：配了 `NEXT_PUBLIC_SENTRY_LOADER_URL` 后，layout `<head>` 里的同步 Sentry Loader 在解析期往 `<head>` 注入子脚本；React 水合时服务端 HTML 与客户端不一致（#418），整棵树重渲染，`<html data-theme>` 被清掉，浅色 token 不再生效。本地未配该环境变量所以复现不到。
+- 修复：新增 `src/components/shell/SentryLoader.tsx`（客户端 `useEffect` 在水合之后再把 Loader `<script>` 追加到 `<head>`）；layout 只保留内联 `sentryInitSnippet()`（仅挂 `window.sentryOnLoad`，不改 DOM），Loader 由 `<SentryLoader src={sentryLoader} />` 注入。早期错误改由 init 回调接管，代价是首帧极早期错误不再被 Loader 缓存。
+- 验证：线上 `data-theme` 恢复正常、浅色令牌 `rgb(247, 244, 238)` 生效、无 #418；深/浅两套均无横向溢出。
