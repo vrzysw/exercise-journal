@@ -27,7 +27,7 @@
 | R4 | 域名（M13-1）暂缓，定制域名未买 | 推广链接仍用 `https://exercise-journal.vercel.app`；大陆可达性弱 | 先只做候选调研与比价，不付款、不迁 DNS；素材与二维码以当前域名生成，并留可替换位 | ⚪ 备查 |
 | R5 | 小红书发布方式未定（M16-3：A 浏览器自动化 / B 手动 / C 半自动） | 自动代发有平台风控风险 | M16-4 前由用户选；选题与成稿先行，不受阻塞 | ⚪ 备查 |
 | R6 | 小红书配图内的二维码可能被判「站外导流」限流 | 2026-12-17 域名生效后按验收补了收尾页二维码；小红书对图内二维码敏感 | 若笔记被限流/提示导流：`XHS_NO_QR=1 npm run shots:xhs` 重拍无码版（评论区 UTM 链接 + 图内 URL 文字仍在，仍满足「每篇带链接」） | ⚪ 备查 |
-| R7 | e2e 的两个已知抖动用例（CI 上偶发）：`muscle-atlas.spec.ts` 全键盘 Tab 循环、`muscle-atlas-3d.spec.ts` 模型加载失败重试 | CI `e2e` job 在 `3c7c602` 上 1 failed + 1 flaky（60s/45s 超时），本地 3 次全过；属 2 核 runner 上 WebGL/键盘长循环慢 | 见 docs/44 §3：不阻塞发布；后续把两条改成等待条件而非长循环，或给 3D 用例 `test.slow()` | ⚪ 备查 |
+| R7 | e2e 的两个已知抖动用例（CI 上偶发）：`muscle-atlas.spec.ts` 全键盘 Tab 循环、`muscle-atlas-3d.spec.ts` 模型加载失败重试 | CI `e2e` job 在 `3c7c602` 上 1 failed + 1 flaky（60s/45s 超时）；在 `60c62d9`（run `49980512683`，2026-12-17 05:03 UTC）再次出现：`muscle-atlas.spec.ts` 键盘用例 3 次都卡在等 `[data-atlas-viewer]`（60s 超时）、`muscle-atlas-3d` 重试用例 flaky 后通过；本地全套 136 passed 稳定、#59 也全绿；属 2 核 runner 上 WebGL/键盘长循环慢 | 不阻塞发布（站点与其余 134 条全过）；**建议下一步**：① 把键盘用例的 Tab 循环改成等待条件/减少 Tab 次数（或 `test.slow()` + 单独串行）；② 3D 重试用例加 `test.slow()` 或把 45s 超时提高到 90s；③ 修完在 CI 上连跑 2 次确认 | ⚪ 备查（已知抖动，未阻塞） |
 
 ## 3. 问题记录模板（复制使用）
 

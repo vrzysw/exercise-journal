@@ -23,7 +23,7 @@
 ## 1. 发布（Deploy）
 
 ```powershell
-# 1) 本地质量闸（67 文件 / 735 条 + eslint + tsc；约 80s）
+# 1) 本地质量闸（68 文件 / 737 条 + eslint + tsc；约 80–110s）
 npm run verify
 # 2) 构建 + 首屏预算（shared ≤115 kB、单路由 ≤240 kB）
 npm run build
@@ -118,6 +118,7 @@ node scripts/smoke-live.mjs --expect-build <刚推的 sha 前 7 位>
 | 全站打不开 / 5xx | Vercel Deployments 最新部署状态；`/api/health` | 新部署坏了 → Instant Rollback；平台故障 → Vercel status |
 | 单页 404 / 缺文案 | `smoke-live --json` 看哪页；本地 `npm run build` 是否通过 | 回滚或修后重发 |
 | `/api/health` 404 | 该 commit 是否已部署（Vercel 还在旧构建） | 等部署完成；查构建日志 |
+| CI 的 `e2e` job 红、但 `smoke-live` 全绿 | 失败用例是不是 `muscle-atlas*`（键盘 Tab 循环 / 3D 重试） | 已知 CI 抖动（2 核 runner 慢，docs/38 R7），**不是线上故障**；重跑 CI，或按 R7 建议把两条改成等待条件/`test.slow()` |
 | 登录失败 / 回跳错 | Supabase Auth 的 `site_url` 与 redirect allow list；浏览器 Network 的 `/auth/callback` | 补上 `https://www.exercise-journal.com/auth/callback` |
 | 登录了看不到记录 | RLS、session、owner 不匹配 → docs/20 §1 | 按 runbook 查 |
 | 写不进 / 一直「待同步」 | outbox、失败箱 → docs/20 §4、§10 | 按 runbook 处理；跑 cloud e2e |

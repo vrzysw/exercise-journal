@@ -42,16 +42,16 @@ npm run analytics:report -- --since <周一日期>        # 访客/试记/登录
 
 **构建号怎么来的**：`/api/health` 的 `build` 取 Vercel 注入的 `VERCEL_GIT_COMMIT_SHA` 前 7 位，本地 dev 取 git HEAD。部署窗口内（推送后几十秒）`--expect-build` 不一致只提示、不判失败；以部署完成后的人工核对为准。
 
-## 3. 当前基线读数（2026-12-17，v0.2.0，提交 `ec1fdd9`）
+## 3. 当前基线读数（2026-12-17，v0.2.0；域名切换提交 `ec1fdd9`，M15-2 上线提交见 docs/34 台账）
 
 - **体积**（`npm run build && npm run check:budget`）：shared **103 kB / 115 kB**；最大路由 **224.7 kB**（`/journal` 系列）/ 240 kB；全部通过。
 - **本地冒烟**：`smoke-live --base http://127.0.0.1:3100` 13/13 通过（页面 4–70 ms；构建号 `ec1fdd9`）。
-- **线上冒烟**：12 个公开页全过（Node fetch 复用连接，单页总耗时 70 ms–1.4 s），根域→www 308 通过；`/api/health` 在本轮推送部署后生效（此前 404）。
+- **线上冒烟**：`--expect-build <sha7>` **13/13 通过**（12 个公开页 + `/api/health` + 根域→www 308；单页 319–1041 ms，Node fetch 复用连接）；`/api/health` 已在线（`{"ok":true,"version":"0.2.0","build":"<sha7>"}`）；`smoke-live.yml` 手动触发 run #1 success。
 - **冷连接 TTFB**（`curl -w`，中国大陆直连，2026-12-17 11:15 左右，**单次采样**，非 p75）：`/` 1.12 s、`/promo` 1.07 s、`/about` 0.98 s、`/muscles` 1.17 s、`/equipment` 0.53 s、`/exercises` 0.55 s、`/nutrition` 0.49 s、`/journal` 0.82 s、`/journal/new` 0.49 s、`/privacy` 0.92 s、`/terms` 0.65 s；总耗时 0.57–2.02 s。同一时段 Node fetch 远快于此（连接复用 + 无浏览器渲染），说明**大头在连接建立/跨境**，页面本身很轻。
 - **写入**：e2e 全套 **136 passed / 6 skipped**（含「记一笔 → 保存 → 落到详情页」）；云端 e2e 3/3（2026-12-16）；outbox/失败箱有单测（线上暂无失败箱数据）。
 - **备份**：`backup.yml` 最近 4 次均 success（#5–#8，最近 run `49970974075` / 2026-12-17 03:51 UTC，artifact `17077548994`，解出 `backup-2026-12-17T035129Z.dump` 375,979 B）；本地另留 `backup-2026-12-14T080209Z.dump`（365,521 B，`PGDMP` 头）。
 - **恢复演练（M15-4，2026-12-17）**：本地 embedded-postgres 17.2 恢复成功一次——**0 ERROR**，9 张表 / 31 policies / RLS 9 表 / 触发器 4 / `analytics_summary` RPC 可查（1 行），pg_restore **1.3s**、全流程 **16.4s**；步骤与三个坑见 [docs/44 §3](44-ops-handover.md)。
-- **发布**：`verify` 67 文件 / 735 测试 + lint + tsc；build 258 页；sitemap 252 条。
+- **发布**：`verify` 68 文件 / 737 测试 + lint + tsc；build 258 页；sitemap 252 条；e2e 136 passed / 6 skipped。
 
 ## 4. 错误预算与响应
 

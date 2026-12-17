@@ -183,7 +183,7 @@
 | M15-3 发布/回滚 | ✅ | [docs/44-ops-handover.md](44-ops-handover.md) §1–§2：发布清单（verify → build → check:budget → cloud e2e → push → `--expect-build`）、Vercel Instant Rollback 首选、代码 revert、迁移只增不删故代码回滚不动库；本机 push 需 Clash 代理；**回滚演练**：`d2d22fd` 临时回退 → 线上旧版 → `3c7c602` 恢复（真实走 Vercel 自动部署） |
 | M15-4 备份恢复演练 | ✅ | 备份：`backup.yml` 每日 03:00 UTC，run #8 `49970974075`（artifact `17077548994`，解出 `backup-2026-12-17T035129Z.dump` 375,979 B）；演练：本地 embedded-postgres 17.2（`.cache/restore-drill/drill.mjs`），**0 ERROR**，9 表（analytics_events 26 / profiles 5 / workouts 3 / workout_sets 6 / workout_history 3，其余 0）、31 policies、RLS 9 表、触发器 4、RPC `analytics_summary(now()-7d)` 返回 1 行；pg_restore 1.3s、全流程 16.4s；坑：public 行 FK 引用 `auth.users` → 三段式恢复 + 占位；auth 用户表不在 public 备份路径（诚实缺口，见 docs/44 §3.3） |
 | M15-6 文档交接 | ✅ | 新增 docs/44（资产清单 / 发布 / 回滚 / 备份恢复 / 监控速查 / 密钥轮换 / 30 分钟交接清单）；README 增运维入口与 `smoke:live`；docs/43 更新为「只剩 3 件 + 1 可选」 |
-| 验证 | ✅ | `npm run verify`：**68 文件 / 737 条**全绿（含 `health.test.ts` 2 条）；`build` 258 页 + `check:budget` 全绿（shared 101.0/115、最大路由 224.7/240、外链 0）；e2e 136 passed / 6 skipped；本地冒烟 13/13（`/api/health` build `ec1fdd9`） |
+| 验证 | ✅ | `npm run verify`：**68 文件 / 737 条**全绿（含 `health.test.ts` 2 条）；`build` 258 页 + `check:budget` 全绿（shared 101.0/115、最大路由 224.7/240、外链 0）；e2e 136 passed / 6 skipped；本地冒烟 13/13；**线上部署后**冒烟 13/13（`--expect-build` 命中、根域 308、`/api/health` 在线）；`smoke-live.yml` 手动触发 run #1 success |
 | 待用户 | ⏳ | 按 [docs/43-user-checklist.md](43-user-checklist.md)：① 推小红书账号 + 设主页 → ② 发 3 条（C 半自动，节奏自定）→ ③ 回填链接与 24h/72h/7d 数据；可选：手机流量真机复验（打开新域 + 登录一次 + 记一笔） |
 | 下一步 | 🔄 | 部署后 `smoke-live --expect-build` 核线上构建号；用户发笔记后按 UTM 回填归因、7 天复盘、下一批选题；阶段四验收收口（见 §5 状态） |
 
