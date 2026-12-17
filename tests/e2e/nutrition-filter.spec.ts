@@ -17,7 +17,18 @@ test("按「蛋白 ≥ 25g、热量 ≤ 200kcal」反查：条件生效且结果
   expect(await totalOf()).toBe(200);
   // 首屏固定 24 条（200 条全渲染会让切页卡顿），其余靠「再看 24 条」
   expect(await page.locator("[data-food-grid] article").count()).toBe(24);
-  await expect(page.getByRole("link", { name: /再看 24 条/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /再看 24 条/ })).toBeVisible();
+  // 点「再看」只原地展开：卡片变多，但页面不回顶（2026-12-17）
+  const more = page.getByRole("button", { name: /再看 24 条/ });
+  await more.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(500);
+  const firstBefore = await page.locator("[data-food-grid] > *").count();
+  await more.click();
+  await expect(page.locator("[data-food-grid] > *")).toHaveCount(firstBefore + 24);
+  const after = await page.evaluate(() => window.scrollY);
+  expect(after).toBeGreaterThan(500);
+  expect(Math.abs(after - before)).toBeLessThan(50);
 
   await page.goto("/nutrition?minProtein=25&maxKcal=200");
   await expect(page.locator("[data-macro-active]")).toContainText("蛋白 ≥ 25g");

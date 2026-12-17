@@ -5,7 +5,7 @@ import { DataStatus } from "@/components/ui/DataStatus";
 import { FilterRow } from "@/components/ui/FilterRow";
 import { SearchField, withoutQuery } from "@/components/ui/SearchField";
 import { matchesCoarse } from "@/lib/library-search";
-import { FoodCard, MealCard } from "@/features/nutrition";
+import { FoodResults, MealCard } from "@/features/nutrition";
 import {
   FOOD_CATEGORY_LABELS,
   FOOD_SUITABILITY_LABELS,
@@ -89,18 +89,6 @@ export default async function NutritionPage({
       (!slot || m.slots.includes(slot)) &&
       matchesCoarse(q, [m.nameZh, m.slug], m.slots.map((x) => MEAL_SLOT_LABELS[x])),
   );
-
-  const showCount = Math.max(24, Number.parseInt(sp.show ?? "", 10) || 24);
-  const shownFoods = foods.slice(0, showCount);
-  const moreParams = new URLSearchParams();
-  if (slot) moreParams.set("slot", slot);
-  if (category) moreParams.set("category", category);
-  if (fit) moreParams.set("fit", fit);
-  if (q) moreParams.set("q", q);
-  if (sp.minProtein) moreParams.set("minProtein", sp.minProtein);
-  if (sp.maxKcal) moreParams.set("maxKcal", sp.maxKcal);
-  moreParams.set("show", String(showCount + 24));
-  const moreFoodsHref = `${ROUTES.nutrition}?${moreParams.toString()}`;
 
   const mealTotals = await Promise.all(
     meals.map(async (m) => {
@@ -283,21 +271,7 @@ export default async function NutritionPage({
               {foods.length} / {allFoods.length} 条
             </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-food-grid>
-            {shownFoods.map((f) => (
-              <FoodCard key={f.id} food={f} />
-            ))}
-          </div>
-          {shownFoods.length < foods.length && (
-            <div className="flex justify-center pt-1">
-              <Link
-                href={moreFoodsHref}
-                className="border border-line px-4 py-2 text-[12px] text-ink transition-colors hover:border-accent hover:text-accent"
-              >
-                再看 24 条（还有 {foods.length - shownFoods.length} 条）
-              </Link>
-            </div>
-          )}
+          <FoodResults foods={foods} />
         </section>
       )}
 

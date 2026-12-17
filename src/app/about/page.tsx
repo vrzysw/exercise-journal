@@ -14,7 +14,7 @@ import { shareMetadata } from "@/lib/seo";
 
 const ABOUT_TITLE = "关于这个网站";
 const ABOUT_DESCRIPTION =
-  "EXERCISE 是一个给健身新手的「先查后练」工具：查肌肉、器械、动作与用餐，再记下每一次训练。免注册可用，内容有出处，非医疗建议。";
+  "EXERCISE 给刚开始练的人用：查清每块肌肉、每台器械怎么练、一天吃多少，再把每次训练的组次和重量记下来。免注册也能用，内容有出处，非医疗建议。";
 
 export const metadata: Metadata = {
   title: ABOUT_TITLE,
@@ -68,7 +68,7 @@ const SELLING_POINTS = [
   {
     no: "02",
     title: "不用注册，打开就能记",
-    body: "本机模式：不登录也能记训练、体重和饮食，数据存在这台设备。登录只是可选的云端同步，随时能导出。",
+    body: "不登录也能记训练、体重和饮食，先存在这台设备上；登录后自动同步到云端，换设备也不丢。",
     verify: "打开「记一笔」，填一组保存，刷新页面它还在。",
     href: ROUTES.journalNew,
     cta: "免注册记一笔",

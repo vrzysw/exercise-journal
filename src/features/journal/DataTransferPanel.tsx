@@ -175,8 +175,8 @@ export function DataTransferPanel() {
       const { remote, cleared } = await deleteEverything();
       setNote(
         remote
-          ? `已删除 ${cleared} 条本机记录，并清空云端日志。刷新后两边都是空的。`
-          : `已删除 ${cleared} 条本机记录（示例数据不会自动回来，刷新后仍是空的）。`,
+          ? `已删除这台设备上的 ${cleared} 条记录，并清空云端日志。刷新后两边都是空的。`
+          : `已删除这台设备上的 ${cleared} 条记录（示例记录不会自动回来，刷新后仍是空的）。`,
       );
     } catch (cause: unknown) {
       setNote(`没删干净：${cause instanceof Error ? cause.message : String(cause)}。先检查网络再试一次。`);
@@ -437,12 +437,12 @@ export function DataTransferPanel() {
           index="03"
           label="删除我的记录"
           en="Delete"
-          aside={mode === "remote" ? "云端与本机一起删" : "只删这台浏览器"}
+          aside={mode === "remote" ? "云端和这台设备一起删" : "只删这台设备"}
         />
         <p className="mt-3 text-[12px] leading-relaxed text-muted">
           {mode === "remote"
-            ? "已登录云端模式：这一步会把云端的 7 张表里属于你的行真的删掉，同时清空这台浏览器里的副本。删完两边都空，没有回收站。"
-            : "本机模式：删掉这台浏览器里的日志。知识库（肌肉 / 器械 / 动作 / 食物）是随代码发布的，不受影响。"}
+            ? "已登录：会删掉你在云端的全部训练、饮食、体重和计划，同时清空这台设备上的副本，删完无法恢复。"
+            : "未登录：只删掉这台设备上的日志，肌肉、器械、动作、食物这些资料不受影响。"}
         </p>
         <button
           type="button"

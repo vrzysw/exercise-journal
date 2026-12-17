@@ -20,7 +20,7 @@ export type PromoExperiment = keyof typeof PROMO_EXPERIMENTS;
 
 /** 容量演示的滑杆边界（与日志页「次数 × 重量」的口径一致） */
 export const VOLUME_LIMITS = {
-  weight: { min: 20, max: 200, step: 2.5, default: 60, unit: "kg" },
+  weight: { min: 5, max: 200, step: 2.5, default: 60, unit: "kg" },
   reps: { min: 1, max: 20, step: 1, default: 8, unit: "次" },
   sets: { min: 1, max: 8, step: 1, default: 3, unit: "组" },
 } as const;

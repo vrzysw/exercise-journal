@@ -142,10 +142,12 @@ describe("/about 引用的截图与门面入口", () => {
     expect(HOME_SRC).toContain("免注册记第一笔");
   });
 
-  it("首页有免注册试一试区块：本机模式 + 示例数据说明 + 三步", () => {
+  it("首页有免注册试一试区块：设备存储说明 + 示例记录说明 + 三步", () => {
     expect(HOME_SRC).toContain("PROMO_TRIAL_STEPS");
-    expect(HOME_SRC).toContain("本机模式");
-    expect(HOME_SRC).toContain("示例数据");
+    expect(HOME_SRC).toContain("先存在这台设备上");
+    expect(HOME_SRC).toContain("示例记录");
+    expect(HOME_SRC).not.toContain("本机模式");
+    expect(HOME_SRC).not.toContain("JSON / CSV");
     expect(HOME_SRC).toContain("href={ROUTES.promo}");
   });
 

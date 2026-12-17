@@ -79,10 +79,13 @@ describe("条款页", () => {
 });
 
 describe("数据页的删除按钮", () => {
-  it("按钮文案与模式绑定（本机 / 云端说不一样的话）", () => {
+  it("按钮文案与模式绑定（未登录 / 已登录说不一样的话）", () => {
     expect(dataPanel).toContain('mode === "remote"');
-    expect(dataPanel).toContain("云端与本机一起删");
-    expect(dataPanel).toContain("只删这台浏览器");
+    expect(dataPanel).toContain("云端和这台设备一起删");
+    expect(dataPanel).toContain("只删这台设备");
+    // 2026-12-17：面向用户不再说「本机模式 / 本机记录」这类内部词
+    expect(dataPanel).not.toContain("云端与本机一起删");
+    expect(dataPanel).not.toContain("本机模式：");
   });
 
   it("法律页与断网页都在布局巡检范围里", () => {

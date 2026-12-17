@@ -228,7 +228,7 @@ export function LoginForm() {
             改用验证码
           </button>
           <Link href={ROUTES.home} className="text-[12px] text-muted hover:text-accent">
-            继续用本机模式
+            先不登录，直接记
           </Link>
         </div>
       </form>
@@ -336,7 +336,7 @@ export function LoginForm() {
       />
 
       <p className="mt-2 text-[12px] leading-relaxed text-muted">
-        不发密码：填邮箱，邮件里给你 6 位验证码（也可以直接点链接）。登录后本机记录可以选择搬到云端。
+        填邮箱，收一封带 6 位验证码的邮件（也可以直接点链接）。登录后，之前在设备上记的可以带到云端。
       </p>
 
       {!configured && (
@@ -371,7 +371,7 @@ export function LoginForm() {
           改用密码登录
         </button>
         <Link href={ROUTES.home} className="text-[12px] text-muted hover:text-accent">
-          继续用本机模式（数据只在这台浏览器）
+          先不登录（只记在这台设备上）
         </Link>
       </div>
     </form>

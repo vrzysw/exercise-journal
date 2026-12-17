@@ -231,10 +231,6 @@ export default async function PromoPage() {
               <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
                 健身知识库 · 先查后练
               </span>
-              <span className="ml-auto hidden items-center gap-2 border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:inline-flex">
-                <span aria-hidden className="block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-                免注册 · 手机可用
-              </span>
             </div>
 
             <h1

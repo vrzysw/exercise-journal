@@ -66,7 +66,7 @@ export function VolumeDemo() {
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
             Training volume · 实时算
           </p>
-          <p className="mt-1 text-[12px] text-muted">拖动滑杆，看今天这次训练的总容量：</p>
+          <p className="mt-1 text-[12px] text-muted">拖一下，看看这次训练的总容量：</p>
         </div>
         <div className="text-right">
           <output
@@ -122,7 +122,7 @@ export function VolumeDemo() {
           />
         </div>
         <p className="mt-1 font-mono text-[10px] text-muted">
-          容量 = 重量 × 次数 × 组数，与日志页「总容量」同一算法。
+          训练容量 = 重量 × 每组次数 × 组数，和训练日志里的算法一致。
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -134,7 +134,7 @@ export function VolumeDemo() {
             <span aria-hidden>→</span>
           </Link>
           <span className="text-[11px] leading-relaxed text-muted">
-            不用登录，数据先存在这台设备；到录入页还能改动作、日期和组次。
+            不用登录就能先记；下一步还能改动作、日期和组数。
           </span>
         </div>
       </div>

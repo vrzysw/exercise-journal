@@ -20,7 +20,7 @@ export default function HomePage() {
             再动<span className="text-accent">。</span>
           </h1>
           <p className="mt-6 max-w-xl text-[14px] leading-relaxed text-muted">
-            肌肉、器械、用餐与训练日志。查得到出处，也记得下每一次训练。
+            动作练哪块肌肉、器械怎么调、今天该吃多少、这次训练容量涨没涨——先搞明白，再上重量。
           </p>
 
           {/* M12-2 首屏 CTA：不滚动就能看到「从哪开始」 */}
@@ -87,7 +87,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 免注册试一试（M12-3）：本机模式说明 + 三步路径 */}
+      {/* 免注册试一试：不用讲原理，三步上手 */}
       <section
         aria-labelledby="try-heading"
         className="border border-line bg-surface/40 p-6 md:p-7"
@@ -95,7 +95,7 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
-              Try it · 免注册
+              先试试
             </p>
             <h2 id="try-heading" className="mt-2 text-h2 font-black">
               不用注册，先记一笔。
@@ -110,8 +110,7 @@ export default function HomePage() {
           </Link>
         </div>
         <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-muted">
-          本机模式：不登录也能记训练、体重和饮食，数据存在这台设备上；想换设备时再登录同步，随时可以导出 JSON / CSV。
-          第一次打开日志会放进几条标着「示例数据」的记录（demo- 开头），随时能在「数据与备份」里清空。
+          训练、饮食、体重都能记：没登录时先存在这台设备上，登录后自动同步到云端，换手机也不丢。打开会先看到几条示例记录，记下自己的第一笔后在「数据与备份」里清空就行。
         </p>
         <ol className="mt-5 grid gap-px bg-line sm:grid-cols-3">
           {PROMO_TRIAL_STEPS.map((step) => (

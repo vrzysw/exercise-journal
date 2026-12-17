@@ -145,14 +145,14 @@ test.describe("首页首屏与免注册试用路径（M12-2 / M12-3）", () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test("试一试区块：本机模式与示例数据说明可见，三步链接都在", async ({ page }) => {
+  test("试一试区块：设备存储与示例记录说明可见，三步链接都在", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     const trySection = page.locator("section[aria-labelledby='try-heading']");
     await trySection.scrollIntoViewIfNeeded();
     await expect(trySection.getByRole("heading", { name: "不用注册，先记一笔。" })).toBeVisible();
-    await expect(trySection.getByText(/本机模式/)).toBeVisible();
-    await expect(trySection.getByText(/示例数据/)).toBeVisible();
+    await expect(trySection.getByText(/先存在这台设备上/)).toBeVisible();
+    await expect(trySection.getByText(/示例记录/)).toBeVisible();
     await expect(trySection.locator('a[href="/journal/progress"]').first()).toBeVisible();
   });
 
