@@ -1,6 +1,6 @@
 # 39 · 传播素材包与命名口径（M12-5 / M12-6）
 
-> 写于 2026-12-14。在线地址：<https://exercise-journal.vercel.app>（自定义域名暂缓，见 docs/34 M13-1）。
+> 写于 2026-12-14；**2026-12-17 域名切换后全文地址更新**：在线地址 <https://www.exercise-journal.com>（旧 `https://exercise-journal.vercel.app` 仍可访问，双域并存）。
 > 本文里的素材全部来自 `npm run build` 后的真实页面，由脚本生成，不靠手工截图；文案可直接贴到渠道，不需要再做图。
 
 ## 1. 命名口径（M12-6）
@@ -12,7 +12,7 @@
 | 页面标题 | `<页面名> · EXERCISE` | `layout.tsx` 的 title template；各页 `title` 只写页面名 |
 | 模块名 | `人体肌肉` / `健身器械` / `训练动作` / `健身用餐` / `健身日志` | 导航与 `routes.ts`；**「健身日志」只作 04 模块名**，不再当产品名 |
 | 一句话主张 | `先读懂身体，再动。` | 首页 H1、`/promo` H1、`/about`、首页分享卡 |
-| 对外地址 | `exercise-journal.vercel.app` | 只从 `src/lib/site.ts` 的 `SITE_URL` 取；买域名后改一处即可（分享卡 / sitemap / robots 同源） |
+| 对外地址 | `www.exercise-journal.com` | 只从 `src/lib/site.ts` 的 `SITE_URL` 取（2026-12-17 起默认 `https://www.exercise-journal.com`；根域 308 → www）；分享卡 / sitemap / robots 同源 |
 | 图标 | 14px 橙色方块 + EXERCISE 词标 | `public/icons/icon-192.png`、`icon-512.png`、`icon-maskable-512.png`；不再另起一套 logo |
 
 已统一的位置（2026-12-14）：`src/lib/site.ts`、`src/app/layout.tsx`、`src/app/manifest.ts`、`src/app/terms/page.tsx`（「原型」→「健身知识库」）、`README.md` 顶部、`scripts/gen-og.mjs` 七张分享卡（`home` / `promo` = `EXERCISE · 健身知识库`，其余卡片按模块名）。
@@ -44,7 +44,7 @@
 
 不卖课、不搞打卡返现，登录只是换设备同步的可选项，数据可以随时导出。
 
-🔗 链接放评论区（或主页置顶）：exercise-journal.vercel.app
+🔗 链接放评论区（或主页置顶）：www.exercise-journal.com
 
 全站内容仅供健身知识学习与训练参考，非医疗建议。有写错的地方欢迎直接指出，会改。
 
@@ -53,13 +53,13 @@
 ### ② 微信朋友圈 / 健身群（短）
 
 > 做了个给健身新手的「先查后练」小工具：60 块肌肉 3D 图谱、40 台器械怎么调、120 个动作要点、200 条带出处的食物，还能免注册记训练、看进度。不用登录就能用，也不卖课。
-> 👉 https://exercise-journal.vercel.app （宣传页：/promo）
+> 👉 https://www.exercise-journal.com （宣传页：/promo）
 > 内容仅供学习与训练参考，非医疗建议。
 
 ### ③ 即刻 / 知乎想法 / GitHub 简介（偏产品向）
 
 > 做了个「先查后练」的健身知识库 EXERCISE：把肌肉、器械、动作、用餐和训练日志放进一个站点。查得到出处（USDA / 校对标注），记得下每次训练（免注册本机模式 + 可选云同步），数据可导出。不用注册，没有课程和广告。主打一个「先读懂身体，再动」。
-> https://exercise-journal.vercel.app
+> https://www.exercise-journal.com
 
 ## 4. 素材清单（`public/press/`）
 
@@ -74,10 +74,12 @@
 | `screenshots/07-promo-390.png` | 390×844 视口 @2x（780×1688） | `/promo` 手机首屏 |
 | `screenshots/08-home-390.png` | 390×844 视口 @2x（780×1688） | 首页手机首屏 |
 | `promo-15s.webm` | 390×844，约 15 秒 | `/promo` 从首屏滚到收尾 CTA 的竖屏录屏（小红书视频笔记可直接传） |
+| `qr-site.png` / `qr-promo.png` | 1000×1000 PNG | 通用入口二维码（首页 / `/promo`），`npm run shots:qr` 生成；海报、朋友圈、评论区图用 |
+| `xhs/` | 15 张 1080×1440 + 头像 | 小红书成稿配图（详见 [docs/41 §0](41-xiaohongshu.md)） |
 
 说明：04–06 与 `public/about/` 下的三张图是同一批（`scripts/shoot-about.mjs` 产出），`/about` 页直接引用它们；本脚本只做复制，不重复拍，避免两处不一致。
 
-画面口径（2026-12-14 晚重拍确认）：02 / 07 的 `/promo` 是**固定深色舞台**（浅色系统主题下也保持深底浅字）；01 / 03–06 / 08 为站点浅色主题（脚本浏览器默认 light）。390 宽下页头隐藏 `v0.1` 徽标、保留「免责」完整可见（见 docs/38 P4）。
+画面口径（2026-12-17 重拍确认）：02 / 07 的 `/promo` 是**固定深色舞台**（浅色系统主题下也保持深底浅字）；01 / 03–06 / 08 为站点浅色主题（脚本浏览器默认 light）。390 宽下页头隐藏版本徽标、保留「免责」完整可见（见 docs/38 P4）。**2026-12-17 全部重拍**：页头版本号已是 `v0.2`、about 截图记录日期为 12-17、分享卡 URL 为 `www.exercise-journal.com`（`gen-og` 7 张 + `shots:about` 3 张 + `shots:press` 8 张 + webm + `shots:xhs` 15 张 + 头像）。
 
 ## 5. 怎么重新生成
 

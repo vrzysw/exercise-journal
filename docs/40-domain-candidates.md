@@ -79,3 +79,23 @@
 **本鱼在域名生效前不动任何 DNS/代码里的地址**；期间先做 M15-1 埋点与浅色 a11y（见 docs/34 台账）。域名生效后按 §4 一步来，完成再按 7 段式汇报。
 
 **逐步操作清单**：见 [docs/43-user-checklist.md](43-user-checklist.md)（2026-12-16 整理：买域名 → DNS/Vercel → 小红书主页 → 发布与回填；以及「只需要告诉本鱼的 3 句话」）。
+
+---
+
+## 6. 执行记录：域名已接入（2026-12-17）
+
+**结果**：`exercise-journal.com` 已购买并完成实名；DNS 已配置。线上验证（2026-12-17 上午，本机）：
+
+- `http://exercise-journal.com` → **308** → `https://www.exercise-journal.com/`；`https://www.exercise-journal.com/` → **200**（Vercel，证书正常）。
+- Vercel 侧：`www.exercise-journal.com` 为 **Production**，`exercise-journal.com` 为 308 跳 `www`；用户此前截图里的 `Invalid Configuration` 已消失（用户配好 DNS 后自动通过）。
+- 旧 `https://exercise-journal.vercel.app` 保留（双域并存，老链接不坏）。
+
+**本鱼已完成（`9c500f7` 之后 → 见本次提交）**：
+
+1. `src/lib/site.ts`：`SITE_URL` 默认值 → `https://www.exercise-journal.com`（`NEXT_PUBLIC_SITE_URL` 仍可覆盖）；sitemap / robots / canonical / og:url / 分享卡自动跟随（build 后 sitemap 252 条 locs 全部为新域，0 处 vercel.app）。
+2. Supabase Auth（Management API 修改）：`site_url` → `https://www.exercise-journal.com`；`uri_allow_list` 增 `https://www.exercise-journal.com/auth/callback`，**保留旧** `https://exercise-journal.vercel.app/auth/callback` 与 localhost 两条（旧域登录回跳不坏）。
+3. 素材全部重拍（含新域名）：`gen-og` 7 张分享卡；`shots:about` 3 张真实页面图（页头 `v0.2`、记录日期 12-17）；`shots:press` 8 张 + webm；`shots:xhs` 15 张 + 头像；`gen-qr` 新增 `public/press/qr-site.png`、`qr-promo.png`；三篇收尾页补了带 UTM 的二维码（`XHS_NO_QR=1` 可重拍无码版）。
+4. 测试守护：`tests/unit/seo.test.ts` 增「默认 SITE_URL 为新域」；`tests/unit/xhs.test.ts` 增二维码存在 / 文档含新域 / 脚本不残留 `vercel.app`；`tests/unit/analytics.test.ts` 示例域名换新域（`shouldTrack` 对新旧域都放行）。
+5. 文档：docs/39 / 41 / 43 / 34 / 38 / README 地址与状态更新；新增 [docs/37-slo.md](37-slo.md) 与 [docs/44-ops-handover.md](44-ops-handover.md)。
+
+**用户还要做的**（与域名无关，见 [docs/43](43-user-checklist.md)）：设小红书主页（头像/简介已备好，背景图用重拍后的 `xhs-01-1-cover.png`）→ 按 docs/41 §2 发 3 条（C 半自动，节奏放慢）→ 把笔记链接与 24h/72h/7d 数据回填 docs/41 §4.1；另外 **M13-2 大陆真机复验**（手机流量/不同网络打开新域、登录一次、记一笔）需要你随手帮测，结果告诉我即可。后台不需要你再点了：Supabase Auth 已由本鱼改好；Vercel 无需加环境变量（代码默认值已是新域；若你曾在 Vercel 手动设过 `NEXT_PUBLIC_SITE_URL` 旧值，请在 Settings → Environment Variables 删掉或改成 `https://www.exercise-journal.com` 后 Redeploy）。

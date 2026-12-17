@@ -28,5 +28,15 @@ export default defineConfig({
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
     reporters: ["default"],
+    // 2026-12-17：67 个文件并行时，个别用动态 import 拉整条 store 的用例（如
+    // outbox-badge / journal-seed-guard）在 5 秒默认超时下偶发超时，单跑 150ms 通过；
+    // 15 秒在磁盘/CPU 被占满时仍偶发（实测 15025ms 卡在动态 import 编译，见 docs/38）。
+    // 放宽到 30 秒，避免把「机器慢」误报成「代码坏」；真死循环仍会被 30 秒截断。
+    testTimeout: 30000,
+    hookTimeout: 30000,
+    // 2026-12-17：本机 24 核默认开 24 个 worker，67 个文件同时冷启动会互相抢 CPU/磁盘，
+    // journal-seed-guard 的动态 import 被拖到 30s 以上；限到 8 个 worker 后 67 文件全绿、84s。
+    // CI（2 核）保持默认行为，不在这里改。
+    ...(process.env.CI ? {} : { maxWorkers: 8 }),
   },
 });

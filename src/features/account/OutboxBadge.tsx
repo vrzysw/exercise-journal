@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 
-import { getSyncStatus, subscribeSyncStatus } from "@/data/sync/sync-engine";
+import { getSyncStatus, getSyncStatusServerSnapshot, subscribeSyncStatus } from "@/data/sync/sync-engine";
 import { outboxFailureCount, outboxPendingCount, subscribeOutboxCount } from "@/data/sync/outbox-runner";
 import { ROUTES } from "@/lib/routes";
 
@@ -23,7 +23,7 @@ import { ROUTES } from "@/lib/routes";
 export function OutboxBadge() {
   const pending = useSyncExternalStore(subscribeOutboxCount, outboxPendingCount, () => 0);
   const failed = useSyncExternalStore(subscribeOutboxCount, outboxFailureCount, () => 0);
-  const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
+  const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatusServerSnapshot);
   if (pending === 0 && failed === 0) return null;
 
   // 两种状态各占一个 chip（M4-8）：`待同步 2 · 失败 1` 一行在 390 宽会把「登录」挤掉，

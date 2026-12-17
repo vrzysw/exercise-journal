@@ -13,13 +13,31 @@
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import QRCode from "qrcode";
 
 const OUT = "public/press/xhs";
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? "msedge";
 const W = 1080;
 const H = 1440;
+const SITE = "https://www.exercise-journal.com";
+/** 小红书图片里的二维码（2026-12-17 域名生效后补，M16-5）：收尾页右下角，扫码带 UTM 归因。
+ *  若平台提示"导流/二维码"风险，用 `XHS_NO_QR=1 npm run shots:xhs` 重拍无码版。 */
+const NO_QR = process.env.XHS_NO_QR === "1";
 
 mkdirSync(OUT, { recursive: true });
+
+const qrFor = async (landing, campaign) => {
+  if (NO_QR) return "";
+  return QRCode.toDataURL(
+    `${SITE}${landing}?utm_source=xiaohongshu&utm_medium=qr&utm_campaign=${campaign}`,
+    { errorCorrectionLevel: "M", margin: 3, width: 480, color: { dark: "#000000", light: "#ffffff" } },
+  );
+};
+const QR = {
+  "xhs-01": await qrFor("/equipment", "xhs-01"),
+  "xhs-02": await qrFor("/muscles/pectoralis-major", "xhs-02"),
+  "xhs-03": await qrFor("/journal/new", "xhs-03"),
+};
 
 const b64 = (file) => `data:image/png;base64,${readFileSync(file).toString("base64")}`;
 const SHOTS = {
@@ -157,7 +175,7 @@ function equipmentCard({ tag, title, en, slug, muscles, setup, safety, idx }) {
       </div>
     </div>
     <div class="small" style="margin-top:20px">以上字段取自站内器械页；打开详情可核对全部条目与难度标识。</div>
-    ${foot("exercise-journal.vercel.app/equipment/" + slug)}`,
+    ${foot("www.exercise-journal.com/equipment/" + slug)}`,
     { ghost: "EQUIP" }
   );
 }
@@ -177,8 +195,21 @@ function pageCard({ tag, kicker, title, img, caption, chips, url }) {
   );
 }
 
-/** 收尾页（深色） */
-function endCard({ tag, kicker, title, items, quote, cta, url }) {
+/** 收尾页（深色）：右下角带二维码（M16-5，XHS_NO_QR=1 可关） */
+function endCard({ tag, kicker, title, items, quote, cta, url, campaign }) {
+  const qr = campaign ? QR[campaign] : "";
+  const footHtml = qr
+    ? `<div class="foot qrfoot" style="flex-direction:row;align-items:flex-end;justify-content:space-between;gap:20px">
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+          <span class="url mono" style="font-size:23px">${url}</span>
+          <span>非医疗建议 · 不卖课 · 不编数据</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex:none">
+          <div style="font-size:20px;line-height:1.4;text-align:right;color:var(--muted);letter-spacing:.08em">扫码<br>打开</div>
+          <img src="${qr}" alt="扫码打开 EXERCISE" style="width:196px;height:196px;display:block;border-radius:12px;background:#fff" />
+        </div>
+      </div>`
+    : foot(url, "非医疗建议 · 不卖课 · 不编数据");
   return html(
     "dark",
     `${darkHead(tag)}
@@ -189,7 +220,7 @@ function endCard({ tag, kicker, title, items, quote, cta, url }) {
       .join("")}</div>
     ${quote ? `<div class="quote" style="margin-top:38px">${quote}<span class="dot">。</span></div>` : ""}
     <div class="cta"><span>→</span>${cta}</div>
-    ${foot(url, "非医疗建议 · 不卖课 · 不编数据")}`,
+    ${footHtml}`,
     { ghost: "EXERCISE" }
   );
 }
@@ -218,7 +249,7 @@ cards.push({
     kicker: "先查后练 · 新手器械课 <b>01</b>",
     titleLines: ["第一次进健身房", "先认这 3 台器械"],
     sub: "<b>高位下拉器 · 腿举机 · 腿弯举机</b><br>每台练哪、怎么调、先别做什么——一张卡说清。",
-    url: "exercise-journal.vercel.app/equipment",
+    url: "www.exercise-journal.com/equipment",
     badge: "40 台器械 · 每台有调节步骤与安全注意",
     extra: `<div style="display:flex;flex-direction:column">
       <div class="row" style="padding:18px 0;border-top:1px solid var(--line)"><span class="mono" style="font-size:24px;color:var(--accent);font-weight:700;width:56px">01</span><span style="font-size:34px;font-weight:800;flex:1">高位下拉器</span><span style="font-size:25px;color:var(--muted)">背阔肌 · 肱二头肌</span></div>
@@ -279,7 +310,8 @@ cards.push({
     ],
     quote: "先查清楚，再上器械",
     cta: "完整 40 台器械",
-    url: "exercise-journal.vercel.app/equipment",
+    url: "www.exercise-journal.com/equipment",
+    campaign: "xhs-01",
   }),
 });
 
@@ -291,7 +323,7 @@ cards.push({
     kicker: "先查后练 · 肌肉课 <b>02</b>",
     titleLines: ["卧推之前", "先看懂胸大肌"],
     sub: "<b>起止点 · 神经支配 · 关联动作</b><br>60 块肌肉都能在 3D 图谱里转着看位置。",
-    url: "exercise-journal.vercel.app/muscles/pectoralis-major",
+    url: "www.exercise-journal.com/muscles/pectoralis-major",
     badge: "60 块肌肉 · 3D 定位 · 可旋转",
     extra: `<div style="display:flex;flex-direction:column">
       <div class="row" style="padding:18px 0;border-top:1px solid var(--line)"><span class="mono" style="font-size:24px;color:var(--accent);font-weight:700;width:56px">01</span><span style="font-size:32px;font-weight:700;flex:1">3D 图谱：点哪块看哪块</span></div>
@@ -309,7 +341,7 @@ cards.push({
     img: SHOTS.muscles,
     caption: "3D 模型会高亮胸大肌，可旋转、缩放、点选其他肌肉；下面接起止点、神经支配与关联动作。",
     chips: ["可旋转 / 缩放 / 点选", "起止点 · 神经支配", "关联动作反查"],
-    url: "exercise-journal.vercel.app/muscles/pectoralis-major",
+    url: "www.exercise-journal.com/muscles/pectoralis-major",
   }),
 });
 cards.push({
@@ -339,7 +371,7 @@ cards.push({
       </div>
       <div class="small">解剖字段来源：Gray's Anatomy 第 42 版（站内标「解剖已校对」；未校对的字段会直接显示「待校对」，不猜值填充）。</div>
     </div>
-    ${foot("exercise-journal.vercel.app/muscles/pectoralis-major")}`,
+    ${foot("www.exercise-journal.com/muscles/pectoralis-major")}`,
     { ghost: "ANATOMY" }
   ),
 });
@@ -370,7 +402,7 @@ cards.push({
         <div style="margin-top:12px;font-size:27px;line-height:1.5">滑轮设在高于肩的位置；双臂画弧在胸前合拢，肘部保持微屈固定。</div>
       </div>
     </div>
-    ${foot("exercise-journal.vercel.app/exercises")}`,
+    ${foot("www.exercise-journal.com/exercises")}`,
     { ghost: "ACTIONS" }
   ),
 });
@@ -387,7 +419,8 @@ cards.push({
     ],
     quote: "先读懂身体，再动",
     cta: "去转一转 3D 图谱",
-    url: "exercise-journal.vercel.app/muscles/pectoralis-major",
+    url: "www.exercise-journal.com/muscles/pectoralis-major",
+    campaign: "xhs-02",
   }),
 });
 
@@ -399,7 +432,7 @@ cards.push({
     kicker: "先查后练 · 训练日志 <b>03</b>",
     titleLines: ["练完就忘？", "3 步记下这一笔"],
     sub: "<b>不用注册 · 打开就能记</b><br>重量 × 次数 × 组数，总容量自动算；下周打开看得见进步。",
-    url: "exercise-journal.vercel.app/journal/new",
+    url: "www.exercise-journal.com/journal/new",
     badge: "0 登录门槛 · 数据存在本机 · 可导出",
     extra: `<div style="display:flex;flex-direction:column">
       <div class="row" style="padding:18px 0;border-top:1px solid var(--line)"><span class="mono" style="font-size:24px;color:var(--accent);font-weight:700;width:56px">01</span><span style="font-size:32px;font-weight:700;flex:1">选动作、填重量和次数</span></div>
@@ -417,7 +450,7 @@ cards.push({
     img: SHOTS.journal,
     caption: "选动作、填重量和次数，点「+ 复制上一组」两下就填好 3 组；总容量自动算出 1440 kg，不用手算。示例数据不计入统计。",
     chips: ["+ 复制上一组", "总容量自动算", "组间休息 90 秒", "不写库也能用"],
-    url: "exercise-journal.vercel.app/journal/new",
+    url: "www.exercise-journal.com/journal/new",
   }),
 });
 cards.push({
@@ -436,7 +469,7 @@ cards.push({
     <div class="barrow"><span class="cap">55 kg × 8 × 3</span><div class="track"><div class="fill" style="width:92%"></div></div><span class="val">1.32 吨</span></div>
     <div class="barrow"><span class="cap">60 kg × 8 × 3</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="val">1.44 吨</span></div>
     <div style="position:relative;z-index:2;margin-top:26px" class="small">3 次合计 3.96 吨 ≈ <b style="color:var(--accent)">4.0 吨</b>（进度页口径，保留一位小数）。<br>演示记录：来自站内实际录入的 3 次深蹲；示例数据不进统计，也不是真实用户数据。</div>
-    ${foot("exercise-journal.vercel.app/journal/progress")}`,
+    ${foot("www.exercise-journal.com/journal/progress")}`,
     { ghost: "VOLUME" }
   ),
 });
@@ -449,7 +482,7 @@ cards.push({
     img: SHOTS.progress,
     caption: "按动作看进度、本周回顾、纪录墙、最近 12 周训练频率——全部来自你自己记的组次，不是估算。",
     chips: ["按动作看进度", "本周回顾", "纪录墙", "最近 12 周频率"],
-    url: "exercise-journal.vercel.app/journal/progress",
+    url: "www.exercise-journal.com/journal/progress",
   }),
 });
 cards.push({
@@ -465,7 +498,8 @@ cards.push({
     ],
     quote: "练完就记，下周就有得比",
     cta: "免注册记第一笔",
-    url: "exercise-journal.vercel.app/journal/new",
+    url: "www.exercise-journal.com/journal/new",
+    campaign: "xhs-03",
   }),
 });
 

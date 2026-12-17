@@ -63,6 +63,18 @@ describe("小红书配图（M16-2）：存在、尺寸与体积", () => {
     expect(statSync(rel).size).toBeGreaterThanOrEqual(20 * 1024);
     expect(doc, "docs/41 没写头像文件路径").toContain("avatar-1000.png");
   });
+
+  it("二维码素材在 public/press 下（M16-5，2026-12-17 域名切换后补）", () => {
+    for (const name of ["qr-site.png", "qr-promo.png"]) {
+      const rel = path.join("public/press", name);
+      expect(existsSync(rel), `缺少二维码 ${rel} —— 跑 node scripts/gen-qr.mjs`).toBe(true);
+      const buf = readFileSync(rel);
+      expect(buf.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect(statSync(rel).size).toBeGreaterThanOrEqual(5 * 1024);
+    }
+    expect(doc, "docs/41 没写二维码文件").toContain("qr-site.png");
+    expect(doc, "docs/41 没写域名切换后的 UTM 域名").toContain("www.exercise-journal.com");
+  });
 });
 
 describe("docs/41 与配图一一对应", () => {
@@ -98,5 +110,14 @@ describe("docs/41 与配图一一对应", () => {
     for (const label of ["视频 A", "视频 B", "视频 C"]) {
       expect(doc, `docs/41 缺短视频脚本 ${label}`).toContain(label);
     }
+  });
+
+  it("配图脚本与成稿都切到新域名，不残留旧 vercel.app 链接（2026-12-17）", () => {
+    const src = readFileSync("scripts/shoot-xhs.mjs", "utf8");
+    expect(src).not.toContain("exercise-journal.vercel.app");
+    expect(src).toContain("www.exercise-journal.com");
+    expect(src, "收尾页没接二维码生成").toContain("QRCode.toDataURL");
+    // 文档里允许以「旧地址仍可访问」的口吻提到 vercel.app，但不能再有旧域链接
+    expect(doc).not.toContain("https://exercise-journal.vercel.app/");
   });
 });

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 
-import { getOutboxSnapshot, subscribeOutboxState } from "@/data/sync/outbox-runner";
+import { getOutboxServerSnapshot, getOutboxSnapshot, subscribeOutboxState } from "@/data/sync/outbox-runner";
 import type { OutboxOperation } from "@/data/sync/outbox";
 import { ROUTES } from "@/lib/routes";
 
@@ -19,13 +19,13 @@ import { ROUTES } from "@/lib/routes";
 
 /** 这条记录当前压在队列里吗？（pending 或 failed 都算） */
 export function useQueuedOperation(targetId: string): OutboxOperation | null {
-  const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxSnapshot);
+  const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxServerSnapshot);
   return queue.operations.find((op) => op.targetId === targetId) ?? null;
 }
 
 /** 列表用：哪些 id 现在压在队列里，以及是排队还是失败。 */
 export function useQueuedMap(): ReadonlyMap<string, OutboxOperation["status"]> {
-  const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxSnapshot);
+  const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxServerSnapshot);
   return new Map(queue.operations.map((op) => [op.targetId, op.status]));
 }
 

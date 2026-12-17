@@ -86,6 +86,11 @@ describe("shareMetadata：openGraph / twitter 成对给出", () => {
     expect(SITE_TITLE).toContain("健身");
     expect(SITE_URL).not.toMatch(/\/$/);
   });
+
+  it("对外地址默认是新域名 https://www.exercise-journal.com（2026-12-17 域名切换）", () => {
+    if (process.env.NEXT_PUBLIC_SITE_URL) return; // 环境变量覆盖时由部署配置决定
+    expect(SITE_URL).toBe("https://www.exercise-journal.com");
+  });
 });
 
 describe("页面元信息：写了 openGraph 的页面必须带图", () => {

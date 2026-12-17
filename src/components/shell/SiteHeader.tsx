@@ -19,7 +19,7 @@ export function SiteHeader() {
         <Link href={ROUTES.home} className="tap flex items-baseline gap-2">
           <span className="text-[15px] font-black tracking-[0.16em]">EXERCISE</span>
           <span className="hidden border border-line px-1.5 py-0.5 font-mono text-[10px] tracking-widest text-muted sm:inline">
-            v0.1
+            v0.2
           </span>
         </Link>
 

@@ -48,6 +48,15 @@ export function getSyncStatus(): SyncStatus {
   return status;
 }
 
+/**
+ * 水合首帧用的固定快照：服务端渲染时同步引擎还没启动，状态恒为 IDLE。
+ * 若直接把 `getSyncStatus` 当服务端快照，客户端页面加载时可能已经在跑同步，
+ * 水合首帧读到非空状态 → 与服务端 HTML 不一致（React #418 一类）。M15-4 修复。
+ */
+export function getSyncStatusServerSnapshot(): SyncStatus {
+  return IDLE;
+}
+
 export function subscribeSyncStatus(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

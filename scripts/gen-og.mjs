@@ -120,7 +120,7 @@ function html(card) {
       <div class="stats">
         ${card.stats.map((s) => `<div class="stat"><b>${s}</b></div>`).join("")}
       </div>
-      <div class="url"><b>exercise-journal</b>.vercel.app</div>
+    <div class="url"><b>www.exercise-journal.com</b></div>
     </div>
   </div>
 </body></html>`;

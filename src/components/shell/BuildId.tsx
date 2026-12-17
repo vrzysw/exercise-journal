@@ -17,7 +17,7 @@ export function BuildId() {
 
   return (
     <span className="font-mono text-[11px]" data-build-id>
-      v0.1 · {mounted ? id : "…"}
+      v0.2 · {mounted ? id : "…"}
     </span>
   );
 }

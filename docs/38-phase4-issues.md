@@ -13,6 +13,7 @@
 | P2 | 2026-12-14 | 浅色系统主题下打开 `/promo`：整页发白（深色舞台没铺底，body 的浅底透上来、继承深字，统计块内文字几乎不可见）；e2e 因全局 `colorScheme: "dark"` 没发现，是重拍传播截图时暴露的 | 高（真实访客大半用浅色系统，门面页直接坏掉） | `promo.css` 用 `html:has([data-promo-page])` 在整页接管深色 token 并给 body 铺深底，`.promo-page` 自身显式 `background/color`；`promo.spec.ts` 补「浅色主题下仍是固定深色舞台」用例；重拍 02/07 | 🟢 已处理 |
 | P3 | 2026-12-14 | P2 修完重拍后，深底上 `text-ink` 的元素（副标题、次按钮、统计数字）仍是深字：查构建产物，`.text-ink` 实际是 `color:rgb(var(--text))`，promo token 里写的 `--ink` 根本没人用 | 高（同上，视觉直接坏） | promo 两个作用域的 token 改为 `--text: 242 239 232`，删掉无效 `--ink`；重建重拍确认深浅主题一致 | 🟢 已处理 |
 | P4 | 2026-12-14 | 390 宽页头溢出：最右侧「免责」按钮被裁掉一截（07/08 两张手机传播图暴露） | 中（手机上右上角入口被切，观感像坏掉） | `SiteHeader.tsx` 移动端 `px-4`、`gap-2`，`v0.1` 徽标 `hidden sm:inline`；重拍 07/08 完整显示，a11y/触控测试仍全绿 | 🟢 已处理 |
+| P5 | 2026-12-17 | `npm run verify` 并发跑 67 个单测文件时，`journal-seed-guard.test.ts` 的「只有计划时 ensureSeeded…」偶发 15025ms 超时（`testTimeout: 15000`），单跑 ~150ms 通过；前一日 `outbox-badge` 也报过同类 5s 超时 | 中（机器忙时误报红，干扰「全绿」判断） | 根因是动态 `import("@/data/repositories/journal.local")` 在 60+ 文件同时冷启动时编译排队，不是逻辑坏；`vitest.config.mts` 把 `testTimeout/hookTimeout` 放宽到 30s；重跑 verify 全绿 | 🟢 已处理 |
 
 > 四条均已修复并复验；无未决阻塞项。详细记录见 §3。
 
@@ -25,6 +26,8 @@
 | R3 | e2e 冒烟与 a11y 清单是硬约束 | 改首页文案/结构可能撞 `home-copy.test.ts`、`smoke.spec.ts`；新页需进 a11y PAGES 才受守护 | 改首页前先读 `tests/unit/home-copy.test.ts` 与 `tests/e2e/smoke.spec.ts`；新页同步加 a11y/触控检查 | 🟢 已按预案处理：`/promo` `/about` 进 a11y PAGES；首页在 `home-copy.test` 与 `smoke.spec` 约束内改版；新增 `promo.spec.ts`、`promo.test.ts` |
 | R4 | 域名（M13-1）暂缓，定制域名未买 | 推广链接仍用 `https://exercise-journal.vercel.app`；大陆可达性弱 | 先只做候选调研与比价，不付款、不迁 DNS；素材与二维码以当前域名生成，并留可替换位 | ⚪ 备查 |
 | R5 | 小红书发布方式未定（M16-3：A 浏览器自动化 / B 手动 / C 半自动） | 自动代发有平台风控风险 | M16-4 前由用户选；选题与成稿先行，不受阻塞 | ⚪ 备查 |
+| R6 | 小红书配图内的二维码可能被判「站外导流」限流 | 2026-12-17 域名生效后按验收补了收尾页二维码；小红书对图内二维码敏感 | 若笔记被限流/提示导流：`XHS_NO_QR=1 npm run shots:xhs` 重拍无码版（评论区 UTM 链接 + 图内 URL 文字仍在，仍满足「每篇带链接」） | ⚪ 备查 |
+| R7 | e2e 的两个已知抖动用例（CI 上偶发）：`muscle-atlas.spec.ts` 全键盘 Tab 循环、`muscle-atlas-3d.spec.ts` 模型加载失败重试 | CI `e2e` job 在 `3c7c602` 上 1 failed + 1 flaky（60s/45s 超时），本地 3 次全过；属 2 核 runner 上 WebGL/键盘长循环慢 | 见 docs/44 §3：不阻塞发布；后续把两条改成等待条件而非长循环，或给 3D 用例 `test.slow()` | ⚪ 备查 |
 
 ## 3. 问题记录模板（复制使用）
 

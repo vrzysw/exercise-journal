@@ -2,13 +2,13 @@
 
 > 先读懂身体，再动。给健身新手的「先查后练」工具：440 条知识条目、60 块肌肉 3D 图谱、免注册就能记的训练日志。
 
-**在线体验**：<https://exercise-journal.vercel.app> · 宣传介绍页 `/promo` · 这是什么 `/about`
+**在线体验**：<https://www.exercise-journal.com> · 宣传介绍页 `/promo` · 这是什么 `/about`（旧地址 `exercise-journal.vercel.app` 仍可访问）
 
 | 3D 肌肉图谱 | 记一笔 | 训练进度 |
 |---|---|---|
 | ![胸大肌 3D 定位](public/about/muscles.png) | ![记一笔](public/about/journal.png) | ![训练进度](public/about/progress.png) |
 
-**产品名口径（M12-6）**：产品名 `EXERCISE`，全称 `EXERCISE · 健身知识库`；`健身日志` 只作模块名（04 模块），不再当产品名；页面标题后缀统一 `· EXERCISE`；域名暂用 `exercise-journal.vercel.app`。命名表、传播素材与渠道文案见 [docs/39-press-kit.md](docs/39-press-kit.md)。
+**产品名口径（M12-6）**：产品名 `EXERCISE`，全称 `EXERCISE · 健身知识库`；`健身日志` 只作模块名（04 模块），不再当产品名；页面标题后缀统一 `· EXERCISE`；**对外域名 `https://www.exercise-journal.com`**（2026-12-17 起；旧 `exercise-journal.vercel.app` 保留）。命名表、传播素材与渠道文案见 [docs/39-press-kit.md](docs/39-press-kit.md)。
 
 ## 这是什么
 

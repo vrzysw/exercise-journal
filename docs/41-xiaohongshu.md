@@ -3,7 +3,7 @@
 > 所属：阶段四 · M16 自媒体宣发（小红书 · 自助推广）
 > 状态：M16-1 ✅ / M16-2 ✅（2026-12-15）；M16-3 账号人设、M16-4 发布、M16-5 归因、M16-6 复盘待用户账号与埋点。
 > 发布方式：**C 半自动**（2026-12-15 用户拍板）——本文件给出可直接复制的成稿与配图，用户在自己已登录的小红书里点发送。
-> 关联：[docs/34-phase4-plan.md](34-phase4-plan.md)（M16 验收与台账）· [docs/35-persona.md](35-persona.md)（定位 / 四条痛点 / 文案口径 / 禁用词）· [docs/39-press-kit.md](39-press-kit.md)（品牌口径与通用素材）· [docs/40-domain-candidates.md](40-domain-candidates.md)（域名候选；当前对外地址仍是 `exercise-journal.vercel.app`）。
+> 关联：[docs/34-phase4-plan.md](34-phase4-plan.md)（M16 验收与台账）· [docs/35-persona.md](35-persona.md)（定位 / 四条痛点 / 文案口径 / 禁用词）· [docs/39-press-kit.md](39-press-kit.md)（品牌口径与通用素材）· [docs/40-domain-candidates.md](40-domain-candidates.md)（域名候选；**2026-12-17 起对外地址 = `https://www.exercise-journal.com`**，旧 `exercise-journal.vercel.app` 仍可访问）。
 > 红线：不刷量、不编评价、不批量群发；不写站里没有的功能；不夸大、不编数据；「非医疗建议」永远在场。
 
 ---
@@ -14,7 +14,8 @@
 |---|---|---|
 | 配图脚本（唯一来源） | `scripts/shoot-xhs.mjs` | Playwright（`channel: msedge`）逐张 `setContent` 截图；不依赖 server；截图从 `public/about/*.png` 读取并内嵌 |
 | 配图 15 张（3:4 · 1080×1440） | `public/press/xhs/xhs-{01,02,03}-{1..5}-*.png` | 3 篇 × 5 张；见 §3 每篇的图片清单与顺序 |
-| 重跑 | `npm run shots:xhs`（等价 `node scripts/shoot-xhs.mjs`） | 改文案改脚本里的 `cards`；改配色改脚本顶部 `BASE_CSS` |
+| 二维码（M16-5） | 收尾页内嵌（`xhs-0N-5-end.png` 右下角，带 `utm_medium=qr`）· 通用入口 `public/press/qr-site.png` / `qr-promo.png` | `node scripts/gen-qr.mjs` 生成通用入口；收尾页二维码由 `scripts/shoot-xhs.mjs` 现场生成；`XHS_NO_QR=1 npm run shots:xhs` 可重拍无码版（平台若判导流时用） |
+| 重跑 | `npm run shots:xhs`（= `gen-qr` + `shoot-xhs`） | 改文案改脚本里的 `cards`；改配色改脚本顶部 `BASE_CSS` |
 | 截图来源 | `public/about/{muscles,journal,progress}.png` | 由 `npm run shots:about` 生成；页面改了要先重拍 about 再重拍 xhs，否则图里是旧页面 |
 | 短视频脚本（3 条 · 9:16 草稿） | 本文件 §2.4 | 分镜 + 字幕口播 + 时长 + 素材，全部复用现有 15 张图与页面录屏；不新增拍摄 |
 
@@ -55,7 +56,7 @@
 - **标题**（17 字）：`第一次进健身房，先认这 3 台器械`
 - **配图顺序**：`xhs-01-1-cover.png` → `xhs-01-2-lat-pulldown.png` → `xhs-01-3-leg-press.png` → `xhs-01-4-leg-curl.png` → `xhs-01-5-end.png`（首图用封面，3:4 全屏）
 - **评论区第一条（带 UTM）**：
-  `完整 40 台器械（免注册、手机可用）→ https://exercise-journal.vercel.app/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01`
+  `完整 40 台器械（免注册、手机可用）→ https://www.exercise-journal.com/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01`
 - **话题标签**：`#健身新手 #健身房器械 #新手健身 #力量训练 #先查后练`（5 个，正文末尾）
 
 **正文（复制从这里到标签）**：
@@ -90,7 +91,7 @@
 - **标题**（11 字）：`卧推之前，先看懂胸大肌`
 - **配图顺序**：`xhs-02-1-cover.png` → `xhs-02-2-page.png` → `xhs-02-3-anatomy.png` → `xhs-02-4-actions.png` → `xhs-02-5-end.png`
 - **评论区第一条（带 UTM）**：
-  `胸大肌详情页（3D 定位 + 起止点 + 关联动作，免注册）→ https://exercise-journal.vercel.app/muscles/pectoralis-major?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-02`
+  `胸大肌详情页（3D 定位 + 起止点 + 关联动作，免注册）→ https://www.exercise-journal.com/muscles/pectoralis-major?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-02`
 - **话题标签**：`#胸大肌 #卧推 #健身解剖 #新手健身 #健身知识 #先查后练`（6 个）
 
 **正文（复制从这里到标签）**：
@@ -122,7 +123,7 @@
 - **标题**（15 字）：`练完就忘？3 步记下今天这一笔`
 - **配图顺序**：`xhs-03-1-cover.png` → `xhs-03-2-journal-page.png` → `xhs-03-3-volume.png` → `xhs-03-4-progress-page.png` → `xhs-03-5-end.png`
 - **评论区第一条（带 UTM）**：
-  `免注册记第一笔（打开就能用，手机可用）→ https://exercise-journal.vercel.app/journal/new?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-03`
+  `免注册记第一笔（打开就能用，手机可用）→ https://www.exercise-journal.com/journal/new?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-03`
 - **话题标签**：`#健身记录 #训练日志 #健身打卡 #新手健身 #力量训练 #先查后练`（6 个）
 
 **正文（复制从这里到标签）**：
@@ -239,13 +240,13 @@
 
 | 笔记 | 落地页 | 完整链接（评论区） | campaign |
 |---|---|---|---|
-| xhs-01 | `/equipment` | `https://exercise-journal.vercel.app/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01` | `xhs-01` |
-| xhs-02 | `/muscles/pectoralis-major` | `https://exercise-journal.vercel.app/muscles/pectoralis-major?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-02` | `xhs-02` |
-| xhs-03 | `/journal/new` | `https://exercise-journal.vercel.app/journal/new?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-03` | `xhs-03` |
+| xhs-01 | `/equipment` | `https://www.exercise-journal.com/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01` | `xhs-01` |
+| xhs-02 | `/muscles/pectoralis-major` | `https://www.exercise-journal.com/muscles/pectoralis-major?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-02` | `xhs-02` |
+| xhs-03 | `/journal/new` | `https://www.exercise-journal.com/journal/new?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-03` | `xhs-03` |
 
 - M15-1 埋点尚未接入：**现在**的归因口径 = 笔记数据（阅读/点赞/收藏/评论/主页访问）+ 用户自己报的反馈；**埋点接入后**按 `utm_source=xiaohongshu` 与 `utm_campaign=xhs-0N` 回答「哪条笔记带来多少访问、多少人试记一笔」（落地页 `/equipment`、`/muscles/...`、`/journal/new` 的访问与试记事件）。
 - UTM 不改变页面行为；`utm_*` 参数仅用于统计，落地页正常展示。
-- 二维码：本次**未做**（验收「每篇带 1 个站内链接或二维码」已由评论区链接 + 图内 URL 满足）；等域名拍板、`docs/40` 的地址定稿后再由 `scripts/` 补一张统一二维码图，避免现在印上 `vercel.app` 后换域名又要重拍 15 张图。
+- **二维码（2026-12-17 域名生效后已补，M16-5）**：三篇收尾页（`xhs-0N-5-end.png`）右下角各有一个二维码，指向该篇落地页并带 `utm_source=xiaohongshu&utm_medium=qr&utm_campaign=xhs-0N`（扫码归因与评论区链接合并统计）；通用入口图 `public/press/qr-site.png`（首页）与 `qr-promo.png`（/promo）供海报/朋友圈用（`npm run shots:qr`）。**合规提示**：小红书对图片内二维码/站外导流较敏感；若笔记被提示限流或判导流，用 `XHS_NO_QR=1 npm run shots:xhs` 重拍无码版，只保留评论区链接与图内 URL 文字（两者仍满足「每篇带链接」验收）。
 
 ---
 
@@ -254,7 +255,7 @@
 - **昵称建议**：`EXERCISE 先查后练`（若被占用用 `EXERCISE·先查后练` 或 `先查后练 EXERCISE`）。
 - **主页简介**（约 68 字）：
   > 给健身新手的「先查后练」工具：查清每台器械、每个动作练哪，再把今天练了什么记下来。查得清、记得下、看得见。免注册。
-- **头像**：`public/press/xhs/avatar-1000.png`（1000×1000，深色底 `#0b0b0c` + 橙方块 + `EXERCISE` 字标 + 「先查后练 · 健身知识库」；由 `node scripts/shoot-xhs.mjs` 与 15 张配图一起生成，内容在圆形裁切安全区内）。**背景图**：直接用 `public/press/xhs/xhs-01-1-cover.png`（1080×1440，正好 3:4；也可用 `public/press/screenshots/01-home-1440.png` 裁）。
+- **头像**：`public/press/xhs/avatar-1000.png`（1000×1000，深色底 `#0b0b0c` + 橙方块 + `EXERCISE` 字标 + 「先查后练 · 健身知识库」；由 `node scripts/shoot-xhs.mjs` 与 15 张配图一起生成，内容在圆形裁切安全区内）。**背景图**：直接用 `public/press/xhs/xhs-01-1-cover.png`（1080×1440，正好 3:4；**2026-12-17 已换成新域名版**，旧图里的 `exercise-journal.vercel.app` 已被替换；也可用 `public/press/screenshots/01-home-1440.png` 裁）。
 - **登录方式**：用户在自己已登录的浏览器里操作（C 半自动），或用户扫码登录后本鱼只准备草稿；**不接第三方代发**。
 - **账号边界**：不露个人身份、不冒充教练/医生/机构；不写虚构经历；对外只用「先查后练」工具号口吻（不出现个人昵称/学校/公司）。
 
@@ -262,15 +263,16 @@
 
 ## 6. 待用户参与 / 下一步
 
-> 可照做的逐步清单见 [docs/43-user-checklist.md](43-user-checklist.md)（买域名 → DNS/Vercel → 主页设置 → 发布与回填）。
+> 可照做的逐步清单见 [docs/43-user-checklist.md](43-user-checklist.md)（**域名/DNS/Supabase 已由本鱼接好**；剩下：设主页 → 发 3 条 → 回填台账）。
 
-1. **买域名（用户）**：已拍板只买 `exercise-journal.com`；下单/续费/隐私保护见 [docs/40-domain-candidates.md](40-domain-candidates.md) §5；买好并接好 DNS 后本鱼改站点 URL、重拍含域名的截图与配图、补二维码。
+1. **域名（已完成）**：用户已买 `exercise-journal.com` 并配好 DNS；Vercel 已验证 `www.exercise-journal.com`（Production）+ 根域 308 → www，HTTPS 生效；本鱼已把 `SITE_URL` 默认值切到 `https://www.exercise-journal.com`、Supabase Auth 的 Site URL / Redirect URLs 加新域（旧 vercel.app 保留兼容）、重拍 15 张配图 + 头像 + 6 张分享卡 + about/press 截图，并补上二维码；旧 `exercise-journal.vercel.app` 双域并存。详见 [docs/40-domain-candidates.md](40-domain-candidates.md) §4。
 2. **推小红书账号 + 发布（用户）**：账号由用户推给本鱼；按 §5 设好主页简介/头像/背景；节奏放慢、由用户定时机，一条一条点发送（C 半自动），发完把链接/数据回填 §4.1 台账。
-3. 本鱼接着做（不依赖用户）：**M15-1 埋点**（第一方、不引第三方脚本；让 UTM 归因能闭环）+ **浅色主题全站 a11y 扫描**（并入 M15-5）；随后把 `docs/34` 台账里 M16-3/4/5/6 的状态随发布进度更新。
-4. **二维码**：等域名下来后由 `scripts/` 统一生成并重拍 15 张图（连同 og/about/press）。
+3. 本鱼已做（不依赖用户）：M15-1 埋点（`/api/track` → Supabase，零外链）、浅色主题全站 a11y 扫描（并入 M15-5）、二维码与含新域名的全部素材重拍；接着做 M15-2 SLO / M15-3 发布回滚 / M15-4 备份恢复 / M15-6 文档交接（见 [docs/37-slo.md](37-slo.md)、[docs/44-ops-handover.md](44-ops-handover.md)），并把 `docs/34` 台账里 M16-3/4/5/6 的状态随发布进度更新。
+4. **二维码（已完成）**：收尾页二维码 + 通用入口二维码均已生成；发笔记前看 §4.2 的合规提示（可无码重拍）。
 
 ### 变更记录
 
 - 2026-12-15：新建本文档（M16-1 10 选题 + M16-2 3 篇成稿 + 核对表 + 发布/归因草案）；新建 `scripts/shoot-xhs.mjs` 并生成 15 张 3:4 配图到 `public/press/xhs/`；`package.json` 增 `shots:xhs`；删除临时脚本 `scripts/_tmp-dump.mjs`。
 - 2026-12-15（上午，用户拍板）：域名只买 `exercise-journal.com`（用户下单）；账号由用户推给本鱼；**发布节奏放慢**（§4.1 改「待用户定」，不设 D1/D3/D5）；二维码等域名下来再做；M15-1 埋点与浅色 a11y 由本鱼先做。
 - 2026-12-16：`scripts/shoot-xhs.mjs` 增出账号头像 `public/press/xhs/avatar-1000.png`；`tests/unit/xhs.test.ts` 增头像断言（存在 / 1000×1000 / ≥20KB / 文档有路径）。
+- 2026-12-17（域名生效后）：全文 UTM/示例链接切到 `https://www.exercise-journal.com`；重拍 15 张配图（含新域名 URL）与 about 截图；收尾页右下角补二维码（`utm_medium=qr`，`XHS_NO_QR=1` 可关）；新增通用入口二维码 `public/press/qr-site.png` / `qr-promo.png` 与 `scripts/gen-qr.mjs`（`npm run shots:qr`）；`tests/unit/xhs.test.ts` 增二维码与「不得残留 vercel.app」断言。

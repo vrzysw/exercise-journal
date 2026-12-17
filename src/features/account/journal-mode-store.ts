@@ -45,6 +45,20 @@ export function getJournalModeState(): JournalModeState {
   return state;
 }
 
+/**
+ * SSR / 水合首帧用的固定快照（M15-4 尾：`/journal/data` 的 React #418 修复）。
+ *
+ * 为什么不能用 `getJournalModeState` 当服务端快照：模块级 `state` 在客户端是共享的，
+ * 页面刚加载时页头的 `AccountMenu` 会先跑 effect 触发 `initJournalMode()`；等流式渲染的
+ * 正文水合时 `state` 可能已经变成 `ready:true, mode:"remote"`，而服务端 HTML 是
+ * `ready:false, mode:"local"` 渲染的——于是 `MigrateToCloud` 从 null 变成一块面板、
+ * 「删除我的全部记录」的说明从本机模式文案变成云端模式文案，触发 React #418 文本不匹配。
+ * 服务端快照必须永远返回初始值；React 会在水合后自动比对客户端快照并重新渲染。
+ */
+export function getJournalModeServerSnapshot(): JournalModeState {
+  return INITIAL;
+}
+
 export function subscribeJournalMode(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -191,7 +205,7 @@ export function useJournalMode(): JournalModeState & {
   signOut: typeof signOutJournalMode;
   migrate: typeof migrateLocalJournal;
 } {
-  const snapshot = useSyncExternalStore(subscribeJournalMode, getJournalModeState, getJournalModeState);
+  const snapshot = useSyncExternalStore(subscribeJournalMode, getJournalModeState, getJournalModeServerSnapshot);
   return {
     ...snapshot,
     isRemote: snapshot.mode === "remote" || isRemoteJournal(),

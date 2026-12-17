@@ -6,12 +6,19 @@ import Link from "next/link";
 import {
   discardQueuedOperation,
   getOutboxSnapshot,
+  getOutboxServerSnapshot,
   retryQueuedOperation,
   subscribeOutboxState,
 } from "@/data/sync/outbox-runner";
 import { describeQueuedFailure } from "@/data/sync/failure-copy";
 import { MAX_FAILED_WARN } from "@/data/sync/outbox-limits";
-import { getSyncStatus, retryFailed, subscribeSyncStatus, syncNow } from "@/data/sync/sync-engine";
+import {
+  getSyncStatus,
+  getSyncStatusServerSnapshot,
+  retryFailed,
+  subscribeSyncStatus,
+  syncNow,
+} from "@/data/sync/sync-engine";
 import { ROUTES } from "@/lib/routes";
 
 import type { OutboxOperation } from "@/data/sync/outbox";
@@ -108,8 +115,8 @@ function targetLabel(op: OutboxOperation): string | null {
 }
 
 export function OutboxPanel() {
-  const status = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
-  const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxSnapshot);
+  const status = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatusServerSnapshot);
+  const queue = useSyncExternalStore(subscribeOutboxState, getOutboxSnapshot, getOutboxServerSnapshot);
   const [busy, setBusy] = useState(false);
   /** 哪一条正在等第二次点击（丢弃要两击）。null = 没有。 */
   const [armed, setArmed] = useState<string | null>(null);

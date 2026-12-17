@@ -128,6 +128,15 @@ export function getOutboxSnapshot(): OutboxState {
   return state;
 }
 
+/**
+ * 水合首帧用的固定快照：服务端没有 localStorage，队列恒为空。
+ * 若把 `getOutboxSnapshot` 直接当服务端快照，带待同步队列的页面刷新时
+ * 客户端首帧会多出队列面板 → 与服务端 HTML 不一致。M15-4 修复。
+ */
+export function getOutboxServerSnapshot(): OutboxState {
+  return EMPTY_OUTBOX;
+}
+
 /** 订阅队列的完整状态（失败箱要逐条列出，光有计数不够）。 */
 export function subscribeOutboxState(listener: () => void): () => void {
   return subscribeOutboxCount(listener);

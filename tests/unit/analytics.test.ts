@@ -146,7 +146,7 @@ describe("事件负载组装", () => {
 
 describe("发不发：shouldTrack 开关", () => {
   it("正式域名默认发；localhost/127.0.0.1 默认不发，forceOn 才发", () => {
-    expect(shouldTrack({ hostname: "exercise-journal.vercel.app" })).toBe(true);
+    expect(shouldTrack({ hostname: "www.exercise-journal.com" })).toBe(true);
     expect(shouldTrack({ hostname: "exercise-journal.com" })).toBe(true);
     expect(shouldTrack({ hostname: "localhost" })).toBe(false);
     expect(shouldTrack({ hostname: "127.0.0.1" })).toBe(false);
@@ -155,10 +155,10 @@ describe("发不发：shouldTrack 开关", () => {
   });
 
   it("DNT 生效；预览部署不发", () => {
-    expect(shouldTrack({ hostname: "exercise-journal.vercel.app", doNotTrack: "1" })).toBe(false);
-    expect(shouldTrack({ hostname: "exercise-journal.vercel.app", doNotTrack: "yes" })).toBe(false);
-    expect(shouldTrack({ hostname: "exercise-journal.vercel.app", doNotTrack: "0" })).toBe(true);
-    expect(shouldTrack({ hostname: "exercise-journal.vercel.app", preview: true })).toBe(false);
+    expect(shouldTrack({ hostname: "www.exercise-journal.com", doNotTrack: "1" })).toBe(false);
+    expect(shouldTrack({ hostname: "www.exercise-journal.com", doNotTrack: "yes" })).toBe(false);
+    expect(shouldTrack({ hostname: "www.exercise-journal.com", doNotTrack: "0" })).toBe(true);
+    expect(shouldTrack({ hostname: "www.exercise-journal.com", preview: true })).toBe(false);
     expect(shouldTrack({ hostname: "localhost", forceOn: true, preview: true })).toBe(false);
   });
 });

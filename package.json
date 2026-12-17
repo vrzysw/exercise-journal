@@ -1,6 +1,6 @@
 {
   "name": "exercise",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -21,7 +21,8 @@
     "shots": "node scripts/shoot.mjs",
     "shots:about": "node scripts/shoot-about.mjs",
     "shots:press": "node scripts/shoot-press.mjs",
-    "shots:xhs": "node scripts/shoot-xhs.mjs",
+    "shots:qr": "node scripts/gen-qr.mjs",
+    "shots:xhs": "node scripts/gen-qr.mjs && node scripts/shoot-xhs.mjs",
     "auth:state": "node scripts/save-auth-state.mjs",
     "verify": "npm run lint && npm run typecheck && npm run check:data && npm run test",
     "icons": "node scripts/gen-icons.mjs",
@@ -53,6 +54,7 @@
     "eslint-config-next": "^15.5.29",
     "postcss": "^8.4.49",
     "puppeteer-core": "^23.11.1",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.74.0",
