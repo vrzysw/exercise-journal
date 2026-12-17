@@ -52,23 +52,29 @@ test.describe("宣传介绍页 /promo（M12-7 / M12-8）", () => {
     await expect(equipmentPanel.locator('a[href="/equipment/lat-pulldown"]')).toHaveCount(1);
   });
 
-  test("浅色系统主题下仍是固定深色舞台：整页深底浅字，不出现白条接黑舞台", async ({ page }) => {
-    // e2e 默认跑在 dark 下；这里显式切到 light，守住「/promo 不随站点主题变白」。
+  test("浅色主题下宣传页跟着变浅：暖纸底深字，舞台与全站同 token", async ({ page }) => {
+    // 2026-12-17：/promo 不再固定深色，切到 light 时舞台跟着换成暖纸底。
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/promo", { waitUntil: "networkidle" });
 
-    // 站点自身主题确实切到了浅色（token 层），而 /promo 在 html 上接管为深色舞台
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe("rgb(8, 7, 6)");
+    const htmlBg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    expect(htmlBg).toBe("rgb(247, 244, 238)");
+    const stageBg = await page
+      .locator("[data-promo-page]")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(stageBg).toBe("rgb(247, 244, 238)");
     const h1Color = await page
       .getByRole("heading", { level: 1 })
       .evaluate((el) => getComputedStyle(el).color);
-    expect(h1Color).toBe("rgb(242, 239, 232)");
-    // 首页/关于页仍是浅色主题（只有 /promo 接管）
-    await page.goto("/about", { waitUntil: "networkidle" });
-    const aboutBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(aboutBg).toBe("rgb(250, 250, 248)");
+    expect(h1Color).toBe("rgb(23, 19, 15)");
+
+    // 切回深色：同一张舞台回到暖黑（8 7 6）
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/promo", { waitUntil: "networkidle" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkBg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    expect(darkBg).toBe("rgb(8, 7, 6)");
   });
 
   test("算容量：拖滑杆实时重算，CTA 指向真实录入页", async ({ page }) => {

@@ -6,7 +6,7 @@ import { ROUTES } from "@/lib/routes";
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex w-full max-w-page flex-col gap-3 px-5 py-8 md:flex-row md:items-center md:justify-between">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-3 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
         <p className="max-w-2xl text-[12px] leading-relaxed text-muted">
           <span className="mr-2 border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink">
             非医疗建议

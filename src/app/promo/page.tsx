@@ -217,7 +217,7 @@ export default async function PromoPage() {
           <div className="promo-glow promo-glow--b" aria-hidden="true" />
           <div className="promo-orb" aria-hidden="true" />
 
-          <div className="relative mx-auto w-full max-w-[1080px] px-5 pb-16 pt-10 md:px-10 md:pb-24 md:pt-16">
+          <div className="relative mx-auto w-full max-w-[1200px] px-5 pb-16 pt-10 md:px-10 md:pb-24 md:pt-16">
             <div className="promo-watermark hidden select-none md:block" aria-hidden="true">
               EXERCISE
             </div>
@@ -281,7 +281,7 @@ export default async function PromoPage() {
                 [`${exercises.length}`, "个训练动作", "模式 × 平面"],
                 ["0", "登录门槛", "免注册直接记"],
               ].map(([value, label, hint]) => (
-                <div key={label} className="bg-[#0b0a09] px-4 py-4">
+                <div key={label} className="bg-[rgb(var(--card))] px-4 py-4">
                   <dt className="font-mono text-[26px] font-black leading-none text-ink">
                     {value}
                   </dt>
@@ -308,7 +308,7 @@ export default async function PromoPage() {
 
         {/* ── 跑马灯：纯装饰，读屏跳过 ── */}
         <div
-          className="promo-ticker overflow-hidden border-y border-line bg-[#0b0a09] py-3.5"
+          className="promo-ticker overflow-hidden border-y border-line bg-[rgb(var(--card))] py-3.5"
           aria-hidden="true"
         >
           <div className="promo-marquee">
@@ -331,7 +331,7 @@ export default async function PromoPage() {
         <section
           id="why"
           aria-labelledby="promo-why-title"
-          className="mx-auto w-full max-w-[1080px] px-5 py-16 md:px-10 md:py-24"
+          className="mx-auto w-full max-w-[1200px] px-5 py-16 md:px-10 md:py-24"
         >
           <div className="flex flex-wrap items-end justify-between gap-4" data-reveal>
             <div>
@@ -359,7 +359,7 @@ export default async function PromoPage() {
                 key={point.no}
                 data-reveal
                 style={{ "--reveal-delay": `${i * 90}ms` } as CSSProperties}
-                className="group flex flex-col gap-3 bg-[#0b0a09] p-6 transition-colors duration-300 hover:bg-surface md:p-8"
+                className="group flex flex-col gap-3 bg-[rgb(var(--card))] p-6 transition-colors duration-300 hover:bg-surface md:p-8"
               >
                 <div className="flex items-start justify-between gap-4">
                   <span className="font-mono text-[34px] font-black leading-none text-line-strong transition-colors duration-300 group-hover:text-accent">
@@ -397,7 +397,7 @@ export default async function PromoPage() {
           aria-labelledby="promo-flow-title"
           className="border-y border-line bg-surface/30"
         >
-          <div className="mx-auto w-full max-w-[1080px] px-5 py-16 md:px-10 md:py-24">
+          <div className="mx-auto w-full max-w-[1200px] px-5 py-16 md:px-10 md:py-24">
             <div className="max-w-2xl" data-reveal>
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-accent">
                 02 / Look it up
@@ -422,7 +422,7 @@ export default async function PromoPage() {
               ) : (
                 <ul className="grid gap-px bg-line md:grid-cols-3">
                   {flowTabs.map((tab) => (
-                    <li key={tab.id} className="bg-[#0b0a09] p-6">
+                    <li key={tab.id} className="bg-[rgb(var(--card))] p-6">
                       <h3 className="text-[20px] font-black">{tab.exampleName}</h3>
                       <p className="mt-2 text-[13px] leading-relaxed text-muted">{tab.desc}</p>
                       <Link
@@ -443,7 +443,7 @@ export default async function PromoPage() {
         <section
           id="volume"
           aria-labelledby="promo-volume-title"
-          className="mx-auto w-full max-w-[1080px] px-5 py-16 md:px-10 md:py-24"
+          className="mx-auto w-full max-w-[1200px] px-5 py-16 md:px-10 md:py-24"
         >
           <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:items-center">
             <div data-reveal>
@@ -501,7 +501,7 @@ export default async function PromoPage() {
           aria-labelledby="promo-trial-title"
           className="border-y border-line bg-surface/30"
         >
-          <div className="mx-auto w-full max-w-[1080px] px-5 py-16 md:px-10 md:py-24">
+          <div className="mx-auto w-full max-w-[1200px] px-5 py-16 md:px-10 md:py-24">
             <div className="max-w-2xl" data-reveal>
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-accent">
                 04 / Try it
@@ -526,7 +526,7 @@ export default async function PromoPage() {
                   key={step.no}
                   data-reveal
                   style={{ "--reveal-delay": `${i * 90}ms` } as CSSProperties}
-                  className="flex flex-col bg-[#0b0a09] p-6 md:p-8"
+                  className="flex flex-col bg-[rgb(var(--card))] p-6 md:p-8"
                 >
                   <span className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-accent">
                     STEP {step.no}
@@ -545,7 +545,7 @@ export default async function PromoPage() {
             </ol>
 
             <div
-              className="mt-8 flex flex-wrap items-center gap-4 border border-line bg-[#0b0a09] p-5 md:px-7"
+              className="mt-8 flex flex-wrap items-center gap-4 border border-line bg-[rgb(var(--card))] p-5 md:px-7"
               data-reveal
             >
               <p className="text-[13px] leading-relaxed text-muted">
@@ -566,7 +566,7 @@ export default async function PromoPage() {
         <section
           id="truth"
           aria-labelledby="promo-truth-title"
-          className="mx-auto w-full max-w-[1080px] px-5 py-16 md:px-10 md:py-24"
+          className="mx-auto w-full max-w-[1200px] px-5 py-16 md:px-10 md:py-24"
         >
           <div className="flex flex-wrap items-end justify-between gap-4" data-reveal>
             <div>
@@ -594,7 +594,7 @@ export default async function PromoPage() {
                 key={item.label}
                 data-reveal
                 style={{ "--reveal-delay": `${(i % 3) * 80}ms` } as CSSProperties}
-                className="flex flex-col bg-[#0b0a09] p-6 md:p-7"
+                className="flex flex-col bg-[rgb(var(--card))] p-6 md:p-7"
               >
                 <dt className="font-mono text-[clamp(34px,4.4vw,52px)] font-black leading-none text-ink">
                   {item.value}
@@ -632,7 +632,7 @@ export default async function PromoPage() {
         <section aria-labelledby="promo-end-title" className="relative overflow-hidden border-t border-line">
           <div className="promo-grid" aria-hidden="true" />
           <div className="promo-glow promo-glow--a" aria-hidden="true" />
-          <div className="relative mx-auto w-full max-w-[1080px] px-5 py-16 text-center md:px-10 md:py-24">
+          <div className="relative mx-auto w-full max-w-[1200px] px-5 py-16 text-center md:px-10 md:py-24">
             <p
               className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-accent"
               data-reveal

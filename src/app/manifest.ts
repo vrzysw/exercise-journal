@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
  * PWA 清单（M4-1，screenshots/shortcuts 由 docs/17 #8 #9 于 2026-12-01 补上）。
  *
  * 三个数值刻意写死，因为它们在别处有对应物，改一处必须改另一处：
- * - `background_color` / `theme_color` = `globals.css` 里的 `--bg`（11 11 12 → #0B0B0C）；
+ * - `background_color` / `theme_color` = `globals.css` 里的 `--bg`（8 7 6 → #080706）；
  * - `icons` 指向 `public/icons/`，由 `npm run icons` 从 `src/app/icon.svg` 现导（同一份图案，不允许两套）。
  *
  * `screenshots` 是**真截图**（`.cache/shots-manifest.mjs` 用 msedge 拍的 390×844 与 1280×800，
@@ -24,8 +24,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0B0B0C",
-    theme_color: "#0B0B0C",
+    background_color: "#080706",
+    theme_color: "#080706",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

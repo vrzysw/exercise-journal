@@ -97,8 +97,8 @@ describe("src/app/manifest.ts", () => {
     expect(manifestSource).toContain('start_url: "/"');
   });
 
-  it("背景色与主题色跟 globals.css 的 --bg 对齐（#0B0B0C）", () => {
-    const occurrences = manifestSource.match(/"#0B0B0C"/g) ?? [];
+  it("背景色与主题色跟 globals.css 的 --bg 对齐（#080706）", () => {
+    const occurrences = manifestSource.match(/"#080706"/g) ?? [];
     expect(occurrences.length).toBeGreaterThanOrEqual(2);
   });
 

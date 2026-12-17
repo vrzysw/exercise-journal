@@ -30,7 +30,7 @@ const config: Config = {
         label: ["11px", { lineHeight: "1", letterSpacing: "0.14em" }],
       },
       maxWidth: {
-        page: "1180px",
+        page: "1360px",
       },
     },
   },

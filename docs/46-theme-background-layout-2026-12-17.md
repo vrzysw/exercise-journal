@@ -1,0 +1,49 @@
+# 主题背景统一与桌面版式加宽（2026-12-17）
+
+用户 4 条要求对应的改动记录。
+
+## 1. 介绍页（`/promo`）补上浅色主题
+
+- 以前怎么回事：`src/app/promo/promo.css` 用 `html:has([data-promo-page])` 和 `.promo-page` 把 token 硬写成深色，`html[data-theme="light"]` 被覆盖，所以切换按钮点了也只有属性变、画面不变。
+- 现在：删掉那两段强制深色；`/promo` 跟随站点 `:root`（深）与 `[data-theme="light"]`（浅）token，舞台只保留 `background: rgb(var(--bg)); color: rgb(var(--text))`。
+- 浅色舞台微调（`promo.css` 末尾）：装订线辉光改用 `--glow-a/--glow-b` 的暖橙/暖黄、光弧与描边水印降低不透明度、标题光晕减弱。
+- 硬编码的 `bg-[#0b0a09]` 卡片底改为 `bg-[rgb(var(--card))]`（`src/app/promo/page.tsx`，共 7 处），由 token 给值：深色 `11 10 9`、浅色纯白。
+
+## 2. 深色「暖黑舞台」推广到全站
+
+- `globals.css` 的 `:root` 深色 token 改为宣传页那套：`bg 8 7 6`、`surface 18 16 14`、`surface-2 27 24 20`、`line 50 45 38`、`line-strong 82 73 62`、`text 242 239 232`、`muted 168 160 148`、`accent 255 90 31`。
+- 新建全站固定背景层 `.site-bg`（`src/app/layout.tsx` 里 body 第一个子元素）：顶部细网格（56px、顶部浓往淡出、36s 平移）+ 右上/左下两团暖橙辉光（9s 呼吸）。纯 CSS，不拦截事件，`z-index: -1`；`html` 铺底色、`body` 透明让该层露出。
+- `/promo` 自带同款舞台，`html:has([data-promo-page]) .site-bg { display: none }` 避免叠加。
+- `prefers-reduced-motion` 由 `globals.css` 既有全局规则把动画时长压到 0.01ms，不影响内容可见性。
+
+## 3. 浅色主题的新背景
+
+- 浅色 token 改为暖纸系：`bg 247 244 238`、`surface 255 255 255`、`surface-2 243 239 231`、`line 224 217 205`、`line-strong 180 169 152`、`text 23 19 15`、`muted 107 97 84`、`accent 179 58 12`；新增 `card 255 255 255`、`glow-a 255 138 76`、`glow-b 255 190 120`。
+- 全站背景层在浅色下用淡橙（右上）与暖黄（左下）晕染；网格线改用 `--line / 0.75`，比深色略实，像暖纸网格。
+- 对比度：text/muted/accent 在底色上的对比度保持 AA 以上；`a11y.spec.ts` 与 `contrast.spec.ts` 31 条全过。
+
+## 4. 桌面端减少两边留白（不影响手机）
+
+- `tailwind.config.ts`：`maxWidth.page` `1180px → 1360px`。
+- `src/app/layout.tsx` `<main>` 内边距：`px-5` 增加 `sm:px-8 lg:px-10`。
+- `SiteHeader`、`SiteFooter` 同步 `sm:px-8 lg:px-10`，保证页头/内容/页脚左边线对齐。
+- `/promo` 内部容器 `max-w-[1080px] → max-w-[1200px]`（6 处）。
+- 手机端（<640px）宽度与内边距不变：390px 宽下首页、肌肉页 `scrollWidth - clientWidth = 0`，无横向滚动。
+
+## 配套改动
+
+- `src/app/manifest.ts`、`src/app/layout.tsx` 的 `themeColor`：`#0B0B0C → #080706`（与新 `--bg` 对齐）。
+- 测试同步：`tests/unit/pwa.test.ts`、`tests/e2e/pwa.spec.ts` 的期望色改为 `#080706`；`tests/e2e/promo.spec.ts` 的「浅色仍固定深色舞台」用例改为「浅色主题下宣传页跟着变浅」，断言浅色底 `rgb(247, 244, 238)`、浅色字 `rgb(23, 19, 15)`，并验证切回深色后是 `rgb(8, 7, 6)`。
+
+## 验证
+
+- `npm run verify`：typecheck / lint / 单测全绿。
+- `npm run build`：通过。
+- 定向 e2e：`promo.spec.ts` + `theme.spec.ts` + `pwa.spec.ts` 16 passed；`a11y.spec.ts` + `contrast.spec.ts` 31 passed。
+- 截图核对（本地 3100，桌面 1440×1000 / 手机 390×844）：`/`、`/promo`、`/muscles`、`/nutrition`、`/journal` 深浅两套背景；首页/肌肉/营养/日志均出现在新宽度下。
+
+## 没动的
+
+- `/login` 页面自身 `max-w-[720px]` 的登录卡片宽度不变（表单太宽反而难填）。
+- 3D 肌肉缩略图（白底 JPG）在深色卡片上仍是白底小图，不在本次四条范围内。
+- 没有重新跑全量 e2e（只跑了主题/宣传/PWA/无障碍/对比度相关 47 条）。

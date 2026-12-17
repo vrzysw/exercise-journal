@@ -18,8 +18,8 @@ test("清单：名字、独立窗口、图标三种尺寸都在", async ({ reque
   expect(manifest.short_name).toBe("EXERCISE");
   expect(manifest.start_url).toBe("/");
   expect(manifest.display).toBe("standalone");
-  expect(manifest.background_color.toLowerCase()).toBe("#0b0b0c");
-  expect(manifest.theme_color.toLowerCase()).toBe("#0b0b0c");
+  expect(manifest.background_color.toLowerCase()).toBe("#080706");
+  expect(manifest.theme_color.toLowerCase()).toBe("#080706");
 
   const sizes = manifest.icons.map((icon: { sizes: string }) => icon.sizes);
   expect(sizes).toContain("192x192");

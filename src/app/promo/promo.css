@@ -4,46 +4,37 @@
    减弱动效时关闭动画、滚动淡入直接可见，内容不会因为动效被藏起来。
 ------------------------------------------------------------------ */
 
-/* 宣传页是一块固定的深色舞台：不随站点浅色/深色主题切换。
-   1) 整页深色：/promo 下 html 上直接接管 token，让页头/页脚也一起深色，
-      避免浅色主题下出现「白条 + 黑舞台」的割裂。`:has()` 只在 /promo 生效。
-   2) 舞台自身：.promo-page 显式铺深底 + 设文字色，不能只改 token——
-      否则浅色主题下会透出 body 的浅底，继承色也还是深色（M12-7 真实踩过）。
-   3) 文字 token 叫 `--text`（Tailwind 的 `text-ink` 类映射到 var(--text)），
-      不是 `--ink`；只写 `--ink` 的话 text-ink 元素会继续沿用站点浅色主题的深字。 */
-html:has([data-promo-page]) {
-  --bg: 8 7 6;
-  --surface: 18 16 14;
-  --surface-2: 27 24 20;
-  --line: 50 45 38;
-  --line-strong: 82 73 62;
-  --text: 242 239 232;
-  --muted: 168 160 148;
-  --accent: 255 90 31;
-  --accent-ink: 11 11 12;
-  color-scheme: dark;
-  background: rgb(var(--bg));
-}
-
-html:has([data-promo-page]) body {
-  background: rgb(var(--bg));
-  color: rgb(var(--text));
-}
-
+/* 宣传页舞台（2026-12-17 改）：/promo 不再是「固定深色」，而是跟随站点主题。
+   1) 深色：站点 :root 就是这套暖黑舞台（bg 8 7 6 / surface 18 16 14 / 橙 255 90 31），
+      所以页头、页脚、正文全站同一套色，不再需要 html:has() 接管 token。
+   2) 浅色：沿用 [data-theme="light"] 的暖纸 token；舞台形状不变，只把辉光/光弧/描边水印
+      调柔和一点（见下方 html[data-theme="light"] 段），避免浅色下发灰或刺眼。
+   3) 舞台自身只铺底色与文字色，颜色全部来自 token。 */
 .promo-page {
-  --bg: 8 7 6;
-  --surface: 18 16 14;
-  --surface-2: 27 24 20;
-  --line: 50 45 38;
-  --line-strong: 82 73 62;
-  --text: 242 239 232;
-  --muted: 168 160 148;
-  --accent: 255 90 31;
-  --accent-ink: 11 11 12;
-  color-scheme: dark;
   isolation: isolate;
   background: rgb(var(--bg));
   color: rgb(var(--text));
+}
+
+html[data-theme="light"] .promo-glow {
+  background: radial-gradient(circle, rgb(var(--glow-a) / 0.3), transparent 62%);
+}
+
+html[data-theme="light"] .promo-glow--b {
+  background: radial-gradient(circle, rgb(var(--glow-b) / 0.28), transparent 64%);
+}
+
+html[data-theme="light"] .promo-orb {
+  background: conic-gradient(from 0deg, transparent 0 58%, rgb(var(--glow-a) / 0.55) 78%, transparent 92%);
+  opacity: 0.55;
+}
+
+html[data-theme="light"] .promo-watermark {
+  opacity: 0.4;
+}
+
+html[data-theme="light"] .promo-title-glow {
+  text-shadow: 0 0 80px rgb(var(--glow-a) / 0.35);
 }
 
 .promo-hero {

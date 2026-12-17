@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0B0B0C",
+  themeColor: "#080706",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -62,6 +62,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         ) : null}
       </head>
       <body className="min-h-dvh bg-bg text-ink antialiased">
+        {/* 全站氛围背景：细网格 + 暖橙辉光，固定层不拦事件（/promo 自带舞台，会隐藏本层） */}
+        <div className="site-bg" aria-hidden="true">
+          <div className="site-bg__grid" />
+          <div className="site-bg__glow site-bg__glow--a" />
+          <div className="site-bg__glow site-bg__glow--b" />
+        </div>
         {/* 跳过导航：键盘用户第一个 Tab 就能跳过 5 个导航项直奔正文 */}
         <a href="#main" className="skip-link">
           跳到主内容
@@ -70,7 +76,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-page px-5 pb-28 pt-9 outline-none md:pb-16"
+          className="mx-auto w-full max-w-page px-5 pb-28 pt-9 outline-none sm:px-8 md:pb-16 lg:px-10"
         >
           {children}
         </main>
