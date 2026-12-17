@@ -14,6 +14,9 @@
   isolation: isolate;
   background: rgb(var(--bg));
   color: rgb(var(--text));
+  /* 舞台装饰（水印字/光弧）故意出界一点点：横向裁掉，别让整页多出横向滚动条 */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 html[data-theme="light"] .promo-glow {

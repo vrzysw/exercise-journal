@@ -99,8 +99,8 @@ body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(1100px 560px at 100% -8%, rgb(var(--glow-a) / 0.12), transparent 70%),
-    radial-gradient(900px 520px at -8% 108%, rgb(var(--glow-b) / 0.1), transparent 70%);
+    radial-gradient(1200px 620px at 100% -8%, rgb(var(--glow-a) / 0.18), transparent 70%),
+    radial-gradient(980px 560px at -8% 108%, rgb(var(--glow-b) / 0.14), transparent 70%);
 }
 
 .site-bg__grid {
@@ -124,7 +124,7 @@ body {
 .site-bg__glow {
   position: absolute;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(var(--glow-a) / 0.26), transparent 62%);
+  background: radial-gradient(circle, rgb(var(--glow-a) / 0.34), transparent 62%);
   filter: blur(10px);
   animation: site-bg-breathe 9s ease-in-out infinite;
 }
@@ -141,8 +141,8 @@ body {
   aspect-ratio: 1;
   bottom: -400px;
   left: -220px;
-  background: radial-gradient(circle, rgb(var(--glow-b) / 0.18), transparent 64%);
-  opacity: 0.7;
+  background: radial-gradient(circle, rgb(var(--glow-b) / 0.26), transparent 64%);
+  opacity: 0.75;
   animation-delay: -4.5s;
 }
 

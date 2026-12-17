@@ -61,7 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </>
         ) : null}
       </head>
-      <body className="min-h-dvh bg-bg text-ink antialiased">
+      <body className="min-h-dvh text-ink antialiased">
         {/* 全站氛围背景：细网格 + 暖橙辉光，固定层不拦事件（/promo 自带舞台，会隐藏本层） */}
         <div className="site-bg" aria-hidden="true">
           <div className="site-bg__grid" />
@@ -76,7 +76,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-page px-5 pb-28 pt-9 outline-none sm:px-8 md:pb-16 lg:px-10"
+          className="mx-auto w-full max-w-page px-5 pb-28 pt-9 outline-none sm:px-8 md:pb-16 lg:px-10 2xl:px-12"
         >
           {children}
         </main>

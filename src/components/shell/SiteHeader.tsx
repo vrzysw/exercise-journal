@@ -15,7 +15,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
-      <div className="mx-auto flex h-[var(--nav-h)] w-full max-w-page items-center gap-2 px-4 sm:gap-6 sm:px-8 lg:px-10">
+      <div className="mx-auto flex h-[var(--nav-h)] w-full max-w-page items-center gap-2 px-4 sm:gap-6 sm:px-8 lg:px-10 2xl:px-12">
         <Link href={ROUTES.home} className="tap flex items-baseline gap-2">
           <span className="text-[15px] font-black tracking-[0.16em]">EXERCISE</span>
           <span className="hidden border border-line px-1.5 py-0.5 font-mono text-[10px] tracking-widest text-muted sm:inline">

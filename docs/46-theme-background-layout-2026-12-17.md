@@ -24,11 +24,20 @@
 
 ## 4. 桌面端减少两边留白（不影响手机）
 
-- `tailwind.config.ts`：`maxWidth.page` `1180px → 1360px`。
-- `src/app/layout.tsx` `<main>` 内边距：`px-5` 增加 `sm:px-8 lg:px-10`。
-- `SiteHeader`、`SiteFooter` 同步 `sm:px-8 lg:px-10`，保证页头/内容/页脚左边线对齐。
+- `tailwind.config.ts`：`maxWidth.page` `1180px → 1520px`（先改 1360，实测仍偏窄后定稿 1520）。
+- `src/app/layout.tsx` `<main>` 内边距：`px-5` 增加 `sm:px-8 lg:px-10 2xl:px-12`。
+- `SiteHeader`、`SiteFooter` 同步 `sm:px-8 lg:px-10 2xl:px-12`，保证页头/内容/页脚左边线对齐。
 - `/promo` 内部容器 `max-w-[1080px] → max-w-[1200px]`（6 处）。
+- 纯文字页（about/privacy/terms/disclaimer）正文自带 `max-w-2xl`，加宽后行长不变；卡片/表格/网格页获得更多横向空间。
 - 手机端（<640px）宽度与内边距不变：390px 宽下首页、肌肉页 `scrollWidth - clientWidth = 0`，无横向滚动。
+
+## 4.1 第一版上线后用户反馈「其他页面没有背景、留白没变」的根因与修复
+
+- 根因：`<body>` 上带着 Tailwind 的 `bg-bg`，不透明底色把 `z-index:-1` 的 `.site-bg` 整个盖住（本地只看了首页，首页自带装饰网格，误判已生效）。
+- 修复：把 `bg-bg` 从 `<body>` 去掉；底色统一由 `html { background: rgb(var(--bg)) }` 负责，`body` 透明，`.site-bg` 露出。
+- 同时把辉光调得更明显：`.site-bg` 两层径向晕染 `0.18 / 0.14`，右上主辉光 `0.34`、左下 `0.26`。
+- 留白从 1360 再加宽到 1520（2xl 内边距 48px）；`/promo` 加 `overflow-x: clip` 消除装饰导致的横向溢出（实测 190 → 0）。
+- `public/sw.js` 版本号 `exercise-shell-v6 → v7`：强制在线用户更新离线壳缓存，避免继续吃旧版静态资源。
 
 ## 配套改动
 
