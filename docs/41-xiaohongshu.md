@@ -227,9 +227,11 @@
 
 | 笔记 | 选题 | 计划（相对首条） | 实际发布时间 | 笔记链接 | 24h 阅读/点赞/收藏/评论/关注 | 72h | 7d | 备注 |
 |---|---|---|---|---|---|---|---|---|
-| xhs-01 | 器械篇 | 待用户定 | 待填 | 待填 | 待填 | 待填 | 待填 | 首图 `xhs-01-1-cover.png` |
+| xhs-01 | 器械篇 | 首条 | **2026-12-17 16:16** | `https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e`（xsec_token `ABwcIyZqs6gALEBhC-Xk6M9khcl9IaDW9ZDW3qlhKFB_U=`） | 待 24h 回填 | 待填 | 待填 | 首图 `xhs-01-1-cover.png`；已发评论区首条（见 §4.3） |
 | xhs-02 | 肌肉篇 | 待用户定 | 待填 | 待填 | 待填 | 待填 | 待填 | 首图 `xhs-02-1-cover.png` |
 | xhs-03 | 训练日志篇 | 待用户定 | 待填 | 待填 | 待填 | 待填 | 待填 | 首图 `xhs-03-1-cover.png` |
+
+> **发布实录（§4.3）**：xhs-01 由本鱼通过已接入的 `xiaohongshu` MCP + 自写发布脚本在创作者平台发布（用户扫码登录授权，非第三方代发）；笔记 id `6b2399cd000000002a004e7e`，账号「青椒炒蛋」（小红书号 4179627692）。
 
 - **节奏放慢（2026-12-15 用户要求）**：不设 D1/D3/D5 固定日期，不催；由用户按方便决定，建议每条之间至少隔 2–3 天，发一条先看一条的数据（阅读/收藏/评论/是否有人问链接）再决定下一条。
 - 建议发布时段：19:00–22:00；同一账号一天只发 1 条。
@@ -244,19 +246,29 @@
 | xhs-02 | `/muscles/pectoralis-major` | `https://www.exercise-journal.com/muscles/pectoralis-major?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-02` | `xhs-02` |
 | xhs-03 | `/journal/new` | `https://www.exercise-journal.com/journal/new?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-03` | `xhs-03` |
 
-- M15-1 埋点尚未接入：**现在**的归因口径 = 笔记数据（阅读/点赞/收藏/评论/主页访问）+ 用户自己报的反馈；**埋点接入后**按 `utm_source=xiaohongshu` 与 `utm_campaign=xhs-0N` 回答「哪条笔记带来多少访问、多少人试记一笔」（落地页 `/equipment`、`/muscles/...`、`/journal/new` 的访问与试记事件）。
+- M15-1 埋点**已接入**（`/api/track` → Supabase `analytics_events`，2026-12-17 随域名版上线，详见 [docs/42-analytics.md](42-analytics.md)）：归因口径 = 笔记数据（阅读/点赞/收藏/评论/主页访问）+ `utm_source=xiaohongshu` / `utm_campaign=xhs-0N` 带来的访问与试记一笔事件（落地页 `/equipment`、`/muscles/...`、`/journal/new`）；`node scripts/analytics-report.mjs --days 7` 可看汇总。
 - UTM 不改变页面行为；`utm_*` 参数仅用于统计，落地页正常展示。
 - **二维码（2026-12-17 域名生效后已补，M16-5）**：三篇收尾页（`xhs-0N-5-end.png`）右下角各有一个二维码，指向该篇落地页并带 `utm_source=xiaohongshu&utm_medium=qr&utm_campaign=xhs-0N`（扫码归因与评论区链接合并统计）；通用入口图 `public/press/qr-site.png`（首页）与 `qr-promo.png`（/promo）供海报/朋友圈用（`npm run shots:qr`）。**合规提示**：小红书对图片内二维码/站外导流较敏感；若笔记被提示限流或判导流，用 `XHS_NO_QR=1 npm run shots:xhs` 重拍无码版，只保留评论区链接与图内 URL 文字（两者仍满足「每篇带链接」验收）。
 
+### 4.3 发布实录（2026-12-17）
+
+- **接入方式**：本机 `xiaohongshu` MCP（stdio，`mcp-runtime/xiaohongshu-kit/xhs_publish.py` + Playwright 独立浏览器 profile），用户在自己手机扫码登录（`cookies.json` 已保存，账号「青椒炒蛋」）。**不是**第三方代发服务：浏览器在本机跑，登录态由用户扫码给一次。
+- **发布流程（实测）**：`xhs_publish.py --note note-d1.json --commit`：打开 `https://creator.xiaohongshu.com/publish/publish?source=official` → JS 点「上传图文」→ `input.upload-input` 一次上传 5 张图 → 等 tiptap 编辑器 → 覆盖标题 + 正文 → 逐个输入 `#话题` 并用 JS 点联想框里精确匹配的 `.item` → 按 `xhs-publish-btn` 宿主矩形坐标点击「发布」（该按钮是封闭 shadow DOM，选择器点不到，实测坐标 `(745,856)`）→ URL 出现 `?published=true`。
+- **xhs-01 结果**：发布时间 2026-12-17 16:16（笔记时间戳 1797495245）；标题「第一次进健身房，先认这 3 台器械」；5 张图（1080×1440，含新域名 URL + 收尾页二维码）；5 个话题（健身新手 / 健身房器械 / 新手健身 / 力量训练 / 先查后练）；正文与 §2.1 一致（平台把 `#话题` 渲染成 `[话题]#` 标记）；`comment_count = 1`。
+- **评论区首条**（已发，`post_comment` 返回「评论发表成功」）：`完整 40 台器械（免注册、手机可用）→ https://www.exercise-journal.com/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01`
+- **打开方式**：`https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e?xsec_token=ABwcIyZqs6gALEBhC-Xk6M9khcl9IaDW9ZDW3qlhKFB_U=`（xsec_token 有有效期，过期后从主页/搜索进）。
+- **后续**：xhs-02（肌肉篇）与 xhs-03（训练日志篇）稿子、配图、二维码都已备好（§2.2、§2.3），节奏由用户定；发之前只需本鱼跑同一脚本（`note-d2.json`/`note-d3.json` 待生成），发完立刻回填上表并在评论区贴对应链接。
+
 ---
 
-## 5. M16-3 账号与人设（待用户提供账号后执行）
+## 5. M16-3 账号与人设（账号已提供：2026-12-17 扫码登录「青椒炒蛋」；主页设置待确认）
 
 - **昵称建议**：`EXERCISE 先查后练`（若被占用用 `EXERCISE·先查后练` 或 `先查后练 EXERCISE`）。
 - **主页简介**（约 68 字）：
   > 给健身新手的「先查后练」工具：查清每台器械、每个动作练哪，再把今天练了什么记下来。查得清、记得下、看得见。免注册。
 - **头像**：`public/press/xhs/avatar-1000.png`（1000×1000，深色底 `#0b0b0c` + 橙方块 + `EXERCISE` 字标 + 「先查后练 · 健身知识库」；由 `node scripts/shoot-xhs.mjs` 与 15 张配图一起生成，内容在圆形裁切安全区内）。**背景图**：直接用 `public/press/xhs/xhs-01-1-cover.png`（1080×1440，正好 3:4；**2026-12-17 已换成新域名版**，旧图里的 `exercise-journal.vercel.app` 已被替换；也可用 `public/press/screenshots/01-home-1440.png` 裁）。
-- **登录方式**：用户在自己已登录的浏览器里操作（C 半自动），或用户扫码登录后本鱼只准备草稿；**不接第三方代发**。
+- **登录方式（2026-12-17 已落地）**：用户手机扫码登录本机 xiaohongshu MCP 的浏览器会话（账号「青椒炒蛋」）；之后由本鱼通过创作者平台 + 自写脚本发布，**不用第三方代发**。
+- **主页设置（待用户确认）**：当前昵称仍是「青椒炒蛋」、简介/头像/背景未改；本鱼可以代为设置（头像 `avatar-1000.png`、简介见上、背景 `xhs-01-1-cover.png`），也可由用户自己设——发布前跟用户确认这一项。
 - **账号边界**：不露个人身份、不冒充教练/医生/机构；不写虚构经历；对外只用「先查后练」工具号口吻（不出现个人昵称/学校/公司）。
 
 ---
@@ -266,7 +278,7 @@
 > 可照做的逐步清单见 [docs/43-user-checklist.md](43-user-checklist.md)（**域名/DNS/Supabase 已由本鱼接好**；剩下：设主页 → 发 3 条 → 回填台账）。
 
 1. **域名（已完成）**：用户已买 `exercise-journal.com` 并配好 DNS；Vercel 已验证 `www.exercise-journal.com`（Production）+ 根域 308 → www，HTTPS 生效；本鱼已把 `SITE_URL` 默认值切到 `https://www.exercise-journal.com`、Supabase Auth 的 Site URL / Redirect URLs 加新域（旧 vercel.app 保留兼容）、重拍 15 张配图 + 头像 + 6 张分享卡 + about/press 截图，并补上二维码；旧 `exercise-journal.vercel.app` 双域并存。详见 [docs/40-domain-candidates.md](40-domain-candidates.md) §4。
-2. **推小红书账号 + 发布（用户）**：账号由用户推给本鱼；按 §5 设好主页简介/头像/背景；节奏放慢、由用户定时机，一条一条点发送（C 半自动），发完把链接/数据回填 §4.1 台账。
+2. **小红书（已接入，2026-12-17）**：用户扫码登录「青椒炒蛋」后，本鱼已发 xhs-01 器械篇（§4.3）并贴评论区链接；xhs-02/03 待用户定节奏后由本鱼发布；主页简介/头像/背景待确认（§5）；数据回填 §4.1。
 3. 本鱼已做（不依赖用户）：M15-1 埋点（`/api/track` → Supabase，零外链）、浅色主题全站 a11y 扫描（并入 M15-5）、二维码与含新域名的全部素材重拍；接着做 M15-2 SLO / M15-3 发布回滚 / M15-4 备份恢复 / M15-6 文档交接（见 [docs/37-slo.md](37-slo.md)、[docs/44-ops-handover.md](44-ops-handover.md)），并把 `docs/34` 台账里 M16-3/4/5/6 的状态随发布进度更新。
 4. **二维码（已完成）**：收尾页二维码 + 通用入口二维码均已生成；发笔记前看 §4.2 的合规提示（可无码重拍）。
 
@@ -276,3 +288,4 @@
 - 2026-12-15（上午，用户拍板）：域名只买 `exercise-journal.com`（用户下单）；账号由用户推给本鱼；**发布节奏放慢**（§4.1 改「待用户定」，不设 D1/D3/D5）；二维码等域名下来再做；M15-1 埋点与浅色 a11y 由本鱼先做。
 - 2026-12-16：`scripts/shoot-xhs.mjs` 增出账号头像 `public/press/xhs/avatar-1000.png`；`tests/unit/xhs.test.ts` 增头像断言（存在 / 1000×1000 / ≥20KB / 文档有路径）。
 - 2026-12-17（域名生效后）：全文 UTM/示例链接切到 `https://www.exercise-journal.com`；重拍 15 张配图（含新域名 URL）与 about 截图；收尾页右下角补二维码（`utm_medium=qr`，`XHS_NO_QR=1` 可关）；新增通用入口二维码 `public/press/qr-site.png` / `qr-promo.png` 与 `scripts/gen-qr.mjs`（`npm run shots:qr`）；`tests/unit/xhs.test.ts` 增二维码与「不得残留 vercel.app」断言。
+- 2026-12-17（下午）：接入本机 `xiaohongshu` MCP 并由用户扫码登录；用 `mcp-runtime/xiaohongshu-kit/xhs_publish.py` 发布 **xhs-01 器械篇**（笔记 id `6b2399cd000000002a004e7e`，16:16）并在评论区发首条 UTM 链接；§4.1 台账回填、新增 §4.3 发布实录；原 `publish_content` 工具因创作平台改版失效，记录新选择器/坐标方案。
