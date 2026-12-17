@@ -30,7 +30,8 @@
     "bench:clean": "node scripts/seed-cloud.mjs --clean",
     "bench:load": "node scripts/loadtest.mjs",
     "bench:password": "node scripts/set-bench-password.mjs",
-    "analytics:report": "node scripts/analytics-report.mjs"
+    "analytics:report": "node scripts/analytics-report.mjs",
+    "smoke:live": "node scripts/smoke-live.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

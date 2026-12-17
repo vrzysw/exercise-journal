@@ -1,0 +1,32 @@
+name: Smoke live
+
+# M15-2：线上可用性巡检。
+# 每 30 分钟探一遍 https://www.exercise-journal.com 的公开页面 + /api/health；
+# 结果进 Actions 记录，连续失败会在 GitHub 通知里看到（仓库通知设置保持默认即可）。
+# 只依赖 Node 内置 fetch，不装依赖、不需要 secret；也可以手动触发（Actions → Smoke live → Run workflow）。
+# 注意：GitHub 的定时任务在仓库 60 天无提交后会自动停用；若发现不再触发，手动 Run 一次或提交一次即可恢复。
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: smoke-live
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: 线上冒烟
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 构建号不一致只提示（推送后部署有几十秒窗口）；任何页面失败才判红。
+      - name: 探测线上页面与健康接口
+        run: node scripts/smoke-live.mjs --base https://www.exercise-journal.com --expect-build "${GITHUB_SHA:0:7}"

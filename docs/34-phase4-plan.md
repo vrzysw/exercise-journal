@@ -173,6 +173,20 @@
 
 ## 4.5 进度台账（随做随更，最新在上）
 
+### 2026-12-17 · 域名切换 + M15-2 监控/SLO + M15-4 备份恢复演练 + M15-3/M15-6 交接
+
+| 项 | 状态 | 结果 / 位置 |
+|---|---|---|
+| 域名上线（M13-1） | ✅ | 用户完成购买/实名/DNS；`src/lib/site.ts` 默认 `SITE_URL` → `https://www.exercise-journal.com`（`NEXT_PUBLIC_SITE_URL` 仍可覆盖）；sitemap 252 条全部新域（0 处 `vercel.app`）；canonical / og:url / robots 跟随；Supabase Auth：`site_url` → 新域、redirect allow list 增新域回调并保留旧域 + localhost；根域 308 → `www`；旧 `exercise-journal.vercel.app` 保留 |
+| 素材与二维码重拍 | ✅ | `gen-qr` 新增 `public/press/qr-site.png`、`qr-promo.png`；`shots:about` 3 张（v0.2、新域、12-17 数据）、`shots:press` 8 图 + `promo-15s.webm`、`shots:xhs` 15 张 + `avatar-1000.png`（新域 URL；三篇收尾页二维码指向各自落地页，带 `utm_medium=qr` 归因，`XHS_NO_QR=1` 可拍无码版） |
+| M15-2 SLO 与监控 | ✅ | [docs/37-slo.md](37-slo.md)：SLO-1 可用性 / SLO-2 首包 / SLO-3 写入不丢 + 分级响应 + 基线读数 + 诚实缺口；`src/app/api/health/route.ts`（version 来自 package.json，build 取 `VERCEL_GIT_COMMIT_SHA` 前 7 位）；`scripts/smoke-live.mjs`（12 公开页关键文案 + 404 兜底识别 + `/api/health` + 根域 308；`--base` / `--expect-build` / `--json`；`npm run smoke:live`）；`.github/workflows/smoke-live.yml`（每 30 分钟 + 手动触发）；`tests/unit/health.test.ts` |
+| M15-3 发布/回滚 | ✅ | [docs/44-ops-handover.md](44-ops-handover.md) §1–§2：发布清单（verify → build → check:budget → cloud e2e → push → `--expect-build`）、Vercel Instant Rollback 首选、代码 revert、迁移只增不删故代码回滚不动库；本机 push 需 Clash 代理；**回滚演练**：`d2d22fd` 临时回退 → 线上旧版 → `3c7c602` 恢复（真实走 Vercel 自动部署） |
+| M15-4 备份恢复演练 | ✅ | 备份：`backup.yml` 每日 03:00 UTC，run #8 `49970974075`（artifact `17077548994`，解出 `backup-2026-12-17T035129Z.dump` 375,979 B）；演练：本地 embedded-postgres 17.2（`.cache/restore-drill/drill.mjs`），**0 ERROR**，9 表（analytics_events 26 / profiles 5 / workouts 3 / workout_sets 6 / workout_history 3，其余 0）、31 policies、RLS 9 表、触发器 4、RPC `analytics_summary(now()-7d)` 返回 1 行；pg_restore 1.3s、全流程 16.4s；坑：public 行 FK 引用 `auth.users` → 三段式恢复 + 占位；auth 用户表不在 public 备份路径（诚实缺口，见 docs/44 §3.3） |
+| M15-6 文档交接 | ✅ | 新增 docs/44（资产清单 / 发布 / 回滚 / 备份恢复 / 监控速查 / 密钥轮换 / 30 分钟交接清单）；README 增运维入口与 `smoke:live`；docs/43 更新为「只剩 3 件 + 1 可选」 |
+| 验证 | ✅ | `npm run verify`：**68 文件 / 737 条**全绿（含 `health.test.ts` 2 条）；`build` 258 页 + `check:budget` 全绿（shared 101.0/115、最大路由 224.7/240、外链 0）；e2e 136 passed / 6 skipped；本地冒烟 13/13（`/api/health` build `ec1fdd9`） |
+| 待用户 | ⏳ | 按 [docs/43-user-checklist.md](43-user-checklist.md)：① 推小红书账号 + 设主页 → ② 发 3 条（C 半自动，节奏自定）→ ③ 回填链接与 24h/72h/7d 数据；可选：手机流量真机复验（打开新域 + 登录一次 + 记一笔） |
+| 下一步 | 🔄 | 部署后 `smoke-live --expect-build` 核线上构建号；用户发笔记后按 UTM 回填归因、7 天复盘、下一批选题；阶段四验收收口（见 §5 状态） |
+
 ### 2026-12-16 · 浅色主题全站 a11y 扫描（并入 M15-5）+ 账号头像导出
 
 | 项 | 状态 | 结果 / 位置 |
@@ -308,6 +322,19 @@
 | 6 | 素材包可复用（6 图 + 1 视频 + 3 文案），渠道发出 ≥3 条 | 门面 + 到达 |
 | 7 | 移动端单手完成一次训练记录；axe 仍全绿；预算不退化 | 留存 |
 | 8 | 文档可交接：docs/34–37 + 总结，新人照做能跑 | 基底 |
+
+**当前状态（2026-12-17，阶段四尚未收口）**：
+
+| # | 状态 | 说明 |
+|---|---|---|
+| 1 | ⬜ 待用户 | 5 个陌生人可用性测试需要在真实新人中做；脚本/话术可从 docs/41 选题与 docs/43 步骤改造，等用户安排 |
+| 2 | 🟡 部分 | 分享卡 7 张 + meta + 测试已备（微信/Slack 预览未逐一点开验）；sitemap 252 条已出，**收录**（GSC/百度）未验证 |
+| 3 | 🟡 部分 | 大陆 TTFB 单点采样已有（docs/37 §3）；三地实测与登录对照需手机流量真机复验（docs/43 可选帮测） |
+| 4 | 🟡 可查 | M15-1 埋点 + 周报脚本已就绪（`npm run analytics:report`）；「本周谁来了、卡在哪」等真实数据量与用户发布后再解读 |
+| 5 | ✅ | 恢复演练（2026-12-17，0 ERROR）与回滚演练（`d2d22fd` → `3c7c602`）均成功一次；阶段四至今无 P0 |
+| 6 | 🟡 素材就绪 | 素材包可复用（分享卡 / 8 图 + 1 录屏 / 15 张配图 / 3 篇成稿 + 3 条短视频脚本）；**渠道发出 0 条**，等用户按 docs/43 发布 |
+| 7 | 🟡 部分 | 移动端布局、触控 44px、axe 深浅双主题全绿、预算不退化均守住；单手真机完成一次训练记录需真机复验（与 #3 同一次帮测可覆盖） |
+| 8 | 🟡 进行中 | docs/34–37/44 与交接清单已齐；**阶段四总结**待收口时（用户发布 + 数据回来）再写 |
 
 ---
 
