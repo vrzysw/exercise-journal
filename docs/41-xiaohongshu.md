@@ -1,4 +1,4 @@
-# 小红书渠道：选题库 + 首发 3 篇成稿（M16-1 / M16-2）
+﻿# 小红书渠道：选题库 + 首发 3 篇成稿（M16-1 / M16-2）
 
 > 所属：阶段四 · M16 自媒体宣发（小红书 · 自助推广）
 > 状态：M16-1 ✅ / M16-2 ✅（2026-12-15）；M16-3 账号人设、M16-4 发布、M16-5 归因、M16-6 复盘待用户账号与埋点。
@@ -227,7 +227,7 @@
 
 | 笔记 | 选题 | 计划（相对首条） | 实际发布时间 | 笔记链接 | 24h 阅读/点赞/收藏/评论/关注 | 72h | 7d | 备注 |
 |---|---|---|---|---|---|---|---|---|
-| xhs-01 | 器械篇 | 首条 | **2026-12-17 16:16** | `https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e`（xsec_token `ABwcIyZqs6gALEBhC-Xk6M9khcl9IaDW9ZDW3qlhKFB_U=`） | 待 24h 回填 | 待填 | 待填 | 首图 `xhs-01-1-cover.png`；已发评论区首条（见 §4.3） |
+| xhs-01 | 器械篇 | 首条 | **2026-12-17 16:14** | `https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e`（xsec_token `ABwcIyZqs6gALEBhC-Xk6M9khcl9IaDW9ZDW3qlhKFB_U=`） | 待 24h 回填 | 待填 | 待填 | 首图 `xhs-01-1-cover.png`；已发评论区首条（见 §4.3） |
 | xhs-02 | 肌肉篇 | 待用户定 | 待填 | 待填 | 待填 | 待填 | 待填 | 首图 `xhs-02-1-cover.png` |
 | xhs-03 | 训练日志篇 | 待用户定 | 待填 | 待填 | 待填 | 待填 | 待填 | 首图 `xhs-03-1-cover.png` |
 
@@ -254,7 +254,7 @@
 
 - **接入方式**：本机 `xiaohongshu` MCP（stdio，`mcp-runtime/xiaohongshu-kit/xhs_publish.py` + Playwright 独立浏览器 profile），用户在自己手机扫码登录（`cookies.json` 已保存，账号「青椒炒蛋」）。**不是**第三方代发服务：浏览器在本机跑，登录态由用户扫码给一次。
 - **发布流程（实测）**：`xhs_publish.py --note note-d1.json --commit`：打开 `https://creator.xiaohongshu.com/publish/publish?source=official` → JS 点「上传图文」→ `input.upload-input` 一次上传 5 张图 → 等 tiptap 编辑器 → 覆盖标题 + 正文 → 逐个输入 `#话题` 并用 JS 点联想框里精确匹配的 `.item` → 按 `xhs-publish-btn` 宿主矩形坐标点击「发布」（该按钮是封闭 shadow DOM，选择器点不到，实测坐标 `(745,856)`）→ URL 出现 `?published=true`。
-- **xhs-01 结果**：发布时间 2026-12-17 16:16（笔记时间戳 1797495245）；标题「第一次进健身房，先认这 3 台器械」；5 张图（1080×1440，含新域名 URL + 收尾页二维码）；5 个话题（健身新手 / 健身房器械 / 新手健身 / 力量训练 / 先查后练）；正文与 §2.1 一致（平台把 `#话题` 渲染成 `[话题]#` 标记）；`comment_count = 1`。
+- **xhs-01 结果**：发布时间 2026-12-17 16:14（平台时间戳 1797495245）；标题「第一次进健身房，先认这 3 台器械」；5 张图（1080×1440，含新域名 URL + 收尾页二维码）；5 个话题（健身新手 / 健身房器械 / 新手健身 / 力量训练 / 先查后练）；正文与 §2.1 一致（平台把 `#话题` 渲染成 `[话题]#` 标记）；`comment_count = 1`。
 - **评论区首条**（已发，`post_comment` 返回「评论发表成功」）：`完整 40 台器械（免注册、手机可用）→ https://www.exercise-journal.com/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01`
 - **打开方式**：`https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e?xsec_token=ABwcIyZqs6gALEBhC-Xk6M9khcl9IaDW9ZDW3qlhKFB_U=`（xsec_token 有有效期，过期后从主页/搜索进）。
 - **后续**：xhs-02（肌肉篇）与 xhs-03（训练日志篇）稿子、配图、二维码都已备好（§2.2、§2.3），节奏由用户定；发之前只需本鱼跑同一脚本（`note-d2.json`/`note-d3.json` 待生成），发完立刻回填上表并在评论区贴对应链接。
@@ -288,4 +288,4 @@
 - 2026-12-15（上午，用户拍板）：域名只买 `exercise-journal.com`（用户下单）；账号由用户推给本鱼；**发布节奏放慢**（§4.1 改「待用户定」，不设 D1/D3/D5）；二维码等域名下来再做；M15-1 埋点与浅色 a11y 由本鱼先做。
 - 2026-12-16：`scripts/shoot-xhs.mjs` 增出账号头像 `public/press/xhs/avatar-1000.png`；`tests/unit/xhs.test.ts` 增头像断言（存在 / 1000×1000 / ≥20KB / 文档有路径）。
 - 2026-12-17（域名生效后）：全文 UTM/示例链接切到 `https://www.exercise-journal.com`；重拍 15 张配图（含新域名 URL）与 about 截图；收尾页右下角补二维码（`utm_medium=qr`，`XHS_NO_QR=1` 可关）；新增通用入口二维码 `public/press/qr-site.png` / `qr-promo.png` 与 `scripts/gen-qr.mjs`（`npm run shots:qr`）；`tests/unit/xhs.test.ts` 增二维码与「不得残留 vercel.app」断言。
-- 2026-12-17（下午）：接入本机 `xiaohongshu` MCP 并由用户扫码登录；用 `mcp-runtime/xiaohongshu-kit/xhs_publish.py` 发布 **xhs-01 器械篇**（笔记 id `6b2399cd000000002a004e7e`，16:16）并在评论区发首条 UTM 链接；§4.1 台账回填、新增 §4.3 发布实录；原 `publish_content` 工具因创作平台改版失效，记录新选择器/坐标方案。
+- 2026-12-17（下午）：接入本机 `xiaohongshu` MCP 并由用户扫码登录；用 `mcp-runtime/xiaohongshu-kit/xhs_publish.py` 发布 **xhs-01 器械篇**（笔记 id `6b2399cd000000002a004e7e`，16:14）并在评论区发首条 UTM 链接；§4.1 台账回填、新增 §4.3 发布实录；原 `publish_content` 工具因创作平台改版失效，记录新选择器/坐标方案。

@@ -1,4 +1,4 @@
-# 阶段四规划：从「能用」到「有人用」
+﻿# 阶段四规划：从「能用」到「有人用」
 
 > 写于 2026-12-14。这是**清单与方向**，不是施工图；先对齐范围，再拆步骤。
 > 阶段三结束时，产品已经能登录、记训练、看 3D、离线用、被 110 条 e2e 守着；
@@ -179,7 +179,7 @@
 |---|---|---|
 | 小红书 MCP 接入 | ✅ | 本机 `xiaohongshu` stdio MCP（`mcp-runtime/xiaohongshu-kit`：Playwright + 独立浏览器 profile，`cookies.json` 由用户扫码登录写入，账号「青椒炒蛋」/小红书号 4179627692）；`mcp__xiaohongshu__*` 可查登录态、搜索、详情、评论；原 `publish_content` 工具因创作平台改版失效（选择器 `div.d-input input` / `.publish-page-publish-btn button.bg-red` 已不存在） |
 | 发布脚本 | ✅ | `mcp-runtime/xiaohongshu-kit/xhs_publish.py --note note-d1.json --commit`：上传图文 tab（JS 点 `.creator-tab`）→ 5 图一次上传 → tiptap 填标题/正文 → 5 个 `#话题` 点联想精确项 → 按 `xhs-publish-btn` 宿主矩形坐标点「发布」（封闭 shadow DOM，实测 `(745,856)`）；`--dry/--probe/--commit` 三档，约 40–60s/次 |
-| xhs-01 器械篇 | ✅ 已发布 | 2026-12-17 16:16；笔记 id `6b2399cd000000002a004e7e`；`https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e`；5 图（含新域 URL + 收尾页二维码）、5 话题、正文与 docs/41 §2.1 一致；`comment_count=1` |
+| xhs-01 器械篇 | ✅ 已发布 | 2026-12-17 16:14；笔记 id `6b2399cd000000002a004e7e`；`https://www.xiaohongshu.com/explore/6b2399cd000000002a004e7e`；5 图（含新域 URL + 收尾页二维码）、5 话题、正文与 docs/41 §2.1 一致；`comment_count=1` |
 | 评论区首条 | ✅ | `完整 40 台器械（免注册、手机可用）→ https://www.exercise-journal.com/equipment?utm_source=xiaohongshu&utm_medium=note&utm_campaign=xhs-01`（MCP `post_comment` 返回「评论发表成功」） |
 | 文档 | ✅ | docs/41 增 §4.1 台账回填 + §4.3 发布实录；docs/43 更新（xhs-01 已发、剩主页确认 + xhs-02/03 定节奏） |
 | 待用户 | ⏳ | ① 主页设置（昵称/简介/头像/背景）确认——本鱼可代设，也可用户自己设；② 说一声「发下一条」→ 本鱼发 xhs-02 / xhs-03；③ 24h/72h/7d 数据回填；可选：手机流量真机复验 |
