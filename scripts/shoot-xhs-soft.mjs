@@ -9,6 +9,7 @@
  * 依赖：.cache/xhs-photos/<pexels-id>.jpg（Pexels 免费授权，免署名；缺了自动下载，不入库）
  * 输出：public/press/xhs-user/xhs-01c-{1..5}-*.png（器械篇·柔版）
  *       public/press/xhs-user/xhs-02b-{1..5}-*.png（肌肉篇·柔版）
+ *       public/press/xhs-user/xhs-03b-{1..5}-*.png（训练日志篇·柔版）
  * 用法：node scripts/shoot-xhs-soft.mjs
  */
 import { chromium } from "playwright";
@@ -108,6 +109,16 @@ const CSS = `
   .end-h em { font-style: normal; color: var(--accent); }
   .end-p { margin-top: 26px; font-size: 35px; line-height: 1.5; color: #e9e2d6; }
   .end-s { margin-top: 24px; font-size: 27px; color: #cbc3b5; }
+  /* 总容量卡 */
+  .calc { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 20px 28px 24px; margin-top: 22px; }
+  .calc .exp { font-size: 34px; font-weight: 800; }
+  .calc .big { font-size: 76px; font-weight: 900; color: var(--deep); margin-top: 4px; letter-spacing: -.02em; }
+  .calc .big small { font-size: 31px; font-weight: 700; color: #6b6357; margin-left: 12px; letter-spacing: 0; }
+  .brow { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+  .brow .cap { flex: 0 0 240px; font-size: 25px; color: #4a443c; white-space: nowrap; }
+  .brow .trk { flex: 1; height: 22px; background: #efe7da; border-radius: 999px; overflow: hidden; }
+  .brow .trk i { display: block; height: 100%; background: var(--deep); border-radius: 999px; }
+  .brow .val { flex: 0 0 96px; text-align: right; font-size: 29px; font-weight: 900; white-space: nowrap; }
 `;
 
 /* ---------- 通用卡：封面 / 结尾 ---------- */
@@ -202,6 +213,58 @@ const mistakesCard = ({ photo, photoPos = "center 55%" }) => `<!doctype html><ht
     <div class="note">纯个人整理，不是教练；动作以现场教练指导为准～</div>
   </div></body></html>`;
 
+/* ---------- 训练日志卡 1：3 步记一笔 ---------- */
+const logStepsCard = ({ photo, photoPos = "center 50%" }) => `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>${CSS}</style></head><body>
+  <div class="card">
+    <div class="top"><span class="kicker"><i></i>新手训练记录 · 01 / 记一笔</span><span>练完顺手</span></div>
+    <div class="h1">3 步，<br>记下这一笔</div>
+    <div class="sub">练完顺手 1 分钟，<b>不用手算</b> 👇</div>
+    <div class="label">记一笔的 3 步</div>
+    <ol class="steps">
+      <li><span class="n">01</span><span>选动作、填次数和重量（比如「杠铃深蹲」8 次 × 60 kg）</span></li>
+      <li><span class="n">02</span><span>点「+ 复制上一组」，3 组两下填完；<b>总容量自动算</b></span></li>
+      <li><span class="n">03</span><span>组间休息用 90 秒计时；不写库也能用，数据在本机</span></li>
+    </ol>
+    <div class="tip">一句话：<b>先记下来</b>，才看得见进步。</div>
+    <div class="band"><img style="object-position:${photoPos}" src="${img(photo)}" alt=""></div>
+    <div class="note">纯个人习惯分享，不是教练；动作以现场教练指导为准～</div>
+  </div></body></html>`;
+
+/* ---------- 训练日志卡 2：总容量 ---------- */
+const logVolumeCard = ({ photo, photoPos = "center 50%" }) => `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>${CSS}</style></head><body>
+  <div class="card">
+    <div class="top"><span class="kicker"><i></i>新手训练记录 · 02 / 总容量</span><span>练完顺手</span></div>
+    <div class="h1">总容量 =<br>次数 × 重量</div>
+    <div class="sub">不是「今天练得很累」，<b>数字才能比</b> 👇</div>
+    <div class="calc">
+      <div class="exp">3 组 × 8 次 × 60 kg</div>
+      <div class="big">1,440 kg<small>= 1.44 吨</small></div>
+    </div>
+    <div class="brow"><span class="cap">50 kg × 8 × 3</span><span class="trk"><i style="width:76%"></i></span><span class="val">1.2 吨</span></div>
+    <div class="brow"><span class="cap">55 kg × 8 × 3</span><span class="trk"><i style="width:84%"></i></span><span class="val">1.32 吨</span></div>
+    <div class="brow"><span class="cap">60 kg × 8 × 3</span><span class="trk"><i style="width:92%"></i></span><span class="val">1.44 吨</span></div>
+    <div class="tip">同一个动作、同样 3 组 × 8 次，重量从 50 kg 到 60 kg，训练量就<b>涨 20%</b>。</div>
+    <div class="band"><img style="object-position:${photoPos}" src="${img(photo)}" alt=""></div>
+    <div class="note">算法：总容量 = 次数 × 重量；示例数字仅作演示～</div>
+  </div></body></html>`;
+
+/* ---------- 训练日志卡 3：记完看什么 ---------- */
+const logProgressCard = ({ photo, photoPos = "center 50%" }) => `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>${CSS}</style></head><body>
+  <div class="card">
+    <div class="top"><span class="kicker"><i></i>新手训练记录 · 03 / 看进度</span><span>练完顺手</span></div>
+    <div class="h1">下周打开，<br>涨没涨一眼看见</div>
+    <div class="sub">记下来的每一组，都会变成<b>能对比的进度</b> 👇</div>
+    <div style="margin-top:18px">
+      <div class="fact"><span class="k">按动作</span><span>同一个动作的历史排在一起，涨没涨一眼看见</span></div>
+      <div class="fact"><span class="k">本周</span><span>练了几次、总容量多少，和上周比</span></div>
+      <div class="fact"><span class="k">纪录</span><span>按单组最大重量排的纪录墙</span></div>
+      <div class="fact"><span class="k">频率</span><span>最近 12 周，每周练了几次</span></div>
+    </div>
+    <div class="tip">全部来自你自己记的组次，<b>不是估算</b>。</div>
+    <div class="band"><img style="object-position:${photoPos}" src="${img(photo)}" alt=""></div>
+    <div class="note">纯个人习惯分享，不是教练；身体不适或有伤病，先问医生～</div>
+  </div></body></html>`;
+
 const browser = await chromium.launch({ channel: CHANNEL });
 try {
   const photos = {};
@@ -262,6 +325,24 @@ try {
       title: "这些动作和肌肉信息，<br>是在一个<em>免费知识库</em><br>里翻的",
       body: "叫 EXERCISE 健身知识库——不用注册，手机也能开。自己查着方便，顺手分享一下～",
       small: "纯分享不是广告；身体不适或有伤病，先问医生。",
+    }), min: 120 },
+
+    /* ===== 训练日志篇 · 柔版（xhs-03b） ===== */
+    { file: "xhs-03b-1-cover.png", html: coverHtml({
+      chip: "健身小白笔记 · 03", photo: photos.barbellDark, photoPos: "center 50%",
+      title: "练完就忘？<br>3 步记下<em>这一笔</em>",
+      sub: "不用注册，打开就能记<br>重量 × 次数 × 组数，<b>总容量自动算</b>👇",
+      foot: "纯分享 ｜ 一个健身小白的自用笔记",
+    }), min: 120 },
+    { file: "xhs-03b-2-steps.png", html: logStepsCard({ photo: photos.ropes, photoPos: "center 45%" }), min: 90 },
+    { file: "xhs-03b-3-volume.png", html: logVolumeCard({ photo: photos.weightPlates, photoPos: "center 50%" }), min: 90 },
+    { file: "xhs-03b-4-progress.png", html: logProgressCard({ photo: photos.treadmill, photoPos: "center 50%" }), min: 90 },
+    { file: "xhs-03b-5-end.png", html: endHtml({
+      photo: photos.gymInterior, photoPos: "center 42%",
+      kicker: "最后说下我记在哪",
+      title: "记下来的数字，<br>都是<em>你自己的</em>",
+      body: "不用注册，打开就能记，手机也能开；数据存在本机，想走随时导出。我用的记录页叫 EXERCISE 健身知识库，自己记着方便，顺手分享～",
+      small: "纯分享不是广告；想要「训练记录表」文字模板，私信我～",
     }), min: 120 },
   ];
 
