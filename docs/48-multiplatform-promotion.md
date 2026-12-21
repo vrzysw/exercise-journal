@@ -24,13 +24,13 @@
 | 平台 | 受众 / 心态 | 推流机制（要点） | 形式 | 内容角度与钩子 | 标签（建议 5–8 个，按平台调） | 外链策略 |
 |---|---|---|---|---|---|---|
 | **抖音** | 中文泛用户/学生党/第一次进健身房；刷到即看 | 前 2 秒钩子、完播率、收藏/转发、评论、站内热点话题与热门 BGM | 9:16 视频 61.5s + 3:4 封面 | 情绪共鸣：「被一排器械罚站十分钟😭 新手先搞懂这 3 台」；口语、快节奏、每条要点配字幕 | `#健身新手 #新手健身 #健身房器械 #第一次去健身房 #健身入门 #全民健身季 #2026年终总结`（活动标签先在站内核实） | **不带外链/二维码/联系方式**；评论区置顶 + 主页引导 |
-| **B站** | 知识区/健身区新手、学生党；愿意看 1 分钟以上 | 标题封面点击率、完播、三连、弹幕评论、搜索 | 16:9 视频 ~55s + 16:9 封面 + 简介/标签 | 知识区科普：「第一次进健身房别乱练！先搞懂这 3 台」；讲清调节/肌群/先别做 + 3D 图谱展示 | `健身新手 健身入门 健身房 器械使用 新手健身 3D解剖 肌肉图谱 先查后练 2027新年目标` | 简介 + 置顶评论放主站链接（避免堆叠） |
+| **B站** | 知识区/健身区新手、学生党；愿意看 1 分钟以上 | 标题封面点击率、完播、三连、弹幕评论、搜索 | 16:9 视频 71.5s + 16:9 封面 + 简介/标签 | 知识区科普：「第一次进健身房别乱练！先搞懂这 3 台」；讲清调节/肌群/先别做 + 3D 图谱展示 | `健身新手 健身入门 健身房 器械使用 新手健身 3D解剖 肌肉图谱 先查后练 2027新年目标` | 简介 + 置顶评论放主站链接（避免堆叠） |
 | **微博** | 泛中文用户、年终总结/新年 Flag 人群 | 话题/转发/评论/图文完读 | 4 张 1:1 图 + 短文 350 字内 | 年终 Flag 图文：「2026 最后几天，你的新年 Flag 里有没有好好健身？」+ 4 张要点卡 | `#健身新手# #健身入门# #2026年终总结# #新年Flag# #先查后练#` | 文末放主站链接（若限流改评论区） |
 | **知乎** | 搜索型、理性决策、要「为什么」 | 搜索关键词匹配、赞同/收藏/评论、长文质量 | 长回答 800–1000 字 + 3 张 16:9 图 | 「第一次去健身房，面对器械完全不会用怎么办？」：结论先行 → 3 台器械 → 为什么先查后练 → 工具自荐 → 提醒 | 话题：健身、健身新手、健身房、运动、健康 | 文末「工具」段放主站链接 + 明确自荐 |
 | **X / Twitter** | 英文科技/独立开发者/数据向；build-in-public | 首条钩子、转发/回复、书签、时间线推荐；外链放末条或回复 | 5 条 thread + 3 张 16:9 图卡 | 数据钩子（HFA 2027 调研 94M）+ 独立开发者自述：「I built a free alternative to guesswork」；每条一个模块（3D 图谱 / 40 器械 / 无注册日志） | `#buildinpublic #fitness`（只 1–2 个，别堆） | 第 5 条放主站链接（可改为首条回复） |
 | **TikTok** | 英文新手/女性/gym anxiety；短视频重度 | 前 2 秒、完播、收藏/分享、站内热门 BGM、话题 | 9:16 视频 41.6s + 9:16 封面 | 「POV: your first gym day & every machine looks like a spaceship 🛸」；Shy Girl Workout 语境下的 3 台器械 + 1 个 skip | `#gymtok #gymbeginner #shygirlworkout #gymanxiety #2027goals #fitnessbeginner` | bio 链接；文案无外链 |
 | **Instagram** | 英文新手/视觉向/收藏型 | 收藏 + 分享 + 完播；关键词搜索权重上升；Reels 推荐 | 4:5 轮播 5 张 + 9:16 Reel 34.9s | 「First gym day? Save this. 💾」save-this 轮播（1 封面 + 3 器械 + 1 CTA）+ 快剪 Reel | `#gymbeginner #gymtips #firstgymday #shygirlworkout #gymanxiety #beginnergym #3danatomy`（选 6–8） | bio 链接；文案无外链 |
-| **YouTube** | 英文搜索 + Shorts 信息流 + 长视频学习 | 缩略图 CTR、前 30 秒留存、互动、搜索关键词、Shorts 完播 | Shorts 9:16 41.6s + Long 16:9 ~55s + 16:9 缩略图 | Shorts：POV 钩子 + 3 台器械；Long：「How to Actually Start at the Gym in 2027」+ 章节 + 来源 + 免费 3D 图谱 | 标题/描述关键词 + 标签：gym beginner, first time at the gym, shy girl workout, lat pulldown, leg press, leg curl, 3d muscle atlas, 2027 fitness goals… | 描述区主站链接 + 置顶评论 |
+| **YouTube** | 英文搜索 + Shorts 信息流 + 长视频学习 | 缩略图 CTR、前 30 秒留存、互动、搜索关键词、Shorts 完播 | Shorts 9:16 53.7s + Long 16:9 83.6s + 16:9 缩略图 | Shorts：POV 钩子 + 3 台器械；Long：「How to Actually Start at the Gym in 2027」+ 章节 + 来源 + 免费 3D 图谱 | 标题/描述关键词 + 标签：gym beginner, first time at the gym, shy girl workout, lat pulldown, leg press, leg curl, 3d muscle atlas, 2027 fitness goals… | 描述区主站链接 + 置顶评论 |
 | **视频号（微信）** | 中文熟人/微信生态；偏信任转发 | 好友点赞/转发、完播 | 复用抖音横/竖素材（9:16） | 复用抖音文案，改「纯分享」口气；外链受限走主页/公众号 | 复用抖音标签删去站外活动标签 | 不带外链（微信生态外链受限） |
 | **Threads** | 英文/中文文字社交，X 迁移用户 | 文字钩子、回复、转发 | 复用 X 的 thread 改成 2–3 条短文 + 1 张卡 | 「I built a free 3D muscle atlas…」用更口语短句；不堆标签 | 1–3 个 | 主站链接可放（看平台外链策略；建议放回复） |
 | **Reddit** | 英文深度社区（r/Fitness、r/gym、r/bodyweightfitness 等） | 社区规则严格；反自我推广 | 长文/经验帖 + 图（非广告贴） | **只做「分享我做了一个免费工具」的故事帖**，认真回答评论；先读各 sub 的 self-promo 规则，遵守 9:1 原则 | 无 hashtag | 仅在版规允许时放链接，并明确 disclosure；否则 PM/主页 |
@@ -84,9 +84,9 @@
 ### 3.1 视频脚本结构（已有成品）
 
 - **中文竖版（抖音，61.5s）**：Hook（罚站十分钟）→ 为什么讲这 3 台 → 高位下拉器（3 步 + skip）→ 腿举机 → 腿弯举机 → 收尾（先查后练 + 3D 图谱/日志/免费）。配音 zh-CN-XiaoxiaoNeural（+8%），1920×1080? 不——1080×1920 24fps。
-- **英文竖版（TikTok / IG Reel / YT Shorts，34.9s–41.6s）**：POV spaceship → why 3 machines → lat pulldown → leg press → leg curl → CTA (free guide + 3D muscle atlas in bio)。配音 en-US-AriaNeural（+4%）。
-- **英文横版（YT Long，~55s）**：First gym day? → 3 machines → 3D atlas + journal screenshots → free guide + sources。
-- **中文横版（B站，~55s）**：开场 → 先搞懂 3 台 → 3 台讲解 → 3D 图谱/日志 → 结尾。
+- **英文竖版（TikTok / IG Reel / YT Shorts，34.9s–53.7s）**：POV spaceship → why 3 machines → lat pulldown → leg press → leg curl → CTA (free guide + 3D muscle atlas in bio)。配音 en-US-AriaNeural（+4%）。
+- **英文横版（YT Long，83.6s）**：First gym day? → 3 machines → 3D atlas + journal screenshots → free guide + sources。
+- **中文横版（B站，71.5s）**：开场 → 先搞懂 3 台 → 3 台讲解 → 3D 图谱/日志 → 结尾。
 - 所有视频：烧录字幕、无二维码、无外链画面（英文视频结尾 CTA 说 link in bio/description）；配音为 TTS（B站发布时如实勾选「合成内容」声明）。
 
 ---
@@ -132,9 +132,9 @@
 | 抖音 | `promo/multiplatform/douyin/copy.md` | `cover.png`（1080×1440） | `video.mp4`（1080×1920，61.5s，中文） |
 | TikTok | `promo/multiplatform/tiktok/copy.md` | `cover.png`（1080×1920） | `video.mp4`（1080×1920，41.6s，EN） |
 | Instagram | `promo/multiplatform/instagram/copy.md` | `carousel-1..5.png`（1080×1350） | `reel.mp4`（1080×1920，34.9s，EN） |
-| YouTube | `promo/multiplatform/youtube/copy.md` | `thumbnail.png`（1280×720）、`short-cover.png`（1080×1920） | `short.mp4`（1080×1920，41.6s，EN）、`long.mp4`（1920×1080，~55s，EN） |
+| YouTube | `promo/multiplatform/youtube/copy.md` | `thumbnail.png`（1280×720）、`short-cover.png`（1080×1920） | `short.mp4`（1080×1920，53.7s，EN）、`long.mp4`（1920×1080，83.6s，EN） |
 | X | `promo/multiplatform/x/copy.md` | `card-1-atlas.png` / `card-2-machines.png` / `card-3-journal.png`（1600×900） | — |
-| B站 | `promo/multiplatform/bilibili/copy.md` | `cover.png`（1920×1080） | `video.mp4`（1920×1080，中文） |
+| B站 | `promo/multiplatform/bilibili/copy.md` | `cover.png`（1920×1080） | `video.mp4`（1920×1080，71.5s，中文） |
 | 微博 | `promo/multiplatform/weibo/copy.md` | `card-1..4.png`（1080×1080） | — |
 | 知乎 | `promo/multiplatform/zhihu/copy.md` | `fig-1..3.png`（1600×900） | — |
 

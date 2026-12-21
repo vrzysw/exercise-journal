@@ -1,9 +1,9 @@
-# Instagram — 发布包（English，4:5 轮播图 5 张 + Reel 41.6s）
+# Instagram — 发布包（English，4:5 轮播图 5 张 + Reel 34.9s）
 
 - 受众：英文新手健身人群、偏女性/「shy girl workout」/gym anxiety；算法看**收藏（save）+ 分享 + 完播**，「save this」类干货轮播最吃香。
 - 形式：
   - 图文轮播 `instagram/carousel-1..5.png`（1080×1350，4:5，按顺序上传）
-  - 视频 Reel `instagram/reel.mp4`（1080×1920，41.6s，英文配音 + 字幕）
+  - 视频 Reel `instagram/reel.mp4`（1080×1920，34.9s，英文配音 + 字幕）
 - 借势：**Shy Girl Workout / 健身房焦虑**（长期趋势）+ **2027 新年目标季** + **快速 proof 型短视频**（2026-12 英文 IG 健身 reels 主流形态，低权威来源，仅作形式参考）。
 - 链接：走 **bio 链接**（`https://www.exercise-journal.com` 或 `/promo`）；IG 文案外链不可点。
 - 标签：IG 目前标签权重下降、关键词权重上升——正文里已写 "gym beginner / first gym day / 3D muscle atlas" 等关键词；标签选 6–8 个，下面给出可直接用的组合。

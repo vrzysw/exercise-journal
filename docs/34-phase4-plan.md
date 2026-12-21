@@ -179,7 +179,7 @@
 |---|---|---|
 | 触发 | — | 用户（m05440）：小红书对站内推广管控过严，决定转多平台（抖音 / X / TikTok / YouTube / Instagram + 其他热门平台）；要求各平台内容不同、图文 + 视频两种形式、借当期热点、用好标签，并尝试通过 MCP 自行发布 |
 | 策略与热点 | ✅ | 新增 [docs/48-multiplatform-promotion.md](48-multiplatform-promotion.md)：平台矩阵（8 平台 + 视频号/Threads/Reddit 简要建议）、2026-12-22 核实热点（HFA 2027 调研：约 9400 万美国人设健身目标 / 力量训练领先 / $98B 为测算；Shy Girl Workout 长期趋势；新华网 12-19「寒冬里的健身暖流」；抖音「全民健身季」待站内核实）、口径与禁写、发布节奏、度量、风险；明确不借负面/未核实热点 |
-| 成品素材 | ✅ | `promo/multiplatform/`：**20 张图卡**（X 3×1600×900、IG 5×1080×1350、抖音封面 1080×1440、TikTok/YT Shorts 封面 1080×1920、YT 缩略图 1280×720、B站 1920×1080、微博 4×1080×1080、知乎 3×1600×900）+ **6 条视频**（抖音 9:16 61.5s 中文、B站 16:9 中文、TikTok 9:16 41.6s、IG Reel 9:16 34.9s、YT Shorts 9:16 41.6s、YT Long 16:9 ~55s；TTS 配音 + 烧录字幕 + Pexels 实拍） |
+| 成品素材 | ✅ | `promo/multiplatform/`：**20 张图卡**（X 3×1600×900、IG 5×1080×1350、抖音封面 1080×1440、TikTok/YT Shorts 封面 1080×1920、YT 缩略图 1280×720、B站 1920×1080、微博 4×1080×1080、知乎 3×1600×900）+ **6 条视频**（抖音 9:16 61.5s 中文、B站 16:9 71.5s 中文、TikTok 9:16 41.6s、IG Reel 9:16 34.9s、YT Shorts 9:16 53.7s、YT Long 16:9 83.6s；TTS 配音 + 烧录字幕 + Pexels 实拍） |
 | 发布包 | ✅ | 8 个 `promo/multiplatform/<平台>/copy.md`（标题/正文/标签/置顶评论/配图顺序/手动发布步骤/红线自检）+ `promo/README.md`（目录、3 步用法、UTM 归因链接、重生成命令） |
 | 生成脚本 | ✅ | `scripts/shoot-multiplatform.mjs`（图卡）、`scripts/render-multiplatform-videos.mjs` + `scripts/tts-edge.py`（视频）、`scripts/shoot-mp-shots.mjs`（线上截图） |
 | MCP 自行发布 | ❌ 不可用 | 实测：无任何 X/TikTok/YouTube/IG/抖音发布类 MCP（仅 obs/jianying/supabase/github/windows/email 等；xiaohongshu 已禁用）；插件市场搜索无结果；`douyin-open-cli` 只读且 token 过期（scope 仅 user_info/视频列表/互动记录，无发布）；`bili_*` 仅浏览/评论；无 API 凭证。结论：本轮**手动发布**，不用浏览器自动化/第三方代发；各平台官方 API 路径与前置条件见 docs/48 §6 |

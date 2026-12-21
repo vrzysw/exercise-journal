@@ -1,9 +1,9 @@
-# YouTube — 发布包（English，Shorts 41.6s + Long 16:9 ~55s + 缩略图）
+# YouTube — 发布包（English，Shorts 53.7s + Long 16:9 83.6s + 缩略图）
 
 - 受众：英文新手健身 / 新年计划人群 + 科技/工具好奇人群；算法看**点击率 + 前 30 秒留存 + 互动 + 搜索关键词**。
 - 形式：
-  - Shorts：`youtube/short.mp4`（1080×1920，41.6s，英文配音 + 字幕）+ `youtube/short-cover.png`
-  - Long：`youtube/long.mp4`（1920×1080，约 55s）+ `youtube/thumbnail.png`（1280×720）
+  - Shorts：`youtube/short.mp4`（1080×1920，53.7s，英文配音 + 字幕）+ `youtube/short-cover.png`
+  - Long：`youtube/long.mp4`（1920×1080，83.6s）+ `youtube/thumbnail.png`（1280×720）
 - 借势：**2027 新年健身目标季**（HFA 2026-12-09 调研：约 9400 万美国人计划设 2027 健身目标；力量训练、心理健康、持续投入是领先趋势）+ 新手第一次进健身房的真实焦虑（Shy Girl Workout 话题）。
 - 链接：YouTube 允许描述区外链（`https://www.exercise-journal.com`），首条置顶评论再放一次。
 
@@ -29,7 +29,7 @@ Not medical advice. If you have pain or a medical condition, ask a doctor or a c
 #gymbeginner #gymtok #shygirlworkout #fitness #2027goals
 ```
 
-## 2) Long 视频（16:9，约 55s）
+## 2) Long 视频（16:9，83.6s）
 
 **标题（≤100 字符）**
 
