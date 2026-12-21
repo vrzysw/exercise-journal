@@ -13,7 +13,7 @@ promo/multiplatform/
 ├── instagram/   copy.md   carousel-1..5.png(4:5) reel.mp4 (9:16, 34.9s, English VO)
 ├── youtube/     copy.md   thumbnail.png(16:9)   short-cover.png(9:16)  short.mp4(9:16, 53.7s)  long.mp4(16:9, 83.6s)
 ├── x/           copy.md   card-1-atlas.png / card-2-machines.png / card-3-journal.png (16:9, 1600×900)
-├── bilibili/    copy.md   cover.png(16:9)       video.mp4 (16:9, 中文配音)
+├── bilibili/    copy.md   cover.png(16:9)       video.mp4 (16:9, 71.5s, 中文配音)
 ├── weibo/       copy.md   card-1..4.png(1:1, 1080×1080)
 └── zhihu/       copy.md   fig-1..3.png(16:9, 1600×900)
 ```
