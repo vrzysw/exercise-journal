@@ -51,3 +51,6 @@ yarn-error.log*
 
 # next dev 产物（NEXT_DIST_DIR=.next-dev 时）
 /.next-dev/
+
+# 多平台推广素材的临时产物（TTS 音频、逐帧 PNG；成品在 promo/multiplatform/）
+/promo/_tmp/
