@@ -24,7 +24,7 @@
 · 60 块肌肉的 3D 图谱：可旋转缩放，点开看起止点、神经支配、关联动作
 · 120 个训练动作 + 200 条食物 + 20 组餐食
 · 免注册训练日志：记组次、看进度、导出 JSON
-入口：https://www.exercise-journal.com （或搜「EXERCISE 健身知识库」）
+入口：https://www.exercise-journal.com/?utm_source=bilibili&utm_medium=video&utm_campaign=mp-gym101 （或搜「EXERCISE 健身知识库」）
 
 声明：纯分享不是广告；动作/器械要点为编辑整理，不是权威教材；非医疗建议，身体不适或有伤病请先问医生或现场教练。
 
@@ -40,7 +40,7 @@
 ## 4) 置顶评论
 
 ```
-完整版（40 台器械 + 60 块肌肉 3D 图谱 + 120 个动作 + 免注册训练日志）：https://www.exercise-journal.com
+完整版（40 台器械 + 60 块肌肉 3D 图谱 + 120 个动作 + 免注册训练日志）：https://www.exercise-journal.com/?utm_source=bilibili&utm_medium=video&utm_campaign=mp-gym101
 第一次去健身房你被哪台器械难住过？评论区聊聊，下期挑一台细讲～
 ```
 

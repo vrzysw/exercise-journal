@@ -4,7 +4,7 @@
 - 形式：视频 `tiktok/video.mp4`（1080×1920，41.6s，英文配音 + 烧录字幕）+ 封面 `tiktok/cover.png`。
 - 借势（长期趋势，非本周突发）：**Shy Girl Workout / 健身房焦虑**（TikTok 起源，2025–2026 持续被讨论，见 The Conversation、HuffPost、Huel）；**2027 新年健身目标季**（HFA 2026-12-09 调研：约 9400 万美国人计划设 2027 健身目标，力量训练领先）。
 - 内容钩子：「POV: your first gym day & every machine looks like a spaceship 🛸」→ 3 台器械：lat pulldown / leg press / leg curl → 每台 3 步 + 1 个「skip」→ 结尾「free guide + 3D muscle atlas in bio」。
-- 链接：TikTok 文案里外链不可点，走 **bio 链接**（用户把 `https://www.exercise-journal.com` 填到主页 bio）。
+- 链接：TikTok 文案里外链不可点，走 **bio 链接**（用户把 `https://www.exercise-journal.com/?utm_source=tiktok&utm_medium=bio&utm_campaign=mp-gym101` 填到主页 bio）。
 - BGM：视频自带英文配音；发布时在 App 内叠一首**当期热门 BGM**（保留原声 ≥70%），是推流关键（不要用未授权外部音乐）。
 
 ## 1) 文案（Caption，直接复制）
@@ -37,7 +37,7 @@ Free guide + 3D muscle atlas → link in bio (EXERCISE)
 
 1. 手机 TikTok → 「+」→ 上传 `tiktok/video.mp4`。
 2. 选封面：`tiktok/cover.png`；**Add sound** → 选当期热门 BGM，音量调到原声优先（或「原声 100% + 音乐 20–30%」）。
-3. 粘贴文案；检查话题是否全部变蓝；确认 bio 里已放 `https://www.exercise-journal.com`。
+3. 粘贴文案；检查话题是否全部变蓝；确认 bio 里已放 `https://www.exercise-journal.com/?utm_source=tiktok&utm_medium=bio&utm_campaign=mp-gym101`。
 4. 高级设置：允许评论/合拍/转发（利于推流）；关闭「保存到设备」不影响。
 5. 发布后 24h 记录：播放 / 完播率 / 点赞 / 收藏 / 分享 / 主页点击（TikTok Analytics；主站埋点看 utm 或来源）。
 

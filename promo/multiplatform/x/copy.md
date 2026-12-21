@@ -34,9 +34,9 @@
 
 **Post 5（链接条）**
 
-> If you're setting a 2027 goal — or just tired of guessing at the gym — it's all here: https://www.exercise-journal.com
+> If you're setting a 2027 goal — or just tired of guessing at the gym — it's all here: https://www.exercise-journal.com/?utm_source=x&utm_medium=social&utm_campaign=mp-gym101
 >
-> 60-second tour: https://www.exercise-journal.com/promo
+> 60-second tour: https://www.exercise-journal.com/promo?utm_source=x&utm_medium=social&utm_campaign=mp-gym101
 >
 > Feedback welcome 🙏 #buildinpublic #fitness
 

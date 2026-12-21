@@ -160,21 +160,31 @@
 
 **结论**：当前环境**无法**自动发布到上述任何平台；硬要用第三方/浏览器自动化代发，风险与小红书被警告的「第三方工具自动浏览/发布」相同，**不做**。
 
+**官方 API 接入自检（2026-12-22 补充，`scripts/check-official-api.mjs` 实测）**：
+
+- 网络：本机直连 `api.x.com` / `graph.facebook.com` / `googleapis.com` 超时；经系统代理 `http://127.0.0.1:7897` 全部可达（脚本自动探测 IE 系统代理，支持 `NODE_USE_ENV_PROXY=1`）。
+- 端点自检：X `api.x.com` 200 / `upload.twitter.com` 400（可达）、YouTube `googleapis.com` 403（可达）、TikTok 401（可达）、Meta Graph 400（可达）→ **网络不是障碍**。
+- 凭证：`.env.local` + 环境变量中**没有任何**平台 API 凭证 → 可立即接入平台：**无**；需要用户自行申请（步骤见 `promo/publish/README.md`）。
+- 费用/配额口径（以官方文档 2026-12-22 为准）：X API 为 **pay-per-usage credits**（无订阅；写操作 `POST /2/tweets` $0.015/次、带 URL $0.200/次、媒体上传 $0.005/次；新付费账号首次购买后共约 $20+$50 免费额度，3 个月过期）；YouTube Data API v3 默认 `videos.insert` 独立配额 **100 次/天**（2026-11-02 起未验证项目上传默认不再强制私密）。
+- 接入指南：`promo/publish/README.md`（X 8 步、YouTube 7 步、TikTok/IG 暂缓原因、dry-run/白名单/回读/边界）+ `promo/publish/.env.example`；自检命令 `node scripts/check-official-api.mjs`（只输出已配置/缺失，不打印值）。
+
 **如果想要自动发布，需要用户自己完成的部分（各平台官方路径，供后续选择）**：
 
 | 平台 | 官方发布 API | 前置条件（用户操作） | 难度 / 成本 |
 |---|---|---|---|
-| X / Twitter | X API v2（POST /2/tweets + 媒体上传） | 开发者账号 + App + OAuth 1.0a/2.0 用户授权（免费层仅可发帖有限额度；写权限需付费层） | 中；需付费层较稳 |
-| YouTube | YouTube Data API v3（videos.insert + thumbnails.set） | Google Cloud 项目启用 API + OAuth 同意屏 + 刷新令牌；上传配额（默认每日 6 个视频左右） | 中；免费但有配额 |
+| X / Twitter | X API v2（POST /2/tweets + 媒体上传） | 开发者账号 + App + OAuth 2.0 PKCE 用户授权 + pay-per-usage credits（按量计费：发帖/带链接/上传分别计费） | 中；按量付费，单条 thread 约 $0.26 |
+| YouTube | YouTube Data API v3（videos.insert + thumbnails.set） | Google Cloud 项目启用 API + OAuth 同意屏 + 刷新令牌；`videos.insert` 默认 100 次/天（独立配额） | 中；免费但有配额；未验证项目 7 天后 refresh token 需重授权 |
 | Instagram | Instagram Graph API（内容发布：需 Professional 账号 + Facebook 主页 + App 审核 `instagram_content_publish`） | 商业/创作者账号 + Meta App + 权限审核 | 高 |
 | TikTok | Content Posting API（Direct Post 需 App 审核通过；未审核应用仅能发草稿） | 开发者 App + 审核 + 用户 OAuth | 高（审核严格） |
 | 抖音 | 抖音开放平台（视频上传/发布能力需申请对应权限并通过审核） | 开放平台应用 + 权限申请 | 高 |
 
-**现阶段的替代方案（推荐）**：用**平台自带的定时发布工具**做「半自动排期」——X 原生排期、YouTube Studio 排期、TikTok 网页版排期、Meta Business Suite（IG/Facebook）排期、B站定时发布、微博定时发布；本鱼负责把「发布包 + 时间表 + 回填模板」准备好，用户按 `copy.md` 3–5 分钟发一条。
+**现阶段的替代方案（推荐）**：用**平台自带的定时发布工具**做「半自动排期」——X 原生排期、YouTube Studio 排期、TikTok 网页版排期、Meta Business Suite（IG/Facebook）排期、B站定时发布、微博定时发布；本鱼负责把「发布包 + 时间表 + 回填模板」准备好，用户按 `文案.md` 3–5 分钟发一条。**已按此落地**：桌面发布包 `C:\Users\化合价\Desktop\EXERCISE多平台推广\`（`scripts/build-desktop-pack.mjs` 生成，含 10 个平台文件夹 + 3 个顶层说明 + 复盘模板；链接已幂等补 UTM）。
 
 ---
 
 ## 7. 发布节奏建议（D1–D7，可按你时间调整）
+
+> **已定排期（用户 2026-12-22 确认）**：D1 12-23（周三）抖音 + X；D2 12-24（周四）B站 + TikTok；D3 12-25（周五）微博 + Instagram；D4 12-26（周六）知乎 + YouTube；D5 12-27（周日）视频号 + Threads（看前四天数据再决定是否发）；先不做第二弹；时间与平台顺序可按用户实际调整。桌面文件夹按此排期组织：`01_D1_12-23_周三_抖音+X` … `05_D5_12-27_周日_数据好再发_视频号+Threads`。
 
 | 天 | 中文线 | 英文线 | 说明 |
 |---|---|---|---|
@@ -227,14 +237,16 @@
 
 ## 10. 下一步
 
-- [ ] **用户**：按平台挑 D1 先发（建议抖音 + X）；发完把链接填进 §8 表。
-- [ ] **用户**：IG/TikTok bio 放主站链接；抖音主页简介放「EXERCISE 健身知识库」说明。
-- [ ] **本鱼**：根据首轮数据出「第二弹」内容（新题：腿举机细节 / 胸肌 3D 图谱 / 训练日志）；可做 30s 短剪版；可按需整理英文长视频的第二章脚本。
-- [ ] **本鱼**：若用户决定走官方 API 自动发布，按 §6 表格逐平台准备接入（需要用户提供开发者账号/OAuth 授权）。
-- [ ] 小红书线：等用户处理申诉/决定是否放弃；定时任务改多平台草稿推送。
+- [ ] **用户**：打开桌面 `EXERCISE多平台推广\00_先看这里.md`，按日期文件夹发布（D1 抖音 + X 起）；发完把链接/24h 数据填进 `00_发布清单与数据回填.md`。
+- [ ] **用户**：IG/TikTok bio 放主站链接；抖音主页简介放「EXERCISE 健身知识库」说明；小红书先放弃（不申诉、不更新，已有稿件归档）。
+- [ ] **本鱼**：定时任务已改为多平台草稿推送（每 2 天 20:00，12-23 起，D1–D5 依次）；按用户回填的数据做复盘。
+- [ ] **本鱼**：**不再做第二弹**（用户 2026-12-22 决定）；若某平台数据好再单独提议。
+- [ ] **用户（可选）**：若要接官方 API 自动发布：按 `promo/publish/README.md` 申请 X / YouTube 开发者凭证并填入 `.env.local`，再让本鱼接着做 `publish:x` / `publish:youtube`（dry-run 默认，正式发布需你当场授权）。
+- [ ] 小红书线：已放弃（2026-12-21 用户决定）。
 
 ---
 
 ## 变更记录
 
 - 2026-12-22：首版。完成平台矩阵、热点核实与借势映射、20 张图卡 + 6 条视频、8 平台 `copy.md` + `promo/README.md`；MCP 自行发布能力实测（不可用）与官方 API 路径说明。
+- 2026-12-22（补充）：按用户决策落地——① 桌面发布包（`C:\Users\化合价\Desktop\EXERCISE多平台推广`，含 10 平台文案/素材/3 份说明/复盘模板，链接补 UTM）；② 官方 API 接入自检 + 指南（`promo/publish/`、`scripts/check-official-api.mjs`；实测凭证缺失、网络经代理可达、X/YouTube 费用配额口径）；③ 排期定为 12-23～12-27，先不做第二弹，小红书放弃；④ 定时任务改为多平台草稿推送（每 2 天 20:00）。

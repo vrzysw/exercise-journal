@@ -24,12 +24,16 @@ promo/multiplatform/
   - 图卡：`scripts/shoot-multiplatform.mjs`（Playwright → PNG）
   - 视频：`scripts/render-multiplatform-videos.mjs`（Playwright 逐帧 + edge-tts 配音 + ffmpeg；需 `scripts/tts-edge.py`）
   - 站点截图：`scripts/shoot-mp-shots.mjs`
+  - 桌面发布包：`scripts/build-desktop-pack.mjs`（给 copy.md 补 UTM + 组装桌面 `EXERCISE多平台推广\` 文件夹）
+- 官方 API 接入（可选，需用户自备开发者凭证）：[`promo/publish/README.md`](publish/README.md)（X / YouTube 接入步骤 + 自检脚本 `scripts/check-official-api.mjs`）
 
 ## 怎么用（平台侧只需要 3 步）
 
 1. 打开对应平台的 `copy.md`，把「正文/标题/标签」整段复制。
 2. 按该文件「配图/素材」表上传图片或视频（顺序已标）。
-3. 按「发布步骤」发出；发完把链接与 24h 数据回填到 `docs/41-xiaohongshu.md` §4.1 或 `docs/48` §8 的记录表。
+3. 按「发布步骤」发出；发完把链接与 24h 数据回填到桌面 `EXERCISE多平台推广\00_发布清单与数据回填.md`（或 `docs/48` §8 的记录表）。
+
+> **最省事的方式**：直接打开桌面 `C:\Users\化合价\Desktop\EXERCISE多平台推广\00_先看这里.md`。桌面文件夹按日期/平台/图文·视频组织好，文案里的素材路径已改成相对路径，链接已带 UTM。修改 `promo/multiplatform` 后重新运行 `node scripts/build-desktop-pack.mjs` 即可刷新（幂等）。
 
 ## 归因链接（可选，但强烈建议）
 
@@ -47,6 +51,7 @@ promo/multiplatform/
 ## 发布与合规要点（速查）
 
 - **手动发布**：本轮不接任何第三方自动发布/自动浏览工具（小红书已有前车之鉴）；MCP 能力核查结论见 docs/48 §6。
+- **官方 API**：X / YouTube 可按 `promo/publish/README.md` 接入（需用户申请凭证；默认 dry-run，正式发布需用户授权）；TikTok / Instagram 暂不接（需 App 审核，门槛高）。
 - **抖音 / B站**：不在画面/文案/评论放网址、二维码、站外联系方式；引导走站内「评论区置顶 / 主页」。
 - **X / YouTube / 微博 / 知乎**：可直接放主站链接；不堆链接、不贴二维码。
 - **IG / TikTok**：主站链接放 bio；外链不进文案。
@@ -62,4 +67,8 @@ node scripts/shoot-mp-shots.mjs
 node scripts/shoot-multiplatform.mjs
 # 3) 重出 6 条视频（可指定平台：douyin tiktok instagram youtube-short youtube-long bilibili）
 node scripts/render-multiplatform-videos.mjs
+# 4) 刷新桌面发布包（补 UTM + 重新拷贝）
+node scripts/build-desktop-pack.mjs
+# 5) 官方 API 就绪自检（只读，不打印凭证）
+node scripts/check-official-api.mjs
 ```

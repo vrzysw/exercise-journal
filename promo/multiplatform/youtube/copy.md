@@ -5,7 +5,7 @@
   - Shorts：`youtube/short.mp4`（1080×1920，53.7s，英文配音 + 字幕）+ `youtube/short-cover.png`
   - Long：`youtube/long.mp4`（1920×1080，83.6s）+ `youtube/thumbnail.png`（1280×720）
 - 借势：**2027 新年健身目标季**（HFA 2026-12-09 调研：约 9400 万美国人计划设 2027 健身目标；力量训练、心理健康、持续投入是领先趋势）+ 新手第一次进健身房的真实焦虑（Shy Girl Workout 话题）。
-- 链接：YouTube 允许描述区外链（`https://www.exercise-journal.com`），首条置顶评论再放一次。
+- 链接：YouTube 允许描述区外链（`https://www.exercise-journal.com/?utm_source=youtube&utm_medium=video&utm_campaign=mp-gym101`），首条置顶评论再放一次。
 
 ## 1) Shorts
 
@@ -22,7 +22,7 @@ POV: your first gym day and every machine looks like a spaceship.
 
 Here are the 3 machines that cover most beginner gym anxiety — lat pulldown, leg press, leg curl — with setup steps, target muscles, and the one thing to skip.
 
-Free guide (60 muscles in 3D · 40 machines · 120 exercises · no-signup journal): https://www.exercise-journal.com
+Free guide (60 muscles in 3D · 40 machines · 120 exercises · no-signup journal): https://www.exercise-journal.com/?utm_source=youtube&utm_medium=video&utm_campaign=mp-gym101
 
 Not medical advice. If you have pain or a medical condition, ask a doctor or a coach first.
 
@@ -44,8 +44,8 @@ How to Actually Start at the Gym in 2027 (Beginner's 3-Machine Guide + Free 3D M
 
 This is a 60-second beginner's guide to the 3 machines that cover most "first day at the gym" anxiety — lat pulldown, leg press, leg curl — plus a look at a free knowledge base I built for exactly this: 60 muscles in a rotatable 3D atlas, 40 machine guides, 120 exercises, 200 foods, and a training journal with no signup.
 
-Free guide → https://www.exercise-journal.com
-60-second tour → https://www.exercise-journal.com/promo
+Free guide → https://www.exercise-journal.com/?utm_source=youtube&utm_medium=video&utm_campaign=mp-gym101
+60-second tour → https://www.exercise-journal.com/promo?utm_source=youtube&utm_medium=video&utm_campaign=mp-gym101
 
 Chapters
 00:00 First gym day?
@@ -74,7 +74,7 @@ gym beginner, first time at the gym, gym anxiety, shy girl workout, lat pulldown
 
 ```
 Which machine confused you most on your first day? 👇
-Free guide + 3D muscle atlas: https://www.exercise-journal.com
+Free guide + 3D muscle atlas: https://www.exercise-journal.com/?utm_source=youtube&utm_medium=video&utm_campaign=mp-gym101
 ```
 
 **缩略图**：`youtube/thumbnail.png`（1280×720）——标题可读、对比度高；Shorts 封面用 `youtube/short-cover.png`。

@@ -48,7 +48,7 @@
 · 40 台器械：调节步骤、安全注意、目标肌群、可替代器械
 · 120 个训练动作、200 条食物、20 组餐食
 · 免注册训练日志：记组次、看进度、导出数据；登录只是换设备同步的可选项
-链接：https://www.exercise-journal.com （免费、不用注册、不卖课）
+链接：https://www.exercise-journal.com/?utm_source=zhihu&utm_medium=answer&utm_campaign=mp-gym101 （免费、不用注册、不卖课）
 
 ## 四、几句提醒
 
