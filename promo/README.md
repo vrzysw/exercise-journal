@@ -71,4 +71,8 @@ node scripts/render-multiplatform-videos.mjs
 node scripts/build-desktop-pack.mjs
 # 5) 官方 API 就绪自检（只读，不打印凭证）
 node scripts/check-official-api.mjs
+# 6) 发布前全量自检（只读；2026-12-22 实测：10 平台 / 46 文件 / 32 素材一致 / 视频时长 / X 长度全部通过）
+node scripts/check-desktop-pack.mjs
 ```
+
+> 发布前建议先跑 `node scripts/check-desktop-pack.mjs`：它会核对桌面发布包里的文案可复制块、平台链接红线、UTM、素材哈希、视频时长与 X thread 字数；改动任何 `copy.md` 或素材后都应重跑一次。

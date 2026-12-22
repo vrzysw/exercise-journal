@@ -54,3 +54,6 @@ yarn-error.log*
 
 # 多平台推广素材的临时产物（TTS 音频、逐帧 PNG；成品在 promo/multiplatform/）
 /promo/_tmp/
+
+# 官方 API 自检的生成报告（只读自检输出，不入库）
+/promo/publish/readiness.json
